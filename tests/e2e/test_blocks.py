@@ -517,6 +517,31 @@ def test_I12_backspace_in_an_empty_code_block_first_in_an_expand(app, inp):
     assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph('Z'))", last_line=False)
 
 
+def test_I14_backspace_empties_a_code_block_at_the_end_of_a_note(app, inp):
+    start(app, 'x\n', at=(200, 10))
+    inp.key('ctrl+end')
+    inp.type('```hello')
+    for _ in 'hello':
+        inp.key('backspace')
+    # The last letter went from the screen but stayed in the note, and came
+    # back as Backspace went on.
+    assert_saved(app, "paragraph('x') code_block() paragraph()")
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') code_block('Z') paragraph()")
+
+
+def test_I14_backspace_empties_a_code_block_between_lines(app, inp):
+    start(app, 'x\nhello\ny', code_ranges=[[2, 7]], at=(200, 10))
+    inp.key('down')
+    inp.key('end')
+    for _ in 'hello':
+        inp.key('backspace')
+    # The block stayed as an undrawn space, keeping the last letter.
+    assert_saved(app, "paragraph('x') code_block() paragraph('y')", last_line=False)
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') code_block('Z') paragraph('y')", last_line=False)
+
+
 def test_I13_delete_code_block_in_its_right_click_menu(app, inp):
     note = start(app, 'x\nls\ny', code_ranges=[[2, 4]], at=(200, 10))
     note.click_text(30, 38, button=3)

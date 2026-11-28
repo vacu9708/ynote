@@ -87,9 +87,12 @@ export class CodeBlockView {
     this.node = node;
     this.dom = document.createElement('div');
     this.dom.className = 'code-block';
-    const pre = document.createElement('pre');
-    this.contentDOM = document.createElement('code');
-    pre.appendChild(this.contentDOM);
+    // The pre itself holds the text: with a code element inside it, WebKit
+    // took the emptied code element away along with the last character
+    // deleted, which the note never saw (ignoreMutation), so the note kept
+    // that character while the block showed none, and it came back, or the
+    // block stayed as an undrawn space.
+    const pre = this.contentDOM = document.createElement('pre');
     // An icon alone, as in Confluence and Obsidian; a check for a moment
     // says it is copied.
     this.copy = inertButton('code-copy', () => {
@@ -112,7 +115,10 @@ export class CodeBlockView {
     this.node = node;
     return true;
   }
+  // The Copy button changes by itself; anything else taken from the block,
+  // as its text was, is read again.
   ignoreMutation(mutation) {
+    if (mutation.target === this.dom && mutation.type === 'childList') return false;
     return !this.contentDOM.contains(mutation.target);
   }
   stopEvent(event) { return this.copy.contains(event.target); }
