@@ -153,6 +153,7 @@ two monitors (D4, D9: much effort for little).
 - I10 A find match in a code block is lit [px]
 - I11 A long code block (3000 lines) opens fast and typing in it stays fast
 - I12 Backspace in an empty code block makes it an empty line: the divider or expand title before it stays, and the text cursor with it
+- I13 A code block's right-click menu deletes it, as a table's does; the text cursor goes to the line after it, and Ctrl+Z brings it back
 
 ## J. Dividers, links, emoji
 
@@ -218,6 +219,7 @@ two monitors (D4, D9: much effort for little).
 - M8 A find match in a folded expand opens it (T13)
 - M9 An expand copies as `<details>` and pastes back as an expand (V8)
 - M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away (it went back and forth between the title and the line)
+- M11 An expand's right-click menu deletes it with all it holds, as a table's does; Ctrl+Z brings it back
 
 ## N. Clipboard
 

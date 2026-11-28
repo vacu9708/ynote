@@ -409,6 +409,33 @@ export function backspaceAtExpandStart(state, dispatch) {
   return true;
 }
 
+// Delete code block and Delete expand, in the right-click menu as Delete
+// table is: the block goes with all it holds, and the text cursor goes to
+// the line after it, or before it at the end. Where a block must stay, as
+// in a table's cell or an expand, an empty line takes its place.
+export function deleteBlock(type) {
+  return (state, dispatch) => {
+    const found = ancestor(state, type);
+    if (!found) return false;
+    if (dispatch) {
+      const $pos = state.doc.resolve(found.pos);
+      const end = found.pos + found.node.nodeSize;
+      const tr = state.tr;
+      if ($pos.parent.canReplace($pos.index(), $pos.index() + 1)) {
+        tr.delete(found.pos, end);
+        const $at = tr.doc.resolve(found.pos);
+        tr.setSelection(Selection.findFrom($at, 1, true) || Selection.findFrom($at, -1, true) || tr.selection);
+      } else {
+        tr.replaceWith(found.pos, end, paragraph.create());
+        tr.setSelection(TextSelection.create(tr.doc, found.pos + 1));
+      }
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
+  };
+}
+
+
 // Enter in a list: a new item of the same kind, an open to-do after a done
 // one. An empty item ends the list (splitListItem lifts it).
 export function splitItem(state, dispatch) {

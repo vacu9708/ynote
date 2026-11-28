@@ -513,7 +513,7 @@ export function setupChrome(editor, post) {
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});
       else if (id === 'copy-link') post({type: 'copy-text', text: menu.link});
       else if (['cut', 'copy', 'paste', 'paste-plain'].includes(id)) window.ynote.clipboard(id);
-      else if (menus.TABLE_ACTIONS[id]) editor.run(menus.TABLE_ACTIONS[id]);
+      else if (menus.BLOCK_ACTIONS[id]) editor.run(menus.BLOCK_ACTIONS[id]);
       return;
     }
     run(id);

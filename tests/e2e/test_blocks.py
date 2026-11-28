@@ -494,7 +494,7 @@ def test_J6_the_link_forms_fields_fit_in_it(app, inp):
         assert x + w <= right + 1, (x + w, right)
 
 
-# ------------------------------------- Backspace in code blocks and expands
+# ------------------------ Backspace in, and deleting, code blocks and expands
 
 
 def test_I12_backspace_in_an_empty_code_block_makes_it_an_empty_line(app, inp):
@@ -515,6 +515,19 @@ def test_I12_backspace_in_an_empty_code_block_first_in_an_expand(app, inp):
     inp.key('backspace')
     inp.type('Z')
     assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph('Z'))", last_line=False)
+
+
+def test_I13_delete_code_block_in_its_right_click_menu(app, inp):
+    note = start(app, 'x\nls\ny', code_ranges=[[2, 4]], at=(200, 10))
+    note.click_text(30, 38, button=3)
+    choose(app, 'Delete code block')
+    assert_saved(app, "paragraph('x') paragraph('y')", last_line=False)
+    inp.key('ctrl+z')
+    assert_saved(app, "paragraph('x') code_block('ls') paragraph('y')", last_line=False)
+    inp.key('ctrl+shift+z')
+    inp.type('Z')
+    # The text cursor goes to the line after it.
+    assert_saved(app, "paragraph('x') paragraph('Zy')", last_line=False)
 
 
 def test_M10_backspace_on_an_empty_expand_goes_to_its_title_then_takes_it_away(app, inp):
@@ -540,3 +553,15 @@ def test_M10_backspace_at_an_expands_first_line_goes_to_the_end_of_its_title(app
     inp.key('backspace')
     inp.type('Z')
     assert_saved(app, "paragraph('x') expand(expand_title('TZ') paragraph('b'))", last_line=False)
+
+
+def test_M11_delete_expand_in_its_right_click_menu(app, inp):
+    note = start(app, 'x\n' + OPEN + 'T\nb\n' + END + '\ny', at=(200, 10))
+    note.click_text(40, 38, button=3)
+    choose(app, 'Delete expand')
+    assert_saved(app, "paragraph('x') paragraph('y')", last_line=False)
+    inp.key('ctrl+z')
+    assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph('b')) paragraph('y')", last_line=False)
+    inp.key('ctrl+shift+z')
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') paragraph('Zy')", last_line=False)

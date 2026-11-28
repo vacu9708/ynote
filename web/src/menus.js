@@ -4,6 +4,8 @@
 import {isInTable, addRowBefore, addRowAfter, addColumnBefore, addColumnAfter,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
+import {ancestor, deleteBlock} from './commands.js';
+import {schema} from './schema.js';
 import {PALETTE} from './palette.js';
 
 // ＋: the toolbar's actions that did not fit, then the rest.
@@ -65,6 +67,14 @@ export function contextMenu(state, {link, hasSelection}) {
       {id: 'delete-col', icon: 'minus', label: 'Delete column', danger: true},
       {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true});
   }
+  if (ancestor(state, schema.nodes.code_block)) {
+    items.push({section: 'Code block'},
+      {id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
+  }
+  if (ancestor(state, schema.nodes.expand)) {
+    items.push({section: 'Expand'},
+      {id: 'delete-expand', icon: 'trash', label: 'Delete expand', danger: true});
+  }
   return items;
 }
 
@@ -83,11 +93,15 @@ export function helpPage(actions, props) {
   return items;
 }
 
-export const TABLE_ACTIONS = {
+// What the right-click menu does to the table, code block, or expand the
+// cursor is in.
+export const BLOCK_ACTIONS = {
   'row-above': addRowBefore, 'row-below': addRowAfter,
   'col-left': addColumnBefore, 'col-right': addColumnAfter,
   // Deleting the last row or column deletes the table, as in 1.x.
   'delete-row': (s, d) => deleteRow(s, d) || deleteTable(s, d),
   'delete-col': (s, d) => deleteColumn(s, d) || deleteTable(s, d),
   'delete-table': deleteTable,
+  'delete-code-block': deleteBlock(schema.nodes.code_block),
+  'delete-expand': deleteBlock(schema.nodes.expand),
 };
