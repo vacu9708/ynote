@@ -15,8 +15,9 @@ When what should happen is unclear, Ynote follows Confluence. Where it does
 not, the item says why.
 
 Not tested, until they matter: the tray menu (simple, with little room for
-edge cases), opacity (B6: it needs a compositor), and placing notes across
-two monitors (D4, D9: much effort for little).
+edge cases), most of opacity (B6: it needs a compositor; one test starts
+xcompmgr), and placing notes across two monitors (D4, D9: much effort for
+little).
 
 ---
 
@@ -48,6 +49,7 @@ two monitors (D4, D9: much effort for little).
 - B4 Delete asks on the note first (T10)
 - B5 One of seven colors is picked in the note menu and saved (T6)
 - B6 Opacity fades everything below the title bar, down to 0%, and is saved; with Solid while in use (always at 0%), the note shows whole while in use (not tested: it needs a compositor)
+- B6b A see-through note stays see-through as it is drawn again, on Ubuntu 22.04 too, whose WebKit drew it solid once anything in it changed (tested under xcompmgr)
 - B7 Font size steps by one, between 8 and 32 (T7)
 - B8 A new title (F2) is saved; a note without one shows a dimmed Untitled
 - B9 Collapsing leaves the title bar, Expand brings back the height, and the state is saved (T21)

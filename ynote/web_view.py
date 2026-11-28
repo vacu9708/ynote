@@ -25,6 +25,18 @@ _views = []
 _settings = None
 
 
+def fading_needs_gl():
+    """Whether a see-through note needs WebKit's GL compositing: drawing in
+    software, WebKit before 2.52 (2.50.4 on Ubuntu 22.04) paints what
+    changes over what it painted before without clearing it, so a faded
+    note turns solid as soon as anything in it is drawn again. Only under a
+    compositor, without which no note is see-through."""
+    screen = Gdk.Screen.get_default()
+    if screen is None or not screen.is_composited() or screen.get_rgba_visual() is None:
+        return False
+    return (WebKit2.get_major_version(), WebKit2.get_minor_version()) < (2, 52)
+
+
 def _shared_settings():
     """The settings of every view, one object made before the first view.
     A view made with the default settings starts its page with hardware
@@ -34,10 +46,11 @@ def _shared_settings():
     if _settings is None:
         _settings = WebKit2.Settings()
         _settings.set_allow_file_access_from_file_urls(True)
-        # GL compositing costs hundreds of MB per note on some systems and
-        # gives a note nothing it needs.
+        # GL compositing costs hundreds of MB per note on some systems, so
+        # it is off where a note does not need it (fading_needs_gl()).
         _settings.set_hardware_acceleration_policy(
-            WebKit2.HardwareAccelerationPolicy.NEVER)
+            WebKit2.HardwareAccelerationPolicy.ALWAYS if fading_needs_gl()
+            else WebKit2.HardwareAccelerationPolicy.NEVER)
         _settings.set_enable_back_forward_navigation_gestures(False)
         # The wheel moves the text at once, as GTK's views and 1.x do: an
         # animated scroll, drawn in software, lagged behind the wheel.

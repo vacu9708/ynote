@@ -1,10 +1,11 @@
 """B. A note's window, C. hidden notes, D. arranging notes, in Ynote 2.0:
 see BEHAVIORS.md. These need the window manager the test container runs."""
 import os
+import subprocess
 
 import pytest
 
-from tests.e2e.driver import settle, wait_until
+from tests.e2e.driver import pixel, screenshot, settle, wait_until
 from tests.e2e.web import WebNote, autostart_on, choose, menu_items, saved_field, saved_note
 
 
@@ -185,3 +186,35 @@ def test_B8b_a_note_without_a_title_shows_untitled(app):
     from tests.e2e.driver import find_all, name, showing
     wait_until(lambda: find_all(t.frame, lambda a: name(a) == 'Untitled' and showing(a)),
                what='the title shown as Untitled')
+
+
+def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp):
+    # A compositor, which seeing through needs; behind the note, the empty
+    # screen. WebKit 2.50 (Ubuntu 22.04), drawing in software, painted over
+    # what it had painted, so the note turned solid once anything in it was
+    # drawn again.
+    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        settle(0.5)
+        app.write_notes([{'id': 'test', 'title': 'test', 'text': 'hello', 'x': 100, 'y': 80,
+                          'w': 420, 'h': 420, 'opacity': 0.4, 'solid_in_use': False}])
+        app.start()
+        note = WebNote(app, app.note('test').frame)
+        note.click_text(60, 8)
+        inp.type(' world, drawn again')
+        inp.move(900, 700)
+        settle(0.8)
+        x, y, w, h = note.box
+        shot = screenshot('/tmp/e2e-see-through.png', (x - 20, y, w + 20, h))
+        behind = pixel(shot, 5, h / 2)
+        body = pixel(shot, 20 + w / 2, h / 2)
+        bar = pixel(shot, 20 + w / 2, 14)
+        # The yellow paper at 40% over what is behind; solid, it is
+        # (255, 245, 162). The title bar stays solid.
+        paper = (255, 245, 162)
+        expected = [0.4 * p + 0.6 * b for p, b in zip(paper, behind)]
+        assert all(abs(v - e) < 12 for v, e in zip(body, expected)), (body, expected)
+        assert min(bar[:2]) > 200, bar
+    finally:
+        compositor.terminate()
+        compositor.wait()

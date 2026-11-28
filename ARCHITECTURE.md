@@ -196,7 +196,11 @@ sequenceDiagram
   needs. The window changes the page with `ynote.set()`.
 - **One web process.** Every note's web view is related to another's, so all
   pages run in one web process: one each would take about 250 MB per note.
-  Hardware acceleration is off, which saves hundreds of MB on some systems.
+  Hardware acceleration is off, which saves hundreds of MB on some systems,
+  but where a see-through note needs it: under a compositor, with WebKit
+  before 2.52 (Ubuntu 22.04's 2.50), which, drawing in software, paints what
+  changes over what it painted without clearing it, so a faded note turns
+  solid once drawn again (`web_view.fading_needs_gl()`).
   A related view would share its relative's content manager, and so its
   messages, so each view gets one of its own. All views share one settings
   object, made before the first view: a view made with default settings
