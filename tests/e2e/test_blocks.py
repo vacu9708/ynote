@@ -492,3 +492,51 @@ def test_J6_the_link_forms_fields_fit_in_it(app, inp):
     for f in fields:
         x, y, w, h = extents(f)
         assert x + w <= right + 1, (x + w, right)
+
+
+# ------------------------------------- Backspace in code blocks and expands
+
+
+def test_I12_backspace_in_an_empty_code_block_makes_it_an_empty_line(app, inp):
+    start(app, 'x\n---\n', at=(200, 10))
+    inp.key('ctrl+end')
+    inp.type('```')
+    inp.key('backspace')
+    inp.type('Z')
+    # The divider before it stays, and typing goes on that line.
+    assert_saved(app, "paragraph('x') horizontal_rule() paragraph('Z')", last_line=False)
+
+
+def test_I12_backspace_in_an_empty_code_block_first_in_an_expand(app, inp):
+    start(app, 'x\n' + OPEN + 'T\n\n' + END, at=(200, 10))
+    inp.key('down')
+    inp.key('down')
+    inp.type('```')
+    inp.key('backspace')
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph('Z'))", last_line=False)
+
+
+def test_M10_backspace_on_an_empty_expand_goes_to_its_title_then_takes_it_away(app, inp):
+    note = start(app, 'x\n', at=(200, 10))
+    inp.key('ctrl+end')
+    note.press('More to insert')
+    choose(app, 'Expand')
+    inp.key('down')
+    inp.key('backspace')
+    inp.key('backspace')
+    inp.type('Z')
+    # The first Backspace puts the text cursor on the title; the second, at
+    # the empty title's start, takes the expand away. Before, the first
+    # selected the title, and the second went back to the line, and so on.
+    assert_saved(app, "paragraph('x') paragraph('Z') paragraph()")
+
+
+def test_M10_backspace_at_an_expands_first_line_goes_to_the_end_of_its_title(app, inp):
+    start(app, 'x\n' + OPEN + 'T\nb\n' + END, at=(200, 10))
+    inp.key('down')
+    inp.key('down')
+    inp.key('home')
+    inp.key('backspace')
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') expand(expand_title('TZ') paragraph('b'))", last_line=False)

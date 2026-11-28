@@ -152,6 +152,7 @@ two monitors (D4, D9: much effort for little).
 - I9 A code block made plain again keeps its lines, the Markdown in them as text
 - I10 A find match in a code block is lit [px]
 - I11 A long code block (3000 lines) opens fast and typing in it stays fast
+- I12 Backspace in an empty code block makes it an empty line: the divider or expand title before it stays, and the text cursor with it
 
 ## J. Dividers, links, emoji
 
@@ -216,6 +217,7 @@ two monitors (D4, D9: much effort for little).
 - M7 In a note of 1.x, an expand never ended gets an end, and an end without one is taken out (tests/test_convert.py)
 - M8 A find match in a folded expand opens it (T13)
 - M9 An expand copies as `<details>` and pastes back as an expand (V8)
+- M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away (it went back and forth between the title and the line)
 
 ## N. Clipboard
 

@@ -380,6 +380,35 @@ export function backspaceAfterTable(state, dispatch) {
 }
 
 
+// Backspace at the start of an empty code block makes it an empty line;
+// the default took it away and selected what was before it,
+// a divider or an expand's title, which then had no text cursor and was
+// replaced by what was typed.
+export function backspaceInEmptyCode(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parent.type !== code_block || $cursor.parent.content.size) return false;
+  if (dispatch) dispatch(state.tr.setBlockType($cursor.pos, $cursor.pos, paragraph).scrollIntoView());
+  return true;
+}
+
+// Backspace at the start of an expand's first line goes to the end of its
+// title, taking the line away when it is empty and not the only one; the
+// default selected the title, and on an empty expand Backspace then went
+// back and forth between the title and the line.
+export function backspaceAtExpandStart(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parentOffset || $cursor.depth < 2) return false;
+  const box = $cursor.node(-1);
+  if (box.type !== expand || $cursor.index(-1) !== 1) return false;
+  if (dispatch) {
+    const tr = state.tr;
+    if (!$cursor.parent.content.size && box.childCount > 2) tr.delete($cursor.before(), $cursor.after());
+    const titleEnd = $cursor.start(-1) + box.child(0).nodeSize - 1;
+    dispatch(tr.setSelection(TextSelection.create(tr.doc, titleEnd)).scrollIntoView());
+  }
+  return true;
+}
+
 // Enter in a list: a new item of the same kind, an open to-do after a done
 // one. An empty item ends the list (splitListItem lifts it).
 export function splitItem(state, dispatch) {

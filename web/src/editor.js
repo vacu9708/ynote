@@ -266,7 +266,8 @@ const keys = keymap({
   'ArrowDown': outOfCode('down'),
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
   'ArrowUp': outOfCode('up'),
-  'Backspace': chainCommands(cmd.backspaceInItem, unwrapExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
+  'Backspace': chainCommands(cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
+    cmd.backspaceAtExpandStart, cmd.backspaceAfterList, cmd.backspaceAfterTable),
   'Delete': cmd.deleteInItem,
 });
 
