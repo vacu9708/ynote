@@ -21,7 +21,7 @@ from .images import (
     state_image_files,
 )
 from .config import OLD_NOTES_FILE
-from .web_note_window import WebNoteWindow as NoteWindow, show_hidden_list
+from .web_note_window import WebNoteWindow as NoteWindow
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
 from .storage import (
@@ -219,11 +219,22 @@ class PostItApp(Gtk.Application):
         menu.append(show_item)
 
         if hidden_count:
+            # The hidden notes in a submenu, latest hidden first, which the
+            # desktop draws by the icon and closes on a click elsewhere: a
+            # list of Ynote's own could only guess where the icon is, and on
+            # a Wayland desktop never sees that click.
             restore_item = Gtk.MenuItem(
                 label=tray.hidden_notes_label(hidden_count))
-            restore_item.connect(
-                'activate',
-                lambda *_: self.show_hidden_notes_manager(from_tray=True))
+            hidden_menu = Gtk.Menu()
+            for nid, w in self.hidden_notes():
+                item = Gtk.MenuItem(label=tray.note_label(w.title, w.first_text()))
+                item.connect('activate', lambda _evt, note_id=nid: self.show_note(note_id))
+                hidden_menu.append(item)
+            hidden_menu.append(Gtk.SeparatorMenuItem())
+            show_all = Gtk.MenuItem(label=tray.SHOW_ALL_LABEL)
+            show_all.connect('activate', lambda _: self.show_all())
+            hidden_menu.append(show_all)
+            restore_item.set_submenu(hidden_menu)
             menu.append(restore_item)
 
         quit_item = Gtk.MenuItem(label='Quit')
@@ -596,19 +607,17 @@ class PostItApp(Gtk.Application):
 
     def _open_with_none_shown(self):
         """Starting Ynote when no note is on screen: with no hidden note it
-        makes a new one, with one it shows it, and with more it lists them,
-        so a note is not made beside ones that are only hidden. Whichever it
-        is opens at the pointer, where the user is looking."""
+        makes a new one, at the pointer, and with hidden ones it shows the
+        latest hidden where it was, as an app shows its window, so a note is
+        not made beside ones that are only hidden. The others are in its
+        menu's Hidden notes. A list of Ynote's own, opened at the pointer,
+        is not: from the desktop's app grid or dock, a Wayland desktop tells
+        an X app nothing of where the pointer is."""
         hidden = self.hidden_notes()
         if not hidden:
             self.new_note(at_pointer=True)
-        elif len(hidden) == 1:
-            note_id, note = hidden[0]
-            # It shows where it was: a note has its place.
-            self.show_note(note_id)
         else:
-            pointer = self._at_pointer((0, 0))
-            self.show_hidden_notes_manager(from_tray=True, at=pointer)
+            self.show_note(hidden[0][0])
 
     def _at_pointer(self, size):
         """(x, y) that centers a window of size on the pointer, inside the
@@ -622,18 +631,6 @@ class PostItApp(Gtk.Application):
             return None
         _screen, x, y = seat.get_pointer().get_position()
         return center_at((x, y), size, areas, primary)
-
-    def show_hidden_notes_manager(self, parent_note=None, from_tray=False,
-                                  at=None):
-        """The hidden notes, in a menu: below the note, or at the pointer."""
-        if parent_note is None and not from_tray:
-            parent_note = self._current_note
-        if parent_note is not None and parent_note.get_visible():
-            parent_note.show_hidden_list()
-            return
-        pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
-        _screen, x, y = pointer.get_position()
-        show_hidden_list(self, (x, y, 0, 0))
 
     def set_rich_clipboard(self, state, text=None):
         """Keep state for a paste into a note, and put text, or the state's

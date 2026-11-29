@@ -6,7 +6,8 @@ import subprocess
 import pytest
 
 from tests.e2e.driver import pixel, screenshot, settle, wait_until
-from tests.e2e.web import WebNote, autostart_on, choose, menu_items, saved_field, saved_note
+from tests.e2e.web import (WebNote, autostart_on, choose, menu_items, saved_field, saved_note,
+                           tray_click, tray_menu)
 
 
 
@@ -134,6 +135,36 @@ def test_C7_the_note_menu_tells_how_many_notes_are_hidden(app):
     a.press('Note menu')
     row = next(i for i in menu_items(app) if i.get_name().startswith('Hidden notes'))
     assert '2' in row.get_name(), row.get_name()
+
+
+def tray_hidden(app):
+    """The tray menu's Hidden Notes, and its submenu."""
+    return wait_until(lambda: next(((label, sub) for _i, label, sub in tray_menu(app)
+                                    if label.startswith('Hidden Notes')), None),
+                      what="the tray's Hidden Notes")
+
+
+def test_C8_the_tray_lists_the_hidden_notes_in_a_submenu_and_shows_one(app):
+    a, b, c = started(app, note('a', x=40, w=400), note('b', x=500, w=400), note('c', x=960, w=400))
+    b.press('Hide note')
+    c.press('Hide note')
+    wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (2)', what='two hidden')
+    sub = tray_hidden(app)[1]
+    # Latest hidden first, then Show All.
+    assert [label for _i, label, _s in sub] == ['\u2022 c', '\u2022 b', 'Show All'], sub
+    tray_click(app, sub[1][0])
+    app.note('b')
+    assert titles(app) == ['a', 'b']
+    wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (1)', what='one hidden')
+
+
+def test_C9_show_all_in_the_tray_shows_every_hidden_note(app):
+    a, b, c = started(app, note('a', x=40, w=400), note('b', x=500, w=400), note('c', x=960, w=400))
+    b.press('Hide note')
+    c.press('Hide note')
+    wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (2)', what='two hidden')
+    tray_click(app, tray_hidden(app)[1][-1][0])
+    wait_until(lambda: titles(app) == ['a', 'b', 'c'], what='every note shown')
 
 
 def test_D1_alt_left_and_right_snap_to_half_the_screen(app):

@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from tests.e2e.driver import settle, wait_until
-from tests.e2e.web import WebNote, assert_saved, menu, menu_items, saved_note
+from tests.e2e.web import WebNote, assert_saved, menu_open, saved_note
 
 
 
@@ -50,14 +50,16 @@ def test_A2_one_hidden_note_and_none_shown_opens_it_where_it_was(app):
     assert app.note('only').box()[:2] == (300, 200)
 
 
-def test_A3_several_hidden_notes_and_none_shown_list_them(app):
-    write(app, [note('a', hidden=True), note('b', hidden=True)])
-    app.inp.move(800, 500)
-    app.start(wait_for_window=False)
-    menu(app, timeout=15)
-    names = [i.get_name() for i in menu_items(app)]
-    assert any(n.startswith('a') for n in names) and any(n.startswith('b') for n in names), names
-    assert not app.notes()
+def test_A3_several_hidden_notes_and_none_shown_show_the_latest_hidden_where_it_was(app):
+    # b hidden last: the hidden notes are kept latest first.
+    write(app, [note('a', hidden=True, sort_order=1.0),
+                note('b', hidden=True, sort_order=0.0, x=300, y=200)])
+    app.inp.move(1300, 800)
+    app.start()
+    assert app.note('b').box()[:2] == (300, 200)
+    settle(0.5)
+    assert [n.title for n in app.notes()] == ['b']
+    assert not menu_open(app)
 
 
 def test_A4_a_change_is_saved_without_quitting(app):

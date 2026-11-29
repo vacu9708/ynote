@@ -266,3 +266,41 @@ def autostart_on(entry):
         text = f.read()
     return ('Hidden=true' not in text
             and 'X-GNOME-Autostart-enabled=false' not in text)
+
+
+# --- the tray menu, as the desktop's panel reads and clicks it (dbusmenu) ---
+
+TRAY_MENU = '/org/ayatana/NotificationItem/ynote/Menu'
+
+
+def _tray_call(app, method, args, signature):
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    dbus = lambda m, a: bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                      'org.freedesktop.DBus', m, a, None, 0, -1, None).unpack()[0]
+    for owner in dbus('ListNames', None):
+        if not owner.startswith(':'):
+            continue
+        try:
+            if dbus('GetConnectionUnixProcessID', GLib.Variant('(s)', (owner,))) != app.proc.pid:
+                continue
+            return bus.call_sync(owner, TRAY_MENU, 'com.canonical.dbusmenu', method,
+                                 GLib.Variant(signature, args), None, 0, 2000, None).unpack()
+        except GLib.Error:
+            continue
+    raise AssertionError('no tray menu')
+
+
+def tray_menu(app):
+    """The tray menu as [(id, label, submenu)], submenu the same or None."""
+    def items(children):
+        return [(i, props.get('label', ''), items(sub) if sub else None)
+                for i, props, sub in children
+                if props.get('visible', True) and props.get('type') != 'separator']
+    _revision, layout = _tray_call(app, 'GetLayout', (0, -1, []), '(iias)')
+    return items(layout[2])
+
+
+def tray_click(app, item_id):
+    from gi.repository import GLib
+    _tray_call(app, 'Event', (item_id, 'clicked', GLib.Variant('i', 0), 0), '(isvu)')

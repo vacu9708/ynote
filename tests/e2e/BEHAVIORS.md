@@ -25,7 +25,7 @@ little).
 
 - A1 Starting with no notes at all makes a new note at the mouse pointer
 - A2 With one hidden note and none shown, that note shows where it was
-- A3 With several hidden notes and none shown, their list opens at the pointer
+- A3 With several hidden notes and none shown, the latest hidden shows where it was, as an app shows its window (their list, opened at the pointer, opened far from it on GNOME, which tells an X app nothing of where the pointer is over its app grid or dock)
 - A4 An edit is saved without quitting (notes.json changes)
 - A5 Each start copies notes.json to notes.json.bak
 - A5b Notes saved by Ynote 1.x open converted and are saved as 2.0 saves them, the file of 1.x kept as notes-old.json
@@ -69,6 +69,8 @@ little).
 - C3 Choosing one shows it where it was (T18, X5)
 - C6 Show all shows every hidden note (T19)
 - C7 The note menu's Hidden notes tells how many notes are hidden
+- C8 The tray's Hidden Notes is a submenu of the tray menu, which the desktop draws by the icon and closes on a click elsewhere: the hidden notes, latest hidden first, then Show All; choosing one shows it (a list of Ynote's own opened far from the icon on GNOME, and stayed open after a click on another app, which Ynote never sees)
+- C9 Show All in the tray shows every hidden note
 
 ## D. Arranging notes
 
@@ -301,7 +303,7 @@ note.
 - T15 A tool's tooltip shows its name, the Markdown typed for it, and its keys, and only that
 - T16 A note is not resized smaller than it can be used: 180 × 120, or its title bar collapsed
 - T17 A note saved smaller than that opens at the least size
-- T18 Hidden notes, in the note menu (or the tray), lists them latest hidden first, each on its own color, and choosing one shows it (1.x's arrows to reorder them are gone: the latest hidden first is the order, and Find's All notes finds any)
+- T18 Hidden notes, in the note menu, lists them latest hidden first, each on its own color, and choosing one shows it (1.x's arrows to reorder them are gone: the latest hidden first is the order, and Find's All notes finds any)
 - T19 Show all shows every hidden note
 - T21 Collapse leaves the note as tall as its title bar, and Expand brings back its height (GNOME made a collapsed note 1px tall, from what its web view asks for; openbox, which the tests run, sized it right either way, so this test does not catch that bug)
 - T22 A click outside closes the shortcuts, as any menu, and does nothing else; a note whose menu is open closes it when another window takes the focus

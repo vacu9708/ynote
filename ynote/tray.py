@@ -45,6 +45,7 @@ MENU_LABEL_CHARS = 32
 UNTITLED = 'Untitled'
 OPEN_NOTES_HEADER = 'Open Notes'
 RAISE_ALL_LABEL = 'Bring All to Front'
+SHOW_ALL_LABEL = 'Show All'
 NOTE_BULLET = '\u2022 '
 
 
