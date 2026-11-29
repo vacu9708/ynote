@@ -46,8 +46,11 @@ holds what those don't: how the user wants the work done.
 - Test where edge cases hide, down to the small details: editing, the cursor
   and selections, formats, tables, expands, the clipboard, wrapping. A simple
   feature with little room for edge cases, or whose failure hardly matters,
-  is left out until it matters, as the tray, opacity (it needs a compositor),
-  and two monitors are; weigh that before building test machinery for it.
+  is left out until it matters, as opacity (it needs a compositor) and two
+  monitors are; weigh that before building test machinery for it. The tray
+  mattered once its menu was rebuilt: its tests read and click the menu the
+  indicator publishes on D-Bus (`tray_menu()` in `tests/e2e/web.py`), with
+  no stand-in panel.
 - When what should happen is unclear, follow Confluence, and note any
   exception and why in BEHAVIORS.md.
 
