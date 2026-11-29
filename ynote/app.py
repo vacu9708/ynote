@@ -196,18 +196,12 @@ class PostItApp(Gtk.Application):
         )
         hidden_count = len(self.notes) - len(open_notes)
 
-        # The notes come first under a header, so that a note is not mistaken
-        # for an action. One separator only: the desktop gives each a lot of room.
-        if open_notes:
-            header = Gtk.MenuItem(label=tray.OPEN_NOTES_HEADER)
-            header.set_sensitive(False)
-            menu.append(header)
-            for label, nid, w in open_notes:
-                item = Gtk.MenuItem(label=label)
-                item.connect('activate', lambda _evt, note=w: (focus.present_now(note), note.grab_focus()))
-                menu.append(item)
-            menu.append(Gtk.SeparatorMenuItem())
-
+        # A short menu, the same length however many notes there are: the
+        # actions first, then the notes in a submenu each, open and hidden,
+        # which the desktop draws by the icon and closes on a click
+        # elsewhere (a list of Ynote's own could only guess where the icon
+        # is, and on a Wayland desktop never sees that click), then Quit,
+        # apart.
         new_note = Gtk.MenuItem(label=NEW_NOTE_LABEL)
         new_note.connect('activate', lambda _: self.new_note())
         menu.append(new_note)
@@ -218,13 +212,18 @@ class PostItApp(Gtk.Application):
         show_item.connect('activate', lambda _: self._show_notes())
         menu.append(show_item)
 
+        if open_notes:
+            open_menu = Gtk.Menu()
+            for label, nid, w in open_notes:
+                item = Gtk.MenuItem(label=label)
+                item.connect('activate', lambda _evt, note=w: (focus.present_now(note), note.grab_focus()))
+                open_menu.append(item)
+            open_item = Gtk.MenuItem(label=tray.open_notes_label(len(open_notes)))
+            open_item.set_submenu(open_menu)
+            menu.append(open_item)
+
         if hidden_count:
-            # The hidden notes in a submenu, latest hidden first, which the
-            # desktop draws by the icon and closes on a click elsewhere: a
-            # list of Ynote's own could only guess where the icon is, and on
-            # a Wayland desktop never sees that click.
-            restore_item = Gtk.MenuItem(
-                label=tray.hidden_notes_label(hidden_count))
+            # Latest hidden first, as in a note's menu.
             hidden_menu = Gtk.Menu()
             for nid, w in self.hidden_notes():
                 item = Gtk.MenuItem(label=tray.note_label(w.title, w.first_text()))
@@ -234,9 +233,12 @@ class PostItApp(Gtk.Application):
             show_all = Gtk.MenuItem(label=tray.SHOW_ALL_LABEL)
             show_all.connect('activate', lambda _: self.show_all())
             hidden_menu.append(show_all)
+            restore_item = Gtk.MenuItem(
+                label=tray.hidden_notes_label(hidden_count))
             restore_item.set_submenu(hidden_menu)
             menu.append(restore_item)
 
+        menu.append(Gtk.SeparatorMenuItem())
         quit_item = Gtk.MenuItem(label='Quit')
         quit_item.connect('activate', lambda _: self.quit_app())
         menu.append(quit_item)

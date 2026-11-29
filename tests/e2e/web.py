@@ -292,11 +292,12 @@ def _tray_call(app, method, args, signature):
 
 
 def tray_menu(app):
-    """The tray menu as [(id, label, submenu)], submenu the same or None."""
+    """The tray menu as [(id, label, submenu)], submenu the same or None; a
+    separator's label is ---."""
     def items(children):
-        return [(i, props.get('label', ''), items(sub) if sub else None)
-                for i, props, sub in children
-                if props.get('visible', True) and props.get('type') != 'separator']
+        return [(i, '---' if props.get('type') == 'separator' else props.get('label', ''),
+                 items(sub) if sub else None)
+                for i, props, sub in children if props.get('visible', True)]
     _revision, layout = _tray_call(app, 'GetLayout', (0, -1, []), '(iias)')
     return items(layout[2])
 

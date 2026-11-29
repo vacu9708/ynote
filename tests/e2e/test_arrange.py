@@ -1,4 +1,4 @@
-"""B. A note's window, C. hidden notes, D. arranging notes, in Ynote 2.0:
+"""B. A note's window, C. hidden notes, D. arranging notes, Y. the tray, in Ynote 2.0:
 see BEHAVIORS.md. These need the window manager the test container runs."""
 import os
 import subprocess
@@ -151,7 +151,7 @@ def test_C8_the_tray_lists_the_hidden_notes_in_a_submenu_and_shows_one(app):
     wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (2)', what='two hidden')
     sub = tray_hidden(app)[1]
     # Latest hidden first, then Show All.
-    assert [label for _i, label, _s in sub] == ['\u2022 c', '\u2022 b', 'Show All'], sub
+    assert [label for _i, label, _s in sub] == ['c', 'b', '---', 'Show All'], sub
     tray_click(app, sub[1][0])
     app.note('b')
     assert titles(app) == ['a', 'b']
@@ -165,6 +165,39 @@ def test_C9_show_all_in_the_tray_shows_every_hidden_note(app):
     wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (2)', what='two hidden')
     tray_click(app, tray_hidden(app)[1][-1][0])
     wait_until(lambda: titles(app) == ['a', 'b', 'c'], what='every note shown')
+
+
+def tray_labels(app):
+    return [label for _i, label, _s in tray_menu(app)]
+
+
+def test_Y1_the_tray_menu_has_the_actions_then_the_notes_in_submenus_then_quit_apart(app):
+    a, b, c = started(app, note('a', x=40, w=400), note('b', x=500, w=400), note('c', x=960, w=400))
+    c.press('Hide note')
+    expected = ['New Note', 'Bring All to Front', 'Open Notes (2)', 'Hidden Notes (1)', '---', 'Quit']
+    wait_until(lambda: tray_labels(app) == expected, what=f'the tray menu {expected}')
+    # With none hidden, no Hidden Notes; with none open, no Open Notes, nor
+    # Bring All to Front.
+    shown_c = next(i for _i, label, sub in tray_menu(app) if label.startswith('Hidden')
+                   for i, item, _s in sub if item == 'c')
+    tray_click(app, shown_c)
+    expected = ['New Note', 'Bring All to Front', 'Open Notes (3)', '---', 'Quit']
+    wait_until(lambda: tray_labels(app) == expected, what=f'the tray menu {expected}')
+    for n in (a, b, c):
+        n.press('Hide note')
+    expected = ['New Note', 'Hidden Notes (3)', '---', 'Quit']
+    wait_until(lambda: tray_labels(app) == expected, what=f'the tray menu {expected}')
+
+
+def test_Y2_open_notes_in_the_tray_lists_them_by_name_and_brings_one_forward(app):
+    b, a = started(app, note('b', x=40, w=400), note('a', x=500, w=400))
+    into(b)
+    wait_until(app.note('b').active, what='b active')
+    sub = wait_until(lambda: next((s for _i, label, s in tray_menu(app)
+                                   if label.startswith('Open Notes')), None), what='Open Notes')
+    assert [label for _i, label, _s in sub] == ['a', 'b'], sub
+    tray_click(app, sub[0][0])
+    wait_until(app.note('a').active, what='a brought forward')
 
 
 def test_D1_alt_left_and_right_snap_to_half_the_screen(app):

@@ -66,16 +66,16 @@ def test_load_returns_none_when_no_indicator_library_is_installed(monkeypatch):
 
 
 def test_a_note_is_named_by_its_title_then_its_first_line_then_untitled():
-    assert tray.note_label('Deploy', 'ignored') == '\u2022 Deploy'
+    assert tray.note_label('Deploy', 'ignored') == 'Deploy'
     assert tray.note_label('  ', '\n  kubectl   get pods\nmore') == \
-        '\u2022 kubectl get pods'
-    assert tray.note_label('', '￼\n⁠\n') == '\u2022 Untitled'
-    assert tray.note_label('', '') == '\u2022 Untitled'
+        'kubectl get pods'
+    assert tray.note_label('', '￼\n⁠\n') == 'Untitled'
+    assert tray.note_label('', '') == 'Untitled'
 
 
 def test_a_long_label_is_cut():
     label = tray.note_label('x' * 80, '')
-    assert len(label) == len(tray.NOTE_BULLET) + tray.MENU_LABEL_CHARS
+    assert len(label) == tray.MENU_LABEL_CHARS
     assert label.endswith('…')
 
 

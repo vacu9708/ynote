@@ -14,10 +14,9 @@ and its own input (`gnome.py`) · **[px]** checked by pixels
 When what should happen is unclear, Ynote follows Confluence. Where it does
 not, the item says why.
 
-Not tested, until they matter: the tray menu (simple, with little room for
-edge cases), most of opacity (B6: it needs a compositor; one test starts
-xcompmgr), and placing notes across two monitors (D4, D9: much effort for
-little).
+Not tested, until they matter: most of opacity (B6: it needs a compositor;
+one test starts xcompmgr), and placing notes across two monitors (D4, D9:
+much effort for little).
 
 ---
 
@@ -374,3 +373,11 @@ Markdown on the clipboard; the right-click menu does the same.
 - X8 The first Alt+scroll after a start steps too: GTK on X11 gives the first smooth scroll no amount, which counts as a notch the way the last one went, down at first (tested on GNOME, X9: Xvfb gives the amount)
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)
 - X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
+
+## Y. The tray
+
+The tray menu is read and clicked as the desktop's panel does, through the
+menu the indicator publishes on D-Bus (dbusmenu).
+
+- Y1 The tray menu has the actions first, then the open and the hidden notes in a submenu each, then Quit, apart: as short with many notes as with one (the open notes were listed in the menu itself, under a header that was a disabled item, each with a bullet to tell it from an action)
+- Y2 Open Notes lists the open notes by name, and choosing one brings it forward

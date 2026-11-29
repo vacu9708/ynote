@@ -281,9 +281,9 @@ sequenceDiagram
   the hidden notes under a title, latest hidden first, each a card of its
   note's colors, below the note (`web_note_window.show_hidden_list()`), and
   the keyboard shortcuts, made from the actions (`menus.helpPage()`), in two
-  columns with the version and where the notes are. The tray lists the hidden
-  notes in a submenu of its menu instead, which the desktop draws by the icon
-  and closes. No menu opens from outside a note: on a Wayland desktop an X
+  columns with the version and where the notes are. The tray menu lists the
+  open and the hidden notes in a submenu each instead, which the desktop
+  draws by the icon and closes. No menu opens from outside a note: on a Wayland desktop an X
   app knows neither where the pointer is over the shell nor of a click on
   another app.
 - **Opacity.** Everything below the title bar fades alike, text too, by

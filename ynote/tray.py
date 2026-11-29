@@ -43,16 +43,14 @@ def make_indicator(module, icon_path):
 
 MENU_LABEL_CHARS = 32
 UNTITLED = 'Untitled'
-OPEN_NOTES_HEADER = 'Open Notes'
 RAISE_ALL_LABEL = 'Bring All to Front'
 SHOW_ALL_LABEL = 'Show All'
-NOTE_BULLET = '\u2022 '
 
 
 def note_label(title, text):
-    """How an open note appears in the tray menu, under the Open Notes header
-    and with a bullet that the action items lack: its title, else the first
-    line of its text, else Untitled, cut to a length that fits the menu."""
+    """How a note appears in the tray menu's Open Notes and Hidden Notes: its
+    title, else the first line of its text, else Untitled, cut to a length
+    that fits the menu."""
     label = (title or '').strip()
     if not label:
         # Image anchors and the invisible mark that lets an empty code line
@@ -65,7 +63,11 @@ def note_label(title, text):
         label = UNTITLED
     if len(label) > MENU_LABEL_CHARS:
         label = label[:MENU_LABEL_CHARS - 1].rstrip() + '\u2026'
-    return NOTE_BULLET + label
+    return label
+
+
+def open_notes_label(count):
+    return f'Open Notes ({count})'
 
 
 def hidden_notes_label(count):
