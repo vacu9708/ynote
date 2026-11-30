@@ -233,9 +233,10 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   border: 1.5px solid rgba(0, 0, 0, .5); border-radius: 4px; background: #fff; cursor: pointer;
 }
 .todo-box:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 111, 228, .18); }
-/* A numbered item's number, its text set by the page (views.js). */
+/* A numbered item's number, its text set by the page (views.js); bold, so
+   it reads at a glance beside the text. */
 .item-number {
-  position: absolute; right: calc(100% + .3em); top: 0;
+  position: absolute; right: calc(100% + .3em); top: 0; font-weight: 700;
   white-space: nowrap; user-select: none; pointer-events: none;
 }
 .item-number:empty, li.todo > .item-number { display: none; }
