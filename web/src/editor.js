@@ -21,7 +21,7 @@ import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlu
 import {slashPlugin} from './slash.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
-  list_item, expand, expand_title} = schema.nodes;
+  ordered_list, list_item, expand, expand_title} = schema.nodes;
 
 // --- Typed Markdown, each its own undo step, as the menus show it ---------
 
@@ -70,7 +70,11 @@ const todoRule = new InputRule(/^\s*\[([ xX]?)\]\s$/, (state, match, start, end)
   const tr = state.tr.delete(start, end);
   const $start = tr.doc.resolve(start);
   const item = $start.depth >= 2 && $start.node(-1).type === list_item && $start.index(-1) === 0;
-  if (item) return tr.setNodeMarkup($start.before(-1), null, {checked});
+  if (item) {
+    // A numbered list holds no to-dos: it becomes a bullet list.
+    if ($start.node(-2).type === ordered_list) cmd.setListType(tr, $start.before(-2), bullet_list);
+    return tr.setNodeMarkup($start.before(-1), null, {checked});
+  }
   const range = $start.blockRange();
   const wrapping = range && findWrapping(range, bullet_list);
   if (!wrapping) return null;
@@ -101,6 +105,8 @@ const dividerRule = new InputRule(/^---$/, (state, match, start, end) => {
 
 const rules = inputRules({rules: [
   wrappingInputRule(/^\s*[-*]\s$/, bullet_list),
+  // A new numbered list, not joined to one right before it.
+  wrappingInputRule(/^1\.\s$/, ordered_list, null, () => false),
   todoRule,
   wrappingInputRule(/^>\s$/, blockquote),
   textblockTypeInputRule(/^#{1,6}\s$/, heading),
@@ -255,6 +261,7 @@ const keys = keymap({
   'Mod-b': cmd.toggleBold,
   'Mod-h': cmd.toggleHeading,
   'Mod-e': cmd.toggleInlineCode,
+  'Mod-7': cmd.toggleNumbered,
   'Mod-8': cmd.toggleBullet,
   'Mod-9': cmd.toggleChecklist,
   'Shift-Mod-c': cmd.toggleCodeBlock,

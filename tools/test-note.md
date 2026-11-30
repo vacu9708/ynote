@@ -14,6 +14,11 @@ A paragraph with **bold** and `inline code`, and Korean: 한글 문장에 **굵�
 - [ ] A to-do
 - [x] A done to-do
 
+1. First step
+2. Second step
+   1. A nested step
+3. Third step
+
 # Quote
 > First line of a quote
 > Second line, with **bold**

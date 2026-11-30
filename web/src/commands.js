@@ -7,7 +7,7 @@ import {Selection, TextSelection} from 'prosemirror-state';
 import {schema} from './schema.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
-  list_item, expand, expand_title, table, table_row, table_cell, table_header} = schema.nodes;
+  ordered_list, list_item, expand, expand_title, table, table_row, table_cell, table_header} = schema.nodes;
 
 // On a selection only partly bold (or code), the format comes off, as in
 // Confluence (1.x put it on all of it).
@@ -21,6 +21,11 @@ export function ancestor(state, type) {
     if ($from.node(d).type === type) return {node: $from.node(d), pos: $from.before(d), depth: d};
   }
   return null;
+}
+
+// A list of either kind.
+export function isList(type) {
+  return type === bullet_list || type === ordered_list;
 }
 
 export function headingActive(state) {
@@ -60,13 +65,14 @@ function markdownLines(doc, from, to) {
     let levels = 0;
     for (let d = $pos.depth; d > 0; d--) {
       const anc = $pos.node(d);
-      if (anc.type === bullet_list) levels++;
+      if (isList(anc.type)) levels++;
       if (anc.type === blockquote) prefix = '> ' + prefix;
     }
     const item = $pos.depth > 0 && $pos.parent.type === list_item && $pos.index() === 0 ? $pos.parent : null;
     if (item) {
       const box = item.attrs.checked === null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
-      prefix += '  '.repeat(Math.max(0, levels - 1)) + '- ' + box;
+      const numbered = $pos.node(-1).type === ordered_list;
+      prefix += '  '.repeat(Math.max(0, levels - 1)) + (numbered ? `${$pos.index(-1) + 1}. ` : '- ') + box;
     } else if (levels) {
       prefix += '  '.repeat(levels);
     }
@@ -137,20 +143,49 @@ function setChecked(state, dispatch, checked) {
   return true;
 }
 
-// A bullet list, a checklist: turns the selected lines into items of that
-// kind, items of the other kind into this one, or items of this kind back
-// into lines.
-function toggleList(checked) {
+// The list the selected items are in, as {node, pos}.
+function listOf(state) {
+  const item = ancestor(state, list_item);
+  if (!item) return null;
+  const $item = state.doc.resolve(item.pos);
+  return {node: $item.parent, pos: $item.before()};
+}
+
+// A numbered list made a bullet list, or a bullet list numbered: the whole
+// list, as in Confluence. A numbered list holds no to-dos.
+export function setListType(tr, pos, type) {
+  const list = tr.doc.nodeAt(pos);
+  tr.setNodeMarkup(pos, type);
+  if (type === ordered_list) {
+    list.forEach((item, offset) => {
+      if (item.attrs.checked !== null) tr.setNodeMarkup(pos + 1 + offset, null, {...item.attrs, checked: null});
+    });
+  }
+  return tr;
+}
+
+// A bullet list, a checklist, a numbered list: turns the selected lines
+// into items of that kind, items of another kind into this one, or items of
+// this kind back into lines.
+function toggleList(checked, type = bullet_list) {
   return (state, dispatch) => {
     const items = selectedItems(state);
     if (items.length) {
+      const list = listOf(state);
+      if (list.node.type !== type) {
+        if (!dispatch) return true;
+        const tr = setListType(state.tr, list.pos, type);
+        if (checked !== null) for (const {node, pos} of items) tr.setNodeMarkup(pos, null, {...node.attrs, checked});
+        dispatch(tr.scrollIntoView());
+        return true;
+      }
       const allThis = items.every(({node}) => (node.attrs.checked === null) === (checked === null));
       if (allThis) return liftListItem(list_item)(state, dispatch);
       return setChecked(state, dispatch, checked);
     }
-    if (!wrapInList(bullet_list)(state)) return false;
+    if (!wrapInList(type)(state)) return false;
     if (!dispatch) return true;
-    wrapInList(bullet_list)(state, tr => {
+    wrapInList(type)(state, tr => {
       if (checked !== null) {
         const {from, to} = tr.selection;
         tr.doc.nodesBetween(from, to, (node, pos) => {
@@ -164,6 +199,7 @@ function toggleList(checked) {
 }
 export const toggleBullet = toggleList(null);
 export const toggleChecklist = toggleList(false);
+export const toggleNumbered = toggleList(null, ordered_list);
 
 export function toggleQuote(state, dispatch) {
   if (ancestor(state, blockquote)) return lift(state, dispatch);
@@ -348,7 +384,7 @@ export function backspaceAfterList(state, dispatch) {
   if (!$cursor || $cursor.parentOffset || $cursor.depth < 1 || $cursor.parent.type !== paragraph) return false;
   const start = $cursor.before();
   const before = state.doc.resolve(start).nodeBefore;
-  if (!before || before.type !== bullet_list) return false;
+  if (!before || !isList(before.type)) return false;
   const target = Selection.findFrom(state.doc.resolve(start), -1, true);
   if (!target) return false;
   if (dispatch) {

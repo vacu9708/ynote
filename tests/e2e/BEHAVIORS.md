@@ -136,6 +136,10 @@ much effort for little).
 - G16 A list item does not become a heading (E11)
 - G17 An older note's lists indented by spaces open nested (R2)
 - G18 An empty item shows its bullet at once, as one with text does (not tested: on WebKit 2.50 drawing by the GPU, on an Intel GPU, the list's own marker of an empty item was left undrawn until a key, the text cursor too; Xvfb and mutter in the containers drew it. The bullet is now drawn by the page, as the to-do box is, which was never left undrawn)
+- G19 `1. ` typed starts a numbered list, as in Confluence; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
+- G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos, as in Confluence, where to-dos are a list of their own
+- G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii., as in Confluence (G22)
+- G22 Numbers are drawn beside the items, an empty item's too [px]
 
 ## H. Quotes
 
@@ -152,6 +156,7 @@ much effort for little).
 - I5 Text typed over a selection in a code block stays code (U1)
 - I6 A paste into code takes the text as it is, without reading Markdown (V9); what a note copied goes in as its Markdown (V11)
 - I7 Lines with formats made one code block show their Markdown (`# Title`, `**bold**`, `- item`); Ctrl+Z brings them back in one step
+- I7b Numbered lines made a code block keep their numbers, 1. 2.
 - I8 Lines already code stay as they are; lines with an image are not made code, which would lose it
 - I9 A code block made plain again keeps its lines, the Markdown in them as text
 - I10 A find match in a code block is lit [px]
@@ -362,6 +367,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V9 Markdown pasted into code goes in as it is
 - V10 Copy as Markdown (Ctrl+Shift+M, or the note menu) copies the whole note as Markdown, wherever the cursor is
 - V11 What a note copied pastes into code as the Markdown other apps get: a table as a Markdown table, not a line for each cell
+- V12 A numbered list copies out as Markdown's 1. 2., a nested item indented to its parent's text as Markdown reads it, and Markdown's numbered list pastes back as one
 
 ## X. A note among other windows
 

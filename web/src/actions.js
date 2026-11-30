@@ -54,6 +54,8 @@ export const ACTIONS = [
   // Blocks
   {id: 'bullet', group: 'Insert', label: 'Bullet list', icon: 'bullet', md: '- item', keys: ['Ctrl', '8'],
     ...edit(cmd.toggleBullet)},
+  {id: 'numbered', group: 'Insert', label: 'Numbered list', icon: 'numbered', md: '1. item', keys: ['Ctrl', '7'],
+    ...edit(cmd.toggleNumbered)},
   {id: 'checklist', group: 'Insert', label: 'Checklist', icon: 'checklist', md: '[ ] item', keys: ['Ctrl', '9'],
     ...edit(cmd.toggleChecklist)},
   {id: 'codeblock', group: 'Insert', label: 'Code block', icon: 'codeblock', md: '```', keys: ['Ctrl', '⇧', 'C'],
@@ -135,12 +137,12 @@ export function menuRow(action, ctx, extra = {}) {
 
 // The toolbar, in order; when the note is too narrow for all of them, those
 // last before ＋ go into ＋'s menu first.
-export const TOOLBAR = ['heading', 'bold', 'code', '|', 'bullet', 'checklist', 'codeblock', 'table'];
+export const TOOLBAR = ['heading', 'bold', 'code', '|', 'bullet', 'numbered', 'checklist', 'codeblock', 'table'];
 // ＋'s menu, after any of the toolbar's that did not fit.
 export const MORE = ['quote', 'divider', 'expand', 'link', 'image', 'emoji', 'date'];
 
 // The / menu: every insertable thing and the text formats that make a block.
-export const SLASH = ['heading', 'bullet', 'checklist', 'codeblock', 'table', 'quote', 'divider', 'expand',
+export const SLASH = ['heading', 'bullet', 'numbered', 'checklist', 'codeblock', 'table', 'quote', 'divider', 'expand',
   'link', 'image', 'emoji', 'date'];
 
 export function inTable(state) { return isInTable(state); }

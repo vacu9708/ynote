@@ -248,3 +248,13 @@ def test_linkify_makes_addresses_links_once_and_leaves_code():
     assert done['attrs'] == {'links': 1}
     # Once: a link taken away later is left as text.
     assert linkify(dict(done, content=[p(t('https://e.com/a'))])) ['content'][0] == p(t('https://e.com/a'))
+
+
+def test_numbered_and_bullet_lists_nested_in_each_other_come_back_as_they_were():
+    def li(text, *nested):
+        return {'type': 'list_item', 'attrs': {'checked': None}, 'content': [p(t(text)), *nested]}
+    doc = [{'type': 'ordered_list', 'content': [
+               li('a', {'type': 'bullet_list', 'content': [li('b')]}),
+               li('c', {'type': 'ordered_list', 'content': [li('d')]})]},
+           {'type': 'bullet_list', 'content': [li('e')]}]
+    assert state_blocks(state_of(doc)) == doc

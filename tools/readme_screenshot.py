@@ -51,7 +51,7 @@ from ynote.app import PostItApp  # noqa: E402
 from ynote.web_popup import popup  # noqa: E402
 from ynote.web_view import run_js  # noqa: E402
 from ynote.config import (  # noqa: E402
-    EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, IMAGE_ANCHOR, TABLE_MARKER)
+    EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, IMAGE_ANCHOR, NUMBER_MARKER, TABLE_MARKER)
 
 OUTPUT = os.path.join(ROOT, 'assets', 'ynote-screenshot.png')
 FEATURES_OUTPUT = os.path.join(ROOT, 'assets', 'ynote-features.png')
@@ -139,8 +139,8 @@ def sample_notes():
     debug.add('\t• ').add('proxy_read_timeout', 'backtick_ranges')
     debug.line(' is 60 s')
     debug.line('---')
-    debug.add('Fix: paginate the report query. Raising the timeout in ')
-    debug.add('nginx.conf', 'backtick_ranges').line(' would only hide it.')
+    debug.line(NUMBER_MARKER + 'Paginate the report query')
+    debug.add(NUMBER_MARKER + 'Leave ').add('nginx.conf', 'backtick_ranges').line(' as it is')
 
     rollout = NoteBuilder()
     rollout.line('Services', 'heading_ranges')

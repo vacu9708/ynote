@@ -20,6 +20,8 @@ export const ICONS = {
   heading: ['M6 5v14', 'M18 5v14', 'M6 12h12'],
   code: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
   bullet: ['M9 7h11M9 12h11M9 17h11', 'M4.5 7h.01M4.5 12h.01M4.5 17h.01'],
+  // Three lines with 1 and 2 before them.
+  numbered: ['M10 7h10M10 12h10M10 17h10', 'M4 5.5L5.5 4.5V9', 'M4 13.6a1.3 1.3 0 0 1 2.5.4c0 1-2.5 2-2.5 3h2.6'],
   checklist: ['M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8.5 12.5l2.5 2.5 4.5-5'],
   quote: ['M5 5v14', 'M10 8h9M10 12h9M10 16h6'],
   divider: ['M4 12h16', 'M8 7h8M8 17h8'],

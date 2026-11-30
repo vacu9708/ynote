@@ -87,6 +87,21 @@ def test_V5_markdown_from_another_app_pastes_in_with_its_formats(app, inp):
                       "paragraph()")
 
 
+def test_V12_a_numbered_list_copies_out_numbered_and_pastes_back_as_one(app, inp):
+    n = '\u2062 '
+    start(app, f'{n}one\n\t{n}sub\n\t{n}sub2\n{n}two')
+    inp.key('ctrl+a')
+    markdown = copied(app, inp)
+    # A nested item is indented to its parent's text, as Markdown reads it.
+    assert markdown == '1. one\n   1. sub\n   2. sub2\n2. two'
+    inp.key('ctrl+a')
+    inp.key('delete')
+    set_clipboard(markdown)
+    inp.key('ctrl+v')
+    assert_saved(app, "ordered_list(list_item(paragraph('one') ordered_list(list_item(paragraph('sub')) "
+                      "list_item(paragraph('sub2')))) list_item(paragraph('two')))", last_line=False)
+
+
 def test_V6_a_list_pasted_after_text_starts_a_line_of_its_own(app, inp):
     start(app, 'text ')
     set_clipboard('- one\n- two')

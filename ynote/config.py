@@ -40,6 +40,9 @@ DIVIDER_TEXT = '---'
 BULLET_MARKER = '• '
 CHECKBOX_MARKER = '\u2610 '        # ☐, an open to-do
 CHECKED_MARKER = '\u2611 '         # ☑, a done to-do
+# An item of a numbered list, which 1.x did not have: invisible, as 2.0's
+# clipboard is the only place it is (convert.state_of()).
+NUMBER_MARKER = '\u2062 '
 # A quote is a marker too, so it works like a list item: Enter continues it
 # and an empty one ends it. As text, a bar before the line reads as a quote.
 QUOTE_MARKER = '\u258d '          # ▍

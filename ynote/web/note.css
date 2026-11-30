@@ -217,12 +217,12 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 }
 
 /* Lists: a bullet or a to-do box beside each item. */
-.ProseMirror ul { margin: 0; padding-left: 1.45em; list-style: none; }
+.ProseMirror ul, .ProseMirror ol { margin: 0; padding-left: 1.45em; list-style: none; }
 .ProseMirror li { position: relative; }
-/* A bullet is drawn as the to-do box is, beside the item, where the list's
-   own disc was: WebKit 2.50, drawing by the GPU, left an empty item's disc
-   undrawn until a key was pressed. */
-.ProseMirror li:not(.todo)::before {
+/* A bullet or a number is drawn by the page beside the item, as the to-do
+   box is, not as the list's own marker: WebKit 2.50, drawing by the GPU,
+   left an empty item's marker undrawn until a key was pressed. */
+.ProseMirror ul > li:not(.todo)::before {
   content: ""; position: absolute; left: calc(-.56em - 7.9px); top: calc(.58em + 1px);
   width: .34em; height: .34em; border-radius: 50%; background: currentColor; pointer-events: none;
 }
@@ -233,6 +233,16 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   border: 1.5px solid rgba(0, 0, 0, .5); border-radius: 4px; background: #fff; cursor: pointer;
 }
 .todo-box:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 111, 228, .18); }
+/* Numbers 1. 2. 3., nested a. b. c., then i. ii. iii., as in Confluence. */
+.ProseMirror ol { counter-reset: number; }
+.ProseMirror ol > li { counter-increment: number; }
+.ProseMirror ol > li:not(.todo)::before {
+  content: counter(number) "."; position: absolute; right: calc(100% + .3em); top: 0;
+  white-space: nowrap; pointer-events: none;
+}
+.ProseMirror ol ol > li:not(.todo)::before { content: counter(number, lower-alpha) "."; }
+.ProseMirror ol ol ol > li:not(.todo)::before { content: counter(number, lower-roman) "."; }
+.ProseMirror ol ol ol ol > li:not(.todo)::before { content: counter(number) "."; }
 li.done > .todo-box { background: var(--accent); border-color: var(--accent); }
 li.done > .todo-box::after {
   content: ""; position: absolute; left: .3em; top: .1em; width: .22em; height: .48em;

@@ -102,7 +102,7 @@ Korean as it is (`storage.to_json()`):
 
 | Field | Meaning |
 | --- | --- |
-| `doc` | The note's ProseMirror document as JSON (`web/src/schema.js`). A bullet and a to-do are items of one list (`list_item.attrs.checked` is `null` for a bullet), an expand is a node holding a title and blocks, a table's first row holds header cells, and its cells hold any block but a table. An image names its file in `images/`. A link is a `link` mark with its address, whether typed, pasted, or made with Link…; `attrs.links` says the note's addresses are links, and a note saved without it, as by 1.x, has its addresses made links once as it opens (`convert.linkify()`). |
+| `doc` | The note's ProseMirror document as JSON (`web/src/schema.js`). A bullet and a to-do are items of one list (`list_item.attrs.checked` is `null` for a bullet), a numbered list (`ordered_list`) holds the same items but no to-dos, an expand is a node holding a title and blocks, a table's first row holds header cells, and its cells hold any block but a table. An image names its file in `images/`. A link is a `link` mark with its address, whether typed, pasted, or made with Link…; `attrs.links` says the note's addresses are links, and a note saved without it, as by 1.x, has its addresses made links once as it opens (`convert.linkify()`). |
 | `x`, `y`, `w`, `h` | Window position and size. A maximized note saves the rectangle it had before, and a collapsed note saves its expanded height as `h`. |
 | `hidden`, `sort_order` | Whether the note is hidden, and its place among the hidden notes. |
 | `stack` | Where the note was in the stack of windows, so the next start stacks them the same; -1 when hidden. |
@@ -325,8 +325,9 @@ sequenceDiagram
   `~/.config/autostart/ynote.desktop` once per user, and only when the
   `ynote` command is installed. Start at login in the note menu adds or
   removes that file.
-- **Bullets.** A bullet is drawn by the page beside its item, as the
-  to-do box is, not as the list's marker: WebKit 2.50 drawing by the GPU
+- **Bullets and numbers.** A bullet, or a number from a CSS counter, is
+  drawn by the page beside its item, as the to-do box is, not as the
+  list's marker: WebKit 2.50 drawing by the GPU
   left an empty item's marker undrawn until the next key.
 - **Corners.** With a compositing window manager, the window has an RGBA
   visual and the page a transparent background, so the note's corners are

@@ -11,6 +11,7 @@ from tests.e2e.web import assert_saved, start
 
 
 B, TODO, DONE, Q = '• ', '☐ ', '☑ ', '▍ '
+N = '\u2062 '                     # a numbered item, as 2.0's clipboard marks it
 CODE_ANCHOR = '⁠'
 
 P = "paragraph({})".format
@@ -169,6 +170,29 @@ CASES = {
     'G13 Left from an item start goes to the end of the line before': (
         ('x\n' + B + 'a',), {}, ['^down', '^home', '^left', 'y'],
         P("'xy'") + " bullet_list(" + item("'a'") + ") paragraph()"),
+    'G19 1. typed starts a numbered list, and Enter numbers the next item': (
+        ('',), {}, ['1. a', '^enter', 'b'], "ordered_list(" + item("'a'") + " " + item("'b'") + ") paragraph()"),
+    'G19 2. typed stays text': (
+        ('',), {}, ['2. a'], P("'2. a'")),
+    'G19 Enter on an empty numbered item ends the list': (
+        (N + 'a',), {}, ['^enter', '^enter', 'b'], "ordered_list(" + item("'a'") + ") paragraph('b')"),
+    'G20 Ctrl+7 numbers a line': (
+        ('a',), {}, ['^ctrl+7'], "ordered_list(" + item("'a'") + ") paragraph()"),
+    'G20 Ctrl+7 on a numbered item takes its number away': (
+        (N + 'a',), {}, ['^ctrl+7'], P("'a'")),
+    'G20 Ctrl+7 numbers a whole list of bullets and to-dos': (
+        (B + 'a\n' + TODO + 'b',), {}, ['^ctrl+7'],
+        "ordered_list(" + item("'a'") + " " + item("'b'") + ") paragraph()"),
+    'G20 Ctrl+8 makes a numbered list bullets': (
+        (N + 'a\n' + N + 'b',), {}, ['^ctrl+8'],
+        "bullet_list(" + item("'a'") + " " + item("'b'") + ") paragraph()"),
+    'G20 Ctrl+9 on a numbered item makes a to-do, in a bullet list': (
+        (N + 'a',), {}, ['^ctrl+9'], "bullet_list(" + item("'a'", 'todo') + ") paragraph()"),
+    'G20 [ ] typed in a numbered item makes a to-do, in a bullet list': (
+        (N + 'a',), {}, ['^home', '[ ] '], "bullet_list(" + item("'a'", 'todo') + ") paragraph()"),
+    'G21 Tab nests a numbered item in a numbered list': (
+        (N + 'a\n' + N + 'b',), {}, ['^down', '^tab'],
+        "ordered_list(list_item(paragraph('a') ordered_list(" + item("'b'") + "))) paragraph()"),
     'G15 Ctrl+8 in a code block does nothing': (
         ('ls',), {'code_ranges': [[0, 2]]}, ['^ctrl+8'], "code_block('ls') paragraph()"),
 

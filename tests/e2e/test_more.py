@@ -47,6 +47,31 @@ def pixels(area):
     return bytes(pb.get_pixels())
 
 
+# ---------------------------------------------------------------- G
+
+
+def area_pixels(box):
+    """The screen's pixels in box, and how many of them are dark, as text."""
+    pb = screenshot('/tmp/e2e-area.png', box)
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    rows = [bytes(data[y * stride:y * stride + pb.get_width() * n]) for y in range(pb.get_height())]
+    dark = sum(1 for row in rows for x in range(0, len(row), n) if sum(row[x:x + 3]) < 300)
+    return b''.join(rows), dark
+
+
+def test_G22_numbers_are_drawn_beside_the_items_an_empty_one_too(app, inp):
+    n = '\u2062 '
+    note = start(app, f'{n}ab\n{n}\n{n}cd', at=(200, 10))
+    first, last = char_boxes(note, 'ab')[0], char_boxes(note, 'cd')[0]
+    # Left of each item's text, where its number is; the empty item halfway.
+    def number(y):
+        return area_pixels((first.x - 22, y, 20, first.height))
+    one, two, three = number(first.y), number((first.y + last.y) // 2), number(last.y)
+    assert one[1] and two[1] and three[1], (one[1], two[1], three[1])
+    # Three numbers, each its own.
+    assert len({one[0], two[0], three[0]}) == 3
+
+
 # ---------------------------------------------------------------- E, H
 
 

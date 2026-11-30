@@ -47,6 +47,8 @@ CASES = {
     'I7 lines with formats made a code block show their Markdown': (
         ('Title\n' + B + 'item\nx bold',), {'heading_ranges': [[0, 5]], 'bold_ranges': [[15, 19]]},
         ['^ctrl+a', '^ctrl+shift+c'], "code_block('# Title\\n- item\\nx **bold**')"),
+    'I7 numbered lines made a code block keep their numbers': (
+        ('\u2062 a\n\u2062 b\nx',), {}, ['^ctrl+a', '^ctrl+shift+c'], "code_block('1. a\\n2. b\\nx')"),
     'I7 Ctrl+Z brings the lines back in one step': (
         ('Title\nx',), {'heading_ranges': [[0, 5]]},
         ['^ctrl+a', '^ctrl+shift+c', '^ctrl+z'], "heading('Title') paragraph('x')"),

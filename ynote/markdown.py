@@ -14,7 +14,7 @@ import re
 
 from .config import (
     BULLET_MARKER, CHECKBOX_MARKER, CHECKED_MARKER, CODE_ANCHOR, CODE_PAD_CHAR,
-    EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, QUOTE_MARKER,
+    NUMBER_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, QUOTE_MARKER,
     DIVIDER_TEXT, IMAGE_ANCHOR, TABLE_MARKER,
 )
 
@@ -22,6 +22,8 @@ MARKDOWN_MARKERS = {
     BULLET_MARKER: '- ',
     CHECKBOX_MARKER: '- [ ] ',
     CHECKED_MARKER: '- [x] ',
+    # Numbered in to_markdown(), 1. 2. 3. in each list.
+    NUMBER_MARKER: '1. ',
     QUOTE_MARKER: '> ',
 }
 # A level of a nested list in Markdown, as GitHub writes it.
@@ -186,6 +188,10 @@ def to_markdown(state):
     out = []
     in_block = False
     table_columns = None   # inside a table, how many columns it has
+    # For each level of the list items open: the number of the last item if
+    # numbered, else 0; and how wide its marker is, as an item nested in it
+    # is indented to its text.
+    numbers, widths = [], []
     for number, line in enumerate(lines):
         start = starts[number]
         end = start + len(line)
@@ -256,10 +262,27 @@ def to_markdown(state):
         if parts is not None:
             indent, marker, _body = parts
             level = indent.count('\t') + indent.count(' ') // 4
+            # A quote in an item is indented to the item's text and leaves
+            # the numbering as it is.
+            if marker != QUOTE_MARKER:
+                del numbers[level + 1:], widths[level + 1:]
+            while len(widths) < level + (marker != QUOTE_MARKER):
+                numbers.append(0)
+                widths.append(len(MARKDOWN_INDENT))
+            prefix = MARKDOWN_MARKERS[marker]
+            if marker == NUMBER_MARKER:
+                numbers[level] += 1
+                prefix = f'{numbers[level]}. '
+                widths[level] = len(prefix)
+            elif marker != QUOTE_MARKER:
+                numbers[level] = 0
+                widths[level] = len(MARKDOWN_INDENT)
             body_start = start + len(indent) + len(marker)
-            out.append(MARKDOWN_INDENT * level + MARKDOWN_MARKERS[marker]
+            out.append(' ' * sum(widths[:level]) + prefix
                        + _inline(text[body_start:end], bold[body_start:end], inline[body_start:end], link[body_start:end]))
-        elif end > start and all(heading[start:end]):
+            continue
+        del numbers[:], widths[:]
+        if end > start and all(heading[start:end]):
             out.append('# ' + _inline(text[start:end], bold[start:end], inline[start:end], link[start:end]).strip())
         else:
             out.append(_inline(line, bold[start:end], inline[start:end], link[start:end]))
@@ -282,6 +305,7 @@ _SUMMARY_RE = re.compile(r'^\s*<summary>(.*?)</summary>\s*$', re.I)
 _DETAILS_END_RE = re.compile(r'^\s*</details>\s*$', re.I)
 _QUOTE_RE = re.compile(r'^ {0,3}>[ \t]?(.*)$')
 _ITEM_RE = re.compile(r'^([ \t]*)[-*+][ \t]+(?:\[([ xX])\][ \t]+)?(.*)$')
+_NUMBERED_RE = re.compile(r'^([ \t]*)\d{1,9}[.)][ \t]+(.*)$')
 # Only **: __ would take apart names like __init__ in pasted text.
 _BOLD_RE = re.compile(r'\*\*(?=\S)(.+?)(?<=\S)\*\*')
 _LINK_RE = re.compile(r'!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
@@ -555,17 +579,22 @@ def from_markdown(text):
             levels = []
             continue
         m = _ITEM_RE.match(line)
-        if m:
-            indent = len(m.group(1).expandtabs(4))
+        numbered = None if m else _NUMBERED_RE.match(line)
+        if m or numbered:
+            indent = len((m or numbered).group(1).expandtabs(4))
             while levels and indent < levels[-1]:
                 levels.pop()
             if not levels or indent > levels[-1]:
                 levels.append(indent)
-            check = m.group(2)
-            marker = (BULLET_MARKER if check is None
-                      else CHECKBOX_MARKER if check == ' ' else CHECKED_MARKER)
+            if numbered:
+                marker, body = NUMBER_MARKER, numbered.group(2)
+            else:
+                check = m.group(2)
+                marker = (BULLET_MARKER if check is None
+                          else CHECKBOX_MARKER if check == ' ' else CHECKED_MARKER)
+                body = m.group(3)
             builder.add('\t' * (len(levels) - 1) + marker)
-            _add_inline(builder, m.group(3))
+            _add_inline(builder, body)
             continue
         levels = []
         _add_inline(builder, line)

@@ -21,9 +21,10 @@ def test_T1_a_toolbar_button_applies_its_format_to_the_selection(app, inp):
 def test_T2_a_menu_reaches_past_a_small_note_and_its_item_applies(app, inp):
     note = start(app, 'hello', w=240, h=240)
     note.press('More to insert')
-    _mx, my, _mw, _mh = extents(menu(app))
-    _nx, ny, _nw, _nh = note.box
-    assert my < ny, 'the menu stays inside the note'
+    _mx, my, _mw, mh = extents(menu(app))
+    _nx, ny, _nw, nh = note.box
+    # Above the note, or below it where there is no room above.
+    assert my < ny or my + mh > ny + nh, 'the menu stays inside the note'
     choose(app, 'Divider')
     assert not menu_open(app)
     inp.type('below')

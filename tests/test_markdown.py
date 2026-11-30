@@ -1,5 +1,5 @@
 """Markdown on the clipboard: a note's text and formats to Markdown and back."""
-from ynote.config import CODE_ANCHOR, CODE_PAD_CHAR
+from ynote.config import CODE_ANCHOR, CODE_PAD_CHAR, NUMBER_MARKER
 from ynote.markdown import fit_between, from_markdown, is_all_code, to_markdown
 
 PAD = CODE_PAD_CHAR
@@ -219,3 +219,18 @@ def test_links_go_out_as_markdown_links_and_come_back():
     assert to_markdown(state) == 'see [the docs](https://e.com/a) or https://x.io'
     back = from_markdown('see [the docs](https://e.com/a) or https://x.io')
     assert back['text'] == 'see the docs or https://x.io' and back['links'] == [[4, 12, 'https://e.com/a']]
+
+
+def test_numbered_items_are_numbered_in_each_list_and_nest_under_their_text():
+    n = NUMBER_MARKER
+    st = state(f'{n}one\n\t• sub\n{n}two\n\t{n}first\n\t{n}second\nbreak\n{n}again')
+
+    assert to_markdown(st) == ('1. one\n   - sub\n2. two\n   1. first\n   2. second\n'
+                               'break\n1. again')
+
+
+def test_markdown_numbered_items_come_back_numbered():
+    st = from_markdown('1. one\n   - sub\n2) two\n10. ten')
+
+    n = NUMBER_MARKER
+    assert st['text'] == f'{n}one\n\t• sub\n{n}two\n{n}ten'

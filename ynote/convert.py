@@ -11,13 +11,14 @@ import re
 from .config import (
     BULLET_MARKER, CHECKBOX_MARKER, CHECKED_MARKER, CODE_ANCHOR, CODE_PAD_CHAR,
     DIVIDER_TEXT, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, IMAGE_ANCHOR,
-    OLD_CODE_PAD_CHAR, QUOTE_MARKER, TABLE_MARKER)
+    NUMBER_MARKER, OLD_CODE_PAD_CHAR, QUOTE_MARKER, TABLE_MARKER)
 
 # How many spaces made a level of a list before a tab did (as editor.py).
 INDENT_SPACES = 4
 
 ITEM_MARKERS = {BULLET_MARKER: None, CHECKBOX_MARKER: False,
-                CHECKED_MARKER: True}
+                CHECKED_MARKER: True, NUMBER_MARKER: None}
+LISTS = ('bullet_list', 'ordered_list')
 
 
 def paragraph(content=None):
@@ -199,23 +200,31 @@ class _Converter:
         self.blocks.append(block)
         self.prev = kind
 
-    def add_item(self, level, checked, content):
+    def add_item(self, level, checked, content, kind='bullet_list'):
+        """An item at a level of the list before, in a list of its kind:
+        an item of the other kind at that level starts a list of its own."""
         item = {'type': 'list_item', 'attrs': {'checked': checked},
                 'content': [paragraph(content)]}
-        if self.prev == 'item' and self.blocks[-1]['type'] == 'bullet_list':
-            lst = self.blocks[-1]
-            for _ in range(level):
-                last = lst['content'][-1]
-                if last['content'][-1]['type'] == 'bullet_list':
-                    lst = last['content'][-1]
-                else:
-                    nested = {'type': 'bullet_list', 'content': []}
-                    last['content'].append(nested)
-                    lst = nested
+        if self.prev == 'item' and self.blocks[-1]['type'] in LISTS:
+            # The lists open, outermost first; the item goes in the one at
+            # its level, if of its kind.
+            lists, lst = [], self.blocks[-1]
+            while True:
+                lists.append(lst)
+                last = lst['content'][-1]['content'][-1]
+                if len(lists) > level or last['type'] not in LISTS:
                     break
-            lst['content'].append(item)
+                lst = last
+            if len(lists) > level:
+                parent = lists[level - 1]['content'][-1]['content'] if level else self.blocks
+                if lists[level]['type'] == kind:
+                    lists[level]['content'].append(item)
+                else:
+                    parent.append({'type': kind, 'content': [item]})
+            else:
+                lists[-1]['content'][-1]['content'].append({'type': kind, 'content': [item]})
         else:
-            self.blocks.append({'type': 'bullet_list', 'content': [item]})
+            self.blocks.append({'type': kind, 'content': [item]})
         self.prev = 'item'
 
     def add_code_line(self, line):
@@ -343,7 +352,8 @@ class _Converter:
         for marker, checked in ITEM_MARKERS.items():
             if stripped.startswith(marker):
                 self.add_item(level, checked,
-                              self.inline(body + len(marker), end))
+                              self.inline(body + len(marker), end),
+                              'ordered_list' if marker == NUMBER_MARKER else 'bullet_list')
                 return
         # An item indented by spaces, as before tabs were: each run of
         # INDENT_SPACES is a level, as 1.x opens it (tabbed_indent()).
@@ -509,16 +519,18 @@ class _StateBuilder:
         elif kind == 'blockquote':
             for child in content:
                 self.block(child, level, quote=True)
-        elif kind == 'bullet_list':
+        elif kind in LISTS:
             for item in content:
                 checked = (item.get('attrs') or {}).get('checked')
                 marker = BULLET_MARKER if checked is None else (
                     CHECKED_MARKER if checked else CHECKBOX_MARKER)
+                if kind == 'ordered_list' and checked is None:
+                    marker = NUMBER_MARKER
                 for i, child in enumerate(item.get('content') or []):
                     if child.get('type') == 'paragraph':
                         self.line('\t' * level + (marker if i == 0 else BULLET_MARKER),
                                   child.get('content'))
-                    elif child.get('type') == 'bullet_list':
+                    elif child.get('type') in LISTS:
                         self.block(child, level + 1)
                     else:
                         self.block(child, level)

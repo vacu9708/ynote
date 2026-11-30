@@ -50,8 +50,15 @@ const nodes = {
   // each line had its own marker: checked is null for a bullet.
   bullet_list: {
     content: 'list_item+', group: 'block cellblock',
-    parseDOM: [{tag: 'ul'}, {tag: 'ol'}],
+    parseDOM: [{tag: 'ul'}],
     toDOM: () => ['ul', 0],
+  },
+  // A numbered list, as in Confluence: 1. 2. 3., a nested one a. b. c.,
+  // then i. ii. iii. Its items are bullets' (to-dos only in a bullet list).
+  ordered_list: {
+    content: 'list_item+', group: 'block cellblock',
+    parseDOM: [{tag: 'ol'}],
+    toDOM: () => ['ol', 0],
   },
   list_item: {
     content: 'paragraph block*', defining: true,
