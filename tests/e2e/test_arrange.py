@@ -5,9 +5,9 @@ import subprocess
 
 import pytest
 
-from tests.e2e.driver import (Atspi, center, find_all, name, pixel, role, screenshot, settle,
-                              showing, wait_until)
-from tests.e2e.web import (WebNote, autostart_on, choose, menu_items, menu_open, saved_field,
+from tests.e2e.driver import (Atspi, center, extents, find_all, name, pixel, role, screenshot,
+                              settle, showing, wait_until)
+from tests.e2e.web import (WebNote, autostart_on, choose, menu, menu_items, menu_open, saved_field,
                            saved_note, tray_click, tray_menu)
 
 
@@ -306,6 +306,22 @@ def test_C17_find_in_all_notes_finds_archived_notes_tagged_so(app):
         a.frame, lambda x: x.get_text_iface() is not None, limit=200)]
     joined = ' | '.join(t for t in texts if t)
     assert 'needle' in joined and 'archived' in joined, joined[:600]
+
+
+
+def test_C18_hidden_notes_opens_at_the_pointer_that_chose_it(app):
+    a = first_of(app, note('a', x=100, y=80, w=800, h=500), note('h', hidden=True))
+    x, y, _w, _h = a.box
+    # A right click on the title bar, far left of the Note menu button.
+    app.inp.click(x + 120, y + 15, button=3)
+    item = wait_until(lambda: next((i for i in menu_items(app) if i.get_name().startswith('Hidden notes')), None),
+                      what='Hidden notes in the menu')
+    px, py = center(item)
+    app.inp.click(px, py)
+    wait_until(lambda: cards(app) == ['h'], what='the hidden notes')
+    # Centered below it.
+    mx, my, mw, _mh = extents(menu(app))
+    assert abs(mx + mw / 2 - px) < 10 and abs(my - py) < 30, ((mx, my, mw), (px, py))
 
 
 def tray_labels(app):

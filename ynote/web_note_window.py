@@ -361,10 +361,24 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.show_hidden_list()
 
     def show_hidden_list(self):
-        """The hidden notes, in a menu below the note's title bar."""
+        """The hidden notes, in a menu centered below the pointer, which has
+        just chosen Hidden notes in the note's menu, opened from its button or
+        by a right click anywhere on the title bar. Chosen by keys, with the
+        pointer away from the note and its menu, the list hangs below the
+        title bar."""
         x, y = self.get_position()
-        width, _height = self.get_size()
-        show_hidden_list(self.app, (x + max(0, width - 300), y + TITLE_BAR_HEIGHT, 0, 0))
+        width, height = self.get_size()
+        anchor = (x + max(0, width - 300), y + TITLE_BAR_HEIGHT, 0, 0)
+        centered = False
+        seat = self.get_display().get_default_seat()
+        if seat is not None:
+            _screen, px, py = seat.get_pointer().get_position()
+            menu = popup()
+            mx, my = menu.get_position()
+            mw, mh = menu.get_size()
+            if _inside((px, py), (x, y, width, height)) or _inside((px, py), (mx, my, mw, mh)):
+                anchor, centered = (px, py, 0, 0), True
+        show_hidden_list(self.app, anchor, centered)
 
     def _do_autostart(self, _message):
         if getattr(self.app, 'autostart_available', False):
@@ -818,9 +832,16 @@ def _keep_on_monitor(dialog, _event, note):
     return False
 
 
-def show_hidden_list(app, anchor):
-    """The hidden notes in a menu at anchor, a rectangle on the screen."""
-    HiddenList(app, anchor).show()
+def _inside(point, box):
+    px, py = point
+    x, y, w, h = box
+    return x <= px < x + w and y <= py < y + h
+
+
+def show_hidden_list(app, anchor, centered=False):
+    """The hidden notes in a menu at anchor, a rectangle on the screen,
+    from its left end or centered on it."""
+    HiddenList(app, anchor, centered).show()
 
 
 class HiddenList:
@@ -831,9 +852,10 @@ class HiddenList:
     changes in place; Archive and Hidden notes, at the foot, go from one
     list to the other."""
 
-    def __init__(self, app, anchor):
+    def __init__(self, app, anchor, centered=False):
         self.app = app
         self.anchor = anchor
+        self.centered = centered
         self.archive = False
 
     def show(self):
@@ -862,7 +884,7 @@ class HiddenList:
             items += [{'id': 'show-all', 'icon': 'open', 'label': 'Show all', 'disabled': not hidden},
                       {'id': 'to-archive', 'icon': 'archive', 'label': 'Archive',
                        'md': str(len(archived)), 'stay': True}]
-        popup().open(self, {'items': items}, self.anchor)
+        popup().open(self, {'items': items}, self.anchor, centered=self.centered)
 
     def popup_pick(self, item_id, _value=None):
         if item_id and item_id.startswith('note:'):

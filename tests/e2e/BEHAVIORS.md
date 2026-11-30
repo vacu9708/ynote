@@ -78,6 +78,7 @@ much effort for little).
 - C15 Show all shows the hidden notes and leaves the archive as it is
 - C16 With only archived notes and none shown, starting Ynote makes a new note, as with none at all
 - C17 Find's All notes finds archived notes too, tagged archived
+- C18 Hidden notes opens centered below the pointer that chose it in the note menu, opened from its button or by a right click anywhere on the title bar
 
 ## D. Arranging notes
 

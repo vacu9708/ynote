@@ -306,7 +306,8 @@ sequenceDiagram
   are kept in `settings.json` (`find`) and sent to every note.
 - **Hidden notes and the shortcuts.** Both are menus of the popup window:
   the hidden notes under a title, latest hidden first, each a card of its
-  note's colors, below the note (`web_note_window.HiddenList`), and
+  note's colors, centered below the pointer that chose it
+  (`web_note_window.HiddenList`), and
   the keyboard shortcuts, made from the actions (`menus.helpPage()`), in two
   columns with the version and where the notes are. The tray menu lists the
   open and the hidden notes in a submenu each instead, which the desktop

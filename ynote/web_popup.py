@@ -48,6 +48,7 @@ class WebPopup(Gtk.Window):
         self._owner = None
         self._anchor = None
         self._side = 'below'
+        self._centered = False
         self._takes_input = False
         self._typing = False
         self._grabbed = None
@@ -60,10 +61,11 @@ class WebPopup(Gtk.Window):
 
     # --- opening and closing ----------------------------------------------
 
-    def open(self, owner, spec, anchor, side='below', takes_input=True):
+    def open(self, owner, spec, anchor, side='below', takes_input=True, centered=False):
         """Show a menu for a note. anchor is (x, y, width, height) on the
         screen; the menu hangs below it or above it (side), or flips to the
-        other side where the monitor ends."""
+        other side where the monitor ends, from its left end, or centered
+        on it."""
         # A new menu of the same note replaces its menu, which is not closed
         # for it: the note already keeps the new one.
         if self._owner is not None and self._owner is not owner:
@@ -73,6 +75,7 @@ class WebPopup(Gtk.Window):
         self._owner = owner
         self._anchor = anchor
         self._side = side
+        self._centered = centered
         self._takes_input = takes_input
         # A menu with a field to type in, as the emoji picker's, takes keys
         # in its page: typing, Korean too, and moving with the arrows.
@@ -123,7 +126,8 @@ class WebPopup(Gtk.Window):
         else:
             y = below if fits_below or not fits_above else above
         y = max(area.y, min(y, area.y + area.height - height))
-        x = max(area.x, min(ax, area.x + area.width - width))
+        x = ax + (aw - width) // 2 if self._centered else ax
+        x = max(area.x, min(x, area.x + area.width - width))
         self.resize(width, height)
         self.move(x, y)
         self.show()
