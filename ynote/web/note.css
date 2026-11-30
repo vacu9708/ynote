@@ -217,9 +217,15 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 }
 
 /* Lists: a bullet or a to-do box beside each item. */
-.ProseMirror ul { margin: 0; padding-left: 1.45em; list-style-type: disc; }
+.ProseMirror ul { margin: 0; padding-left: 1.45em; list-style: none; }
 .ProseMirror li { position: relative; }
-.ProseMirror li.todo { list-style: none; }
+/* A bullet is drawn as the to-do box is, beside the item, where the list's
+   own disc was: WebKit 2.50, drawing by the GPU, left an empty item's disc
+   undrawn until a key was pressed. */
+.ProseMirror li:not(.todo)::before {
+  content: ""; position: absolute; left: calc(-.56em - 7.9px); top: calc(.58em + 1px);
+  width: .34em; height: .34em; border-radius: 50%; background: currentColor; pointer-events: none;
+}
 /* A to-do: a white box, checked in blue with a white tick, as in Confluence
    and GitHub; its text grays out when done. */
 .todo-box {

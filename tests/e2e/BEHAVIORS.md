@@ -135,6 +135,7 @@ much effort for little).
 - G15 Bullets and to-dos do not apply to code block lines, as Ctrl+8 in a code block
 - G16 A list item does not become a heading (E11)
 - G17 An older note's lists indented by spaces open nested (R2)
+- G18 An empty item shows its bullet at once, as one with text does (not tested: on WebKit 2.50 drawing by the GPU, on an Intel GPU, the list's own marker of an empty item was left undrawn until a key, the text cursor too; Xvfb and mutter in the containers drew it. The bullet is now drawn by the page, as the to-do box is, which was never left undrawn)
 
 ## H. Quotes
 

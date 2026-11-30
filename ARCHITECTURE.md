@@ -325,6 +325,9 @@ sequenceDiagram
   `~/.config/autostart/ynote.desktop` once per user, and only when the
   `ynote` command is installed. Start at login in the note menu adds or
   removes that file.
+- **Bullets.** A bullet is drawn by the page beside its item, as the
+  to-do box is, not as the list's marker: WebKit 2.50 drawing by the GPU
+  left an empty item's marker undrawn until the next key.
 - **Corners.** With a compositing window manager, the window has an RGBA
   visual and the page a transparent background, so the note's corners are
   round, and menus have room for a shadow. Without one, both are square.
