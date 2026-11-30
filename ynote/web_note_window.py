@@ -651,9 +651,17 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _copy_image(self, path):
         """A copy of an image in the images folder, by a name of its own."""
         ext = os.path.splitext(path)[1].lower() or '.png'
+        name = self._new_image_name(ext)
+        shutil.copyfile(path, os.path.join(IMAGES_DIR, name))
+        return name
+
+    def _new_image_name(self, ext):
+        """A name for an image about to be written, counted as in use at
+        once: a save before the page has put it in, as of another note,
+        cleaned up its file as used by no note."""
         name = str(uuid.uuid4()) + ext
         os.makedirs(IMAGES_DIR, exist_ok=True)
-        shutil.copyfile(path, os.path.join(IMAGES_DIR, name))
+        self._seen_images.add(name)
         return name
 
     # --- menus, which the popup window shows --------------------------------
@@ -798,8 +806,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         pixbuf = clipboard.wait_for_image()
         if pixbuf is None:
             return False
-        name = str(uuid.uuid4()) + '.png'
-        os.makedirs(IMAGES_DIR, exist_ok=True)
+        name = self._new_image_name('.png')
         pixbuf.savev(os.path.join(IMAGES_DIR, name), 'png', [], [])
         call_js(self.view, 'ynote.insertImage', name, 'Pasted image')
         return True
