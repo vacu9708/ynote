@@ -391,7 +391,9 @@ opened in the middle of the screen.
 ## The snap
 
 Besides the `.deb`, which uses the system's GTK and WebKit, Ynote is built
-as a snap (`snap/snapcraft.yaml`, `./build-snap.sh`). The snap's confinement
+as a snap for the Snap Store (`snap/snapcraft.yaml`, `./build-snap.sh`), and
+its end-to-end tests run against it too (`PACKAGE=snap tests/e2e/run.sh all`).
+The snap's confinement
 is classic: a code block runs in the user's own terminal and shell, which a
 confined snap cannot reach. A classic snap runs on the host's files, with no
 mount namespace, so the snap carries its own libraries and keeps the host's
