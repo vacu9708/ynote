@@ -6,6 +6,7 @@
 #     tests/e2e/run.sh 22.04                            # another release
 #     tests/e2e/run.sh all                              # every release
 #     tests/e2e/run.sh 26.04 tests/e2e/test_tables.py -k L21
+#     PACKAGE=snap tests/e2e/run.sh all                 # the snap, not the .deb
 #
 # The tests are shared evenly among containers that run at once (JOBS, by
 # default one per processor); naming test files or other pytest arguments
@@ -22,14 +23,26 @@ case "$RELEASE" in
 esac
 JOBS="${JOBS:-$(nproc)}"
 
-"$ROOT/build-deb.sh" >/dev/null
 OUT="$ROOT/tests/e2e/out"
 rm -rf "$OUT" && mkdir -p "$OUT"
+# The snap is unpacked where snapd mounts it, beside its base, which the
+# host's snap of it stands for (in_container.sh).
+MOUNTS=()
+if [ "${PACKAGE:-deb}" = snap ]; then
+    snap_file="$("$ROOT/build-snap.sh" | tail -1)"
+    # Off the checkout, which may be on a file system without symbolic links.
+    unpacked="${XDG_CACHE_HOME:-$HOME/.cache}/ynote/snap-e2e"
+    rm -rf "$unpacked"
+    unsquashfs -q -d "$unpacked" "$snap_file" >/dev/null
+    MOUNTS=(-v "$unpacked:/snap/ynote/x1:ro" -v /snap/core24/current:/snap/core24/current:ro)
+else
+    "$ROOT/build-deb.sh" >/dev/null
+fi
 
 run() {  # release, log name, shard, pytest arguments...
     local release="$1" log="$2" shard="$3"
     shift 3
-    docker run --rm --init -v "$ROOT":/src:ro -v "$OUT":/out \
+    docker run --rm --init -v "$ROOT":/src:ro -v "$OUT":/out "${MOUNTS[@]}" \
         -e YNOTE_E2E=1 -e SHARD="$shard" "ynote-e2e:$release" \
         /src/tests/e2e/in_container.sh -W ignore::DeprecationWarning "$@" \
         > "$OUT/$log.txt" 2>&1

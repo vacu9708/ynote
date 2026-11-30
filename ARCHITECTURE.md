@@ -388,10 +388,31 @@ icon is an application indicator, which the desktop draws and positions. It
 replaced `Gtk.StatusIcon`, an X11 mechanism whose menu GNOME Shell under Wayland
 opened in the middle of the screen.
 
+## The snap
+
+Besides the `.deb`, which uses the system's GTK and WebKit, Ynote is built
+as a snap (`snap/snapcraft.yaml`, `./build-snap.sh`). The snap's confinement
+is classic: a code block runs in the user's own terminal and shell, which a
+confined snap cannot reach. A classic snap runs on the host's files, with no
+mount namespace, so the snap carries its own libraries and keeps the host's
+out:
+
+| What | How |
+| --- | --- |
+| C library and Python | The base snap's, core24: the snap leaves out what its base holds. `snap/local/launcher` starts the base's Python through the base's dynamic linker. |
+| GTK, WebKit, ibus and fcitx modules | The snap's, from Ubuntu 24.04. snapcraft points their programs at the base's dynamic linker (`enable-patchelf`); the launcher sets `LD_LIBRARY_PATH` and the variables GTK and GIO load modules by, and makes GTK's module caches once per revision. |
+| WebKit's helper processes | Started from a path built into the library, `/usr/lib/<triplet>/webkit2gtk-4.1`, with no setting to change it. `snap/local/relocate.py` overwrites it with a path of the same length into the snap. |
+| Mesa | A part of its own, left unpatched: once patchelf changed it, Mesa crashed looking for its own build ID. WebKit starts it even to draw in software. |
+
+Each variable the launcher changes keeps the host's value in
+`YNOTE_HOST_<name>`. A program Ynote starts, a terminal for a code block or
+an app for a link, gets the host's values back (`run.host_env()`): a host
+program with the snap's `LD_LIBRARY_PATH` fails on the base's C library.
+
 ## Testing
 
-Every behavior is tested end to end in the real app, in Ubuntu 26.04 and
-22.04 containers, and what only GNOME does on its own window manager, run
+Every behavior is tested end to end in the real app, the `.deb` or the
+snap, in Ubuntu 26.04 and 22.04 containers, and what only GNOME does on its own window manager, run
 headless ([tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md)). The pure
 modules have unit tests in `tests/`. See
 [CONTRIBUTING.md](CONTRIBUTING.md#test).

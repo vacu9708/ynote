@@ -49,14 +49,37 @@ class NoTerminal(Exception):
     """No terminal Ynote knows how to start is installed."""
 
 
+HOST_PREFIX = 'YNOTE_HOST_'
+
+
+def host_env():
+    """What a program Ynote starts gets in place of Ynote's own environment,
+    as {name: value, or None to leave it unset}.
+
+    GDK_BACKEND=x11 is for Ynote alone: in a Wayland session it would keep
+    the program off Wayland. Over SSH it stays, keeping the program on the
+    forwarded display. In the snap, the launcher pointed GTK and Python at
+    the snap's libraries and kept the host's values in YNOTE_HOST_<name>
+    (snap/local/launcher); a host program loading the snap's modules could
+    fail, so it gets the host's values back."""
+    changes = {}
+    if os.environ.get('WAYLAND_DISPLAY'):
+        changes['GDK_BACKEND'] = None
+    for key, value in os.environ.items():
+        if key.startswith(HOST_PREFIX):
+            changes[key[len(HOST_PREFIX):]] = value or None
+            changes[key] = None
+    return changes
+
+
 def child_env():
-    """Ynote's environment, without GDK_BACKEND=x11, which is for Ynote
-    alone: in a Wayland session it would keep an app started from a note
-    off Wayland (as app.open_uri()). Over SSH it keeps the app on the
-    forwarded display."""
+    """The environment of a program Ynote starts (host_env())."""
     env = dict(os.environ)
-    if env.get('WAYLAND_DISPLAY'):
-        env.pop('GDK_BACKEND', None)
+    for key, value in host_env().items():
+        if value is None:
+            env.pop(key, None)
+        else:
+            env[key] = value
     return env
 
 

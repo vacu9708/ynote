@@ -6,6 +6,7 @@ text, the cursor, the selection and focus; the clipboard; the files it saves;
 and the screen's pixels. Nothing here imports Ynote, so the tests hold for
 any toolkit Ynote is built with.
 """
+import gzip
 import json
 import os
 import signal
@@ -641,6 +642,19 @@ class App:
             except subprocess.TimeoutExpired:
                 os.killpg(self.proc.pid, signal.SIGKILL)
                 self.proc.wait()
+
+    def webkit_version(self):
+        """The version of the WebKit the running app loaded, the snap's or
+        the system's, as (major, minor), read from its Debian changelog
+        beside it."""
+        with open(f'/proc/{self.proc.pid}/maps') as f:
+            path = next(line.split()[-1] for line in f
+                        if '/libwebkit2gtk-4.1.so' in line)
+        root = path[:path.index('/usr/lib/')]
+        changelog = f'{root}/usr/share/doc/libwebkit2gtk-4.1-0/changelog.Debian.gz'
+        with gzip.open(changelog, 'rt') as f:
+            version = f.readline().split('(')[1].split('-')[0]
+        return tuple(int(n) for n in version.split('.')[:2])
 
     def output(self):
         with open(self.log) as f:

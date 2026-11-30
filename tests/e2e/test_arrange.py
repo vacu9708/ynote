@@ -257,16 +257,14 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
     # screen. WebKit 2.50 (Ubuntu 22.04), drawing in software, painted over
     # what it had painted, so a faded page turned solid once anything in it
     # was drawn again: there the whole window fades, its title bar too.
-    import gi
-    gi.require_version('WebKit2', '4.1')
-    from gi.repository import WebKit2
-    page_fades = (WebKit2.get_major_version(), WebKit2.get_minor_version()) >= (2, 52)
     compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         settle(0.5)
         app.write_notes([{'id': 'test', 'title': 'test', 'text': 'hello', 'x': 100, 'y': 80,
                           'w': 420, 'h': 420, 'opacity': 0.4, 'solid_in_use': False}])
         app.start()
+        # The snap brings its own WebKit, newer than Ubuntu 22.04's.
+        page_fades = app.webkit_version() >= (2, 52)
         note = WebNote(app, app.note('test').frame)
         note.click_text(60, 8)
         inp.type(' world, drawn again')

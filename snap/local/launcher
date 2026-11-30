@@ -1,0 +1,62 @@
+#!/bin/bash
+# Starts Ynote from its classic snap. A classic snap runs on the host's own
+# files, so this points GTK, WebKit, and Python at the libraries the snap
+# and its base (core24) bring, never the host's, which may be other versions
+# or missing. Python itself is the base's: the snap leaves out what its base
+# holds.
+#
+# Each variable it changes keeps the host's value in YNOTE_HOST_<name>, so
+# programs Ynote starts (a terminal, a browser) get the host's environment
+# back (run.host_env()).
+set -eu
+
+base=/snap/core24/current
+triplet=x86_64-linux-gnu
+lib="$SNAP/usr/lib/$triplet"
+cache="$SNAP_USER_COMMON/cache-$SNAP_REVISION"
+
+set_env() {  # name, value
+    export "YNOTE_HOST_$1=${!1-}"
+    export "$1=$2"
+}
+unset_env() {  # name
+    export "YNOTE_HOST_$1=${!1-}"
+    unset "$1"
+}
+
+# The snap's libraries, for the snap's programs alone: the host's own, such
+# as rm here, fail on the base's C library.
+libs="$lib:$SNAP/lib/$triplet:$base/usr/lib/$triplet:$base/lib/$triplet"
+set_env GI_TYPELIB_PATH "$lib/girepository-1.0"
+set_env GTK_PATH "$lib/gtk-3.0"
+set_env GTK_IM_MODULE_FILE "$cache/immodules.cache"
+set_env GDK_PIXBUF_MODULE_FILE "$cache/loaders.cache"
+# Mesa's drivers and EGL's, the snap's, as the host's are built for its C
+# library.
+set_env LIBGL_DRIVERS_PATH "$lib/dri"
+set_env GBM_BACKENDS_PATH "$lib/gbm"
+set_env __EGL_VENDOR_LIBRARY_DIRS "$SNAP/usr/share/glvnd/egl_vendor.d"
+set_env GIO_MODULE_DIR "$lib/gio/modules"
+set_env GSETTINGS_SCHEMA_DIR "$SNAP/usr/share/glib-2.0/schemas"
+set_env XDG_DATA_DIRS "$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+set_env PYTHONNOUSERSITE 1
+set_env PYTHONPATH "$SNAP/usr/lib/python3/dist-packages"
+unset_env PYTHONHOME
+
+# What GTK loads by itself, image loaders and input method modules, is
+# listed with paths in caches, made once for each revision of the snap.
+if [ ! -d "$cache" ]; then
+    rm -rf "$SNAP_USER_COMMON"/cache-*
+    mkdir -p "$cache.tmp"
+    LD_LIBRARY_PATH="$libs" GDK_PIXBUF_MODULEDIR="$lib/gdk-pixbuf-2.0/2.10.0/loaders" \
+        "$lib/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" > "$cache.tmp/loaders.cache"
+    LD_LIBRARY_PATH="$libs" "$lib/libgtk-3-0t64/gtk-query-immodules-3.0" \
+        "$lib"/gtk-3.0/3.0.0/immodules/*.so > "$cache.tmp/immodules.cache"
+    mv "$cache.tmp" "$cache"
+fi
+
+set_env LD_LIBRARY_PATH "$libs"
+# The base's Python, through the base's dynamic linker, as the host's may
+# be older than the base's C library.
+exec "$base/lib64/ld-linux-x86-64.so.2" "$base/usr/bin/python3.12" \
+    "$SNAP/usr/share/ynote/ynote.py" "$@"

@@ -4,7 +4,22 @@
 # the tests against it. Arguments go to pytest.
 set -euo pipefail
 VERSION="$(sed -n "s/^__version__ = '\(.*\)'$/\1/p" /src/ynote/__init__.py)"
-dpkg -i "/src/dist/ynote_${VERSION}.deb" >/dev/null
+if [ -d /snap/ynote/x1 ]; then
+    # The snap, unpacked by run.sh, started as snapd starts a classic snap's
+    # app: in place, with the SNAP variables set.
+    ln -s x1 /snap/ynote/current
+    cat > /usr/local/bin/ynote <<'END'
+#!/bin/bash
+export SNAP=/snap/ynote/current SNAP_NAME=ynote SNAP_REVISION=x1
+export SNAP_DATA=/var/snap/ynote/x1 SNAP_COMMON=/var/snap/ynote/common
+export SNAP_USER_DATA="$HOME/snap/ynote/x1" SNAP_USER_COMMON="$HOME/snap/ynote/common"
+mkdir -p "$SNAP_USER_DATA" "$SNAP_USER_COMMON"
+exec /snap/ynote/current/bin/ynote "$@"
+END
+    chmod 0755 /usr/local/bin/ynote
+else
+    dpkg -i "/src/dist/ynote_${VERSION}.deb" >/dev/null
+fi
 export XDG_RUNTIME_DIR="$(mktemp -d)"
 export PYTHONDONTWRITEBYTECODE=1
 exec dbus-run-session -- bash -c '

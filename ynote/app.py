@@ -22,6 +22,7 @@ from .images import (
 )
 from .config import OLD_NOTES_FILE
 from .export import export_notes, unique_path
+from .run import host_env
 from .web_note_window import WebNoteWindow as NoteWindow
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
@@ -720,11 +721,11 @@ class PostItApp(Gtk.Application):
     def open_uri(self, uri):
         """Open a link or folder in the user's default app."""
         context = Gdk.Display.get_default().get_app_launch_context()
-        # GDK_BACKEND=x11 is meant for Ynote alone. In a Wayland session the
-        # browser should pick its own backend. Over SSH there is no Wayland
-        # display to inherit, and x11 keeps the app on the forwarded display.
-        if os.environ.get('WAYLAND_DISPLAY'):
-            context.unsetenv('GDK_BACKEND')
+        for key, value in host_env().items():
+            if value is None:
+                context.unsetenv(key)
+            else:
+                context.setenv(key, value)
         try:
             Gio.AppInfo.launch_default_for_uri(uri, context)
         except GLib.Error as e:

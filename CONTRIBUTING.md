@@ -87,6 +87,13 @@ docker build --build-arg BASE=ubuntu:26.04 -t ynote-e2e:26.04 tests/e2e
 docker build --build-arg BASE=ubuntu:22.04 -t ynote-e2e:22.04 tests/e2e
 ```
 
+The same tests run against the snap instead of the `.deb`, unpacked where
+snapd mounts it, with the host's core24 beside it:
+
+```bash
+PACKAGE=snap tests/e2e/run.sh all
+```
+
 To test what a feature does, add an end-to-end test under `tests/e2e/`, one
 per behavior, named after its entry in
 [tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md). Unit tests under `tests/`
@@ -107,6 +114,23 @@ defined in `packaging/ynote.desktop`. Keep the dependency list in
 
 The package version comes from `__version__` in `ynote/__init__.py`, which is
 also what the keyboard shortcuts (F1) and `ynote --version` show.
+
+Build the snap into `dist/`:
+
+```bash
+./build-snap.sh
+```
+
+It needs Docker and the snapcraft snap (`sudo snap install snapcraft
+--classic`). snapcraft builds in an Ubuntu 24.04 container, the snap's base,
+and keeps its parts in `~/.cache/ynote/snap-build/`, so a second build is
+quick. How the
+snap carries its own libraries is in
+[ARCHITECTURE.md](ARCHITECTURE.md#the-snap). Try a build with:
+
+```bash
+sudo snap install --dangerous --classic dist/ynote_<version>_amd64.snap
+```
 
 ## README Pictures
 
