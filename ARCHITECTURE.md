@@ -71,6 +71,7 @@ flowchart LR
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
 | `ynote/focus.py` | Brings a window forward at the X server's time, which GNOME takes as the user's own request. |
+| `ynote/wheel.py` | Where the X server has each mouse wheel, for the way a scroll went that GTK gives no amount. |
 | `ynote/models.py` | Fills defaults into saved note data, so older files still load. |
 | `ynote/storage.py` | Reads JSON files and writes them atomically. |
 | `ynote/images.py` | Finding and deleting image files no note uses. |
@@ -316,8 +317,10 @@ sequenceDiagram
   (`end_note_switch()`): GNOME keeps the focus where it was while Alt is
   held. GTK on X11 starts measuring smooth scrolls over as the pointer
   comes into a window, after a start or as a note comes up under it, and
-  gives the first no amount, marked as a stop; `scroll_amount()` counts it
-  as a notch the way the last went (Xwayland sends no touchpad stop).
+  gives the first no amount, marked as a stop; `scroll_amount()` takes its
+  way from the wheel's position, which the X server keeps, read as the
+  pointer came in and again then (`wheel.py`), or else counts it as a notch
+  the way the last went (Xwayland sends no touchpad stop).
 - **Login autostart.** `autostart.enable_on_first_run()` writes
   `~/.config/autostart/ynote.desktop` once per user, and only when the
   `ynote` command is installed. Start at login in the note menu adds or

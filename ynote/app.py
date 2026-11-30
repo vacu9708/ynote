@@ -9,7 +9,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Gio
 
-from . import autostart, focus, tray
+from . import autostart, focus, tray, wheel
 from .config import (
     APP_ID, AUTOSTART_FILE, CODE_ANCHOR, CODE_PAD_CHAR, CONF_DIR, EXPAND_END,
     ICON_PATH, IMAGES_DIR, NEW_NOTE_LABEL, NEW_NOTE_SIDE, NOTES_FILE,
@@ -56,8 +56,10 @@ class PostItApp(Gtk.Application):
         self._switch_index = 0
         self._switch_amount = 0.0
         self._switch_time = None
-        # The way the last scroll went, for a first scroll GTK gives no
+        # Where the wheels were as the pointer last came into a note, and
+        # the way the last scroll went, for a first scroll GTK gives no
         # amount for (scroll_amount()).
+        self._wheels_at_entry = {}
         self._last_scroll = 1
         self._rich_clipboard = None
         self._rich_clipboard_text = None
@@ -518,20 +520,30 @@ class PostItApp(Gtk.Application):
             if not focus.present_at_server_time(target):
                 target.present()
 
+    def pointer_entered(self):
+        """The pointer came into a note: where the wheels are, for the first
+        scroll there (scroll_amount())."""
+        self._wheels_at_entry = wheel.positions()
+
     def scroll_amount(self, event):
         """How far a scroll goes, in notches, down positive. GTK on X11
         measures a smooth scroll from the one before it, and starts over as
         the pointer comes into a window: the first scroll after that, as
         after a start, or after Alt+scroll brings up a note under the
-        pointer, gives 0, marked as a stop. That one counts as a notch the
-        way the last one went, down at first, or every other notch would be
-        lost. Xwayland passes on no touchpad stop, so on X11 a scroll of 0
-        is only ever that."""
+        pointer, gives 0, marked as a stop. Its way comes from where the
+        X server has the wheel now and had it as the pointer came in; where
+        that tells nothing, it counts as a notch the way the last one went,
+        down at first, or every other notch would be lost. Xwayland passes
+        on no touchpad stop, so on X11 a scroll of 0 is only ever that."""
         direction = event.direction
         if direction == Gdk.ScrollDirection.SMOOTH:
             _ok, dx, dy = event.get_scroll_deltas()
             if dx == 0 and dy == 0:
-                dy = self._last_scroll
+                now = wheel.positions()
+                dy = (wheel.turned(self._wheels_at_entry, now, wheel.device_id(event))
+                      or self._last_scroll)
+                self._wheels_at_entry = now
+                _debug(f'scroll of no amount taken as {dy}')
         elif direction == Gdk.ScrollDirection.DOWN:
             dy = 1
         elif direction == Gdk.ScrollDirection.UP:

@@ -291,6 +291,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         # Moving onto the web view inside the window is not leaving it.
         if event.detail == Gdk.NotifyType.INFERIOR:
             return False
+        if inside:
+            self.app.pointer_entered()
         self._hovered = inside
         self._apply_opacity()
         return False

@@ -373,6 +373,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - X8 The first Alt+scroll after a start steps too: GTK on X11 gives the first smooth scroll no amount, which counts as a notch the way the last one went, down at first (tested on GNOME, X9: Xvfb gives the amount)
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)
 - X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
+- X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME] (the first scroll after a note came up under the pointer, which GTK gives no amount, was taken the way the last went, so scrolling up after down kept going down; its way is now read from where the X server has the wheel)
 
 ## Y. The tray
 

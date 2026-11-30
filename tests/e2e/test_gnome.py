@@ -37,12 +37,14 @@ def desk(app, gnome):
 
 
 def steps(g, notches):
-    """Alt held, a notch at a time: the active note and the top one after
-    each, and the active one once Alt is let go."""
+    """Alt held, a notch at a time, down for 1 and up for -1 (one number
+    for as many notches down): the active note and the top one after each."""
+    if isinstance(notches, int):
+        notches = [1] * notches
     seen = []
     g.key(ALT, True)
-    for _ in range(notches):
-        g.scroll(1)
+    for notch in notches:
+        g.scroll(notch)
         seen.append((g.active(), g.stacking()[0]))
     g.key(ALT, False)
     return seen
@@ -65,3 +67,14 @@ def test_X10_letting_go_of_alt_leaves_the_note_stepped_to_active_on_gnome(desk):
     assert target != first, seen
     time.sleep(0.8)
     assert desk.active() == target == desk.stacking()[0]
+
+
+def test_X11_alt_scroll_up_steps_back_on_gnome(desk):
+    first = desk.active()
+    seen = steps(desk, [1, 1, -1, -1, -1, 1])
+    active = [a for a, _top in seen]
+    # Down twice to two other notes, up back to them and past the first to
+    # the last, then down to the first again.
+    assert active[2] == active[0] and active[3] == first, seen
+    assert active[4] == active[1] and active[5] == first, seen
+    assert all(a == top for a, top in seen), seen
