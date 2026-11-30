@@ -93,6 +93,24 @@ def test_B1c_new_note_twice_quickly_shows_both_drawn(app):
     finally:
         compositor.terminate()
 
+
+def test_B1d_a_note_over_one_of_its_color_shows_its_outline_all_round(app):
+    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        settle(0.5)
+        started(app, note('big', x=100, y=80, w=600, h=450),
+                note('small', x=300, y=200, w=260, h=200))
+        settle(0.5)
+        x, y, w, h = app.note('small').box()
+        shot = screenshot('/tmp/e2e-outline.png', (x, y, w, h))
+        paper = pixel(shot, w / 2, h / 2)
+        # Its left and right edges beside its text, and its bottom edge.
+        for px, py in ((0, h / 2), (w - 1, h / 2), (w / 2, h - 1)):
+            edge = pixel(shot, px, py)
+            assert sum(paper) - sum(edge) > 30, ((px, py), edge, paper)
+    finally:
+        compositor.terminate()
+
 def test_B2_hiding_a_note_puts_it_first_in_hidden_notes(app):
     a, b = started(app, note('a'), note('b', x=700))
     b.press('Hide note')

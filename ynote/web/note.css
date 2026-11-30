@@ -58,9 +58,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #note {
   position: relative; height: 100%; display: flex; flex-direction: column;
   border-radius: var(--radius); overflow: hidden;
-  /* A hairline a shade darker than the note, so notes stand apart from what
-     is behind them without a shadow the window would need room for. */
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .13);
+}
+/* A hairline a shade darker than the note, so notes stand apart from what
+   is behind them, a note of the same color too, without a shadow the window
+   would need room for. Over the bars and the text, whose backgrounds hid it
+   when it was the note's own. */
+#note::after {
+  content: ''; position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
 }
 
 /* --- Bars ----------------------------------------------------------------- */
