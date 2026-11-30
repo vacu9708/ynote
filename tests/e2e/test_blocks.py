@@ -395,9 +395,11 @@ def cursor_image(inp):
 
 
 def opened_by_click(app, inp, note, dx):
-    """Click the text dx from its left, and the address a browser was asked
-    to open, if one was."""
-    opened = fake_browser(app.home)
+    """Click the text dx from its left, and the address the fake browser
+    was asked to open, if one was. It is put in place before Ynote starts
+    (start()): one put in place after, the desktop learns of a moment later,
+    so a click on a busy machine found no browser."""
+    opened = os.path.join(app.home, 'opened')
     x, y = note.text_point(dx, 10)
     app.inp.click(x, y)
     try:
@@ -409,11 +411,13 @@ def opened_by_click(app, inp, note, dx):
 
 
 def test_J2_a_click_opens_a_link(app, inp):
+    fake_browser(app.home)
     note = start(app, 'see https://example.com/page now', at=(200, 10))
     assert opened_by_click(app, inp, note, 80) == 'https://example.com/page'
 
 
 def test_J3_a_link_leaves_out_the_punctuation_after_it(app, inp):
+    fake_browser(app.home)
     note = start(app, 'at https://example.com:8080/a?b=(c), then', at=(200, 10))
     assert opened_by_click(app, inp, note, 70) == 'https://example.com:8080/a?b=(c)'
 
@@ -471,6 +475,7 @@ def test_J6_an_address_gets_text_of_its_own(app, inp):
 
 def test_J6_remove_link_leaves_text_that_a_click_does_not_open(app, inp):
     from tests.e2e.driver import center, find_all, name
+    fake_browser(app.home)
     note = start(app, 'see https://e.com/a now', at=(200, 10))
     inp.key('home')
     for _ in range(6):

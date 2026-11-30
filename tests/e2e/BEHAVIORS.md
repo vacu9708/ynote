@@ -170,7 +170,7 @@ much effort for little).
 ## J. Dividers, links, emoji
 
 - J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it, as in Confluence (1.x skipped it)
-- J2 A click on a link opens it: right-click changes it, so a click need not place the cursor (1.x opened on Ctrl+click, as its addresses were only text)
+- J2 A click on a link opens it, once: a click that reached the note twice, on a busy machine, opened two tabs: right-click changes it, so a click need not place the cursor (1.x opened on Ctrl+click, as its addresses were only text)
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand

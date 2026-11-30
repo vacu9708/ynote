@@ -399,8 +399,16 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_open_link(self, message):
         url = message.get('url', '')
-        if url.startswith(('http://', 'https://')):
-            self.app.open_uri(url)
+        if not url.startswith(('http://', 'https://')):
+            return
+        # The same link again within a moment is a click that came twice,
+        # not a second tab wanted (as Run, _do_run()).
+        now = time.monotonic()
+        last = getattr(self, '_last_link', None)
+        self._last_link = (url, now)
+        if last and last[0] == url and now - last[1] < run.AGAIN_AFTER:
+            return
+        self.app.open_uri(url)
 
     def _do_run(self, message):
         commands = run.commands_of(message.get('commands') or '')
