@@ -10,12 +10,12 @@ key input, as the end-to-end tests drive it (tests/e2e/driver.py), while
 ffmpeg records the screen.
 
 It shows what the pictures cannot: what Ynote does as it is used. In order,
-it opens a note collapsed to its title bar, runs a code block in a terminal,
-copies one command with a double click and pastes it there, writes a note
-from the start with its formats typed as Markdown and a screenshot pasted,
-checks a to-do off, opens and folds an expand, and hides a note and finds it
-from another note, which shows it again. Rerun it after a visible change to
-what it shows.
+it writes a note from the start with its formats typed as Markdown and a
+screenshot pasted, checks a to-do off, opens a note collapsed to its title
+bar, runs a code block in a terminal, copies one command with a double click
+and pastes it there, opens and folds an expand, and hides a note and finds
+it from another note, which shows it again. Rerun it after a visible change
+to what it shows.
 """
 import os
 import subprocess
@@ -210,7 +210,7 @@ def main():
          '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', video],
         stdin=subprocess.PIPE)
     try:
-        settle(0.6)
+        settle(0.3)
         scenes(app, hand, server)
         settle(1.2)
     finally:
@@ -221,25 +221,6 @@ def main():
 
 
 def scenes(app, hand, server):
-    # A note collapsed to its title bar, opened.
-    rollout = WebNote(app, app.note('Rollout').frame)
-    hand.click(*center(rollout.button('Expand')))
-    settle(0.8)
-
-    # Run: the code block's commands, in the user's terminal and shell.
-    run = wait_until(lambda: (buttons(server.frame, 'Run') or [None])[0], what='Run')
-    hand.click(*center(run))
-    settle(1.8)
-
-    # One command selected with a double click on its line, copied, and
-    # pasted there.
-    x, y, w, h = text_box(server.frame, 'uptime')
-    hand.click(x + 8, y + h / 2, count=2)
-    hand.key('ctrl+c', 0.4)
-    hand.click(760, 670)
-    hand.key('ctrl+shift+v', 0.4)
-    hand.key('enter', 1.2)
-
     # A note written from the start, its formats typed as Markdown, quickly:
     # a pause where what was typed turns into a format.
     release = app.note('Release')
@@ -277,6 +258,25 @@ def scenes(app, hand, server):
     x, y, w, h = text_box(release.frame, 'Tag the release')
     hand.click(x - 12, y + h / 2)
     settle(0.8)
+
+    # A note collapsed to its title bar, opened.
+    rollout = WebNote(app, app.note('Rollout').frame)
+    hand.click(*center(rollout.button('Expand')))
+    settle(0.8)
+
+    # Run: the code block's commands, in the user's terminal and shell.
+    run = wait_until(lambda: (buttons(server.frame, 'Run') or [None])[0], what='Run')
+    hand.click(*center(run))
+    settle(1.8)
+
+    # One command selected with a double click on its line, copied, and
+    # pasted there.
+    x, y, w, h = text_box(server.frame, 'uptime')
+    hand.click(x + 8, y + h / 2, count=2)
+    hand.key('ctrl+c', 0.4)
+    hand.click(760, 670)
+    hand.key('ctrl+shift+v', 0.4)
+    hand.key('enter', 1.2)
 
     # An expand opened and folded again.
     x, y, w, h = text_box(rollout.frame, 'Rollback steps')
