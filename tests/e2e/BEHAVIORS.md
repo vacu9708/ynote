@@ -288,6 +288,8 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S4 Ctrl+B while composing keeps the syllable as it was and bolds what follows
 - S5 Korean typed into a table cell, empty or selected by Tab, stays on the cell's line
 - S6 Korean typed into an expand's title and content stays where it is typed
+- S7 A click while a syllable is composed keeps it once (with ibus answering each key in turn, it was put in twice: by WebKit as the composition ended, and again by ibus)
+- S8 The same syllable typed twice stays twice, also when a click ends the second
 
 ## T. A note's bars, menus, and find
 

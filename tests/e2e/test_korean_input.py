@@ -134,3 +134,25 @@ def test_S6_korean_in_an_expand_stays_where_it_is_typed(app, inp):
     inp.type('sodyd')         # 내용
     inp.hangul()
     assert_saved(app, "expand(expand_title('T제목') paragraph('x내용')) paragraph()")
+
+
+def test_S7_a_click_while_composing_keeps_the_syllable_once(app, inp):
+    x, y = start(app)
+    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.hangul()
+    inp.type('gk')            # 하, still composing
+    time.sleep(0.5)
+    inp.click(x + 16, y + FIRST_LINE[1])   # on it
+    inp.hangul()
+    assert_saved(app, "paragraph('하')")
+
+
+def test_S8_the_same_syllable_typed_twice_stays_twice(app, inp):
+    x, y = start(app)
+    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.hangul()
+    inp.type('gkgk')          # 하하, the second still composing
+    time.sleep(0.5)
+    inp.click(x + 16, y + FIRST_LINE[1])
+    inp.hangul()
+    assert_saved(app, "paragraph('하하')")

@@ -288,6 +288,24 @@ const placeholder = new Plugin({props: {decorations(state) {
   return DecorationSet.create(doc, [Decoration.node(0, doc.firstChild.nodeSize, {class: 'empty', 'data-placeholder': PLACEHOLDER})]);
 }}});
 
+// When a click or the focus ends a syllable still being composed, WebKit
+// puts it in as it ends the composition, and ibus, answering each key in
+// turn (main.py), then commits the same syllable again, outside any
+// composition: 하 clicked became 하하. That second one is dropped.
+function dropRecommit(dom) {
+  let ended = null;
+  dom.addEventListener('compositionstart', () => { ended = null; }, true);
+  dom.addEventListener('compositionend', event => {
+    ended = event.data ? {data: event.data, time: event.timeStamp} : null;
+  }, true);
+  dom.addEventListener('beforeinput', event => {
+    if (event.inputType !== 'insertFromComposition' || !ended) return;
+    const again = event.data === ended.data && event.timeStamp - ended.time < 300;
+    ended = null;
+    if (again) event.preventDefault();
+  }, true);
+}
+
 export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onSlashKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
@@ -325,6 +343,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     },
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},
   });
+  dropRecommit(view.dom);
   return {
     view,
     // Replaces the content, as a new start: no undo back to before it.

@@ -171,7 +171,10 @@ sequenceDiagram
    `IBUS_ENABLE_SYNC_MODE=1`, unless set, so that an input method such as
    Korean's answers each key in turn: answered asynchronously, a busy computer
    took keys out of order, and Enter after a Korean word could land after the
-   next word had started.
+   next word had started. Answering in turn, ibus commits a syllable still
+   being composed once more when a click or the focus ends it, after WebKit
+   has put it in already; the page drops that second one
+   (`dropRecommit()` in `editor.js`).
 2. `PostItApp.do_startup()` creates the config directories, sets up login
    autostart on an installed app's first run, and creates the tray icon.
 3. `_load()` copies `notes.json` to `notes.json.bak`, creates a window for
