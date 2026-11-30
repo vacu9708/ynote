@@ -108,14 +108,14 @@ export function setupChrome(editor, post) {
   const tools = TOOLBAR.map(id => {
     if (id === '|') return {id, node: el('span', {class: 'bar-sep'})};
     const action = ACTION[id];
-    const content = id === 'bold' ? el('b', {class: 'glyph'}, 'B') : strokeIcon(action.icon, 17);
+    const content = id === 'bold' ? el('b', {class: 'glyph'}, 'B') : strokeIcon(action.icon, 19);
     const node = barButton(content, action.label, () => run(id), 'tool');
     tipFor(node, action);
     return {id, node};
   });
-  const plusBtn = barButton(strokeIcon('plus', 17), 'More to insert', () => openMoreMenu());
+  const plusBtn = barButton(strokeIcon('plus', 19), 'More to insert', () => openMoreMenu());
   tipFor(plusBtn, {label: 'More to insert'});
-  const findBtn = barButton(strokeIcon('search', 17), ACTION.find.label, () => openFind(), 'find-btn');
+  const findBtn = barButton(strokeIcon('search', 19), ACTION.find.label, () => openFind(), 'find-btn');
   tipFor(findBtn, ACTION.find);
   bottomBar.append(...tools.map(t => t.node), plusBtn, el('span', {class: 'bar-space'}), findBtn);
   let overflow = [];

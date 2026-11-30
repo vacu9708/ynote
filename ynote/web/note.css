@@ -75,7 +75,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   user-select: none;
 }
 #titlebar { background: var(--bar); }
-#bottombar { background: var(--soft); border-top: 1px solid rgba(0, 0, 0, .07); height: 32px; overflow: hidden; }
+#bottombar { background: var(--soft); border-top: 1px solid rgba(0, 0, 0, .07); height: 36px; overflow: hidden; }
 .bar-space { flex: 1; }
 /* The title bar moves the note, so it shows the arrow, not a text cursor;
    renaming (F2, or the note menu) shows the text cursor. */
@@ -100,13 +100,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Pin: an outline while off, filled while on. */
 .bar-btn.pin.on .icon path:first-child { fill: currentColor; }
 .bar-btn.more .icon path { fill: currentColor; }
-.bar-btn.tool { min-width: 28px; }
+.bar-btn.tool { min-width: 31px; }
 .bar-btn.tool.on { color: var(--accent); background: rgba(255, 255, 255, .5); }
 .bar-btn.tool.off { color: rgba(0, 0, 0, .28); }
 .bar-btn.tool.off:hover { background: none; }
 .bar-btn[hidden] { display: none; }
 .bar-btn.find-btn.open { background: rgba(0, 0, 0, .13); }
-.glyph { font: 700 15px var(--body); }
+.glyph { font: 700 17px var(--body); }
 .bar-sep { width: 1px; height: 16px; background: rgba(0, 0, 0, .16); margin: 0 3px; flex: none; }
 .bar-sep[hidden] { display: none; }
 

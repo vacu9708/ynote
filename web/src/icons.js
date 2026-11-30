@@ -22,9 +22,11 @@ export const ICONS = {
   bold: ['M7 5h6a3.5 3.5 0 0 1 0 7H7z', 'M7 12h7a3.5 3.5 0 0 1 0 7H7z'],
   heading: ['M6 5v14', 'M18 5v14', 'M6 12h12'],
   code: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
-  bullet: ['M9 7h11M9 12h11M9 17h11', 'M4.5 7h.01M4.5 12h.01M4.5 17h.01'],
+  // Bullets as discs and numbers as tall as a line, which dots of a stroke's
+  // width and small figures were not seen in the toolbar.
+  bullet: ['M10 6h10M10 12h10M10 18h10', 'M5 4.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z', 'M5 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z', 'M5 16.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8z'],
   // Three lines with 1 and 2 before them.
-  numbered: ['M10 7h10M10 12h10M10 17h10', 'M4 5.5L5.5 4.5V9', 'M4 13.6a1.3 1.3 0 0 1 2.5.4c0 1-2.5 2-2.5 3h2.6'],
+  numbered: ['M11 6h9M11 12h9M11 18h9', 'M3.5 4.5L5.5 3v7', 'M3 14.2a2 2 0 0 1 4 .3c0 1.6-4 3-4 5.5h4.2'],
   checklist: ['M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8.5 12.5l2.5 2.5 4.5-5'],
   quote: ['M5 5v14', 'M10 8h9M10 12h9M10 16h6'],
   divider: ['M4 12h16', 'M8 7h8M8 17h8'],
