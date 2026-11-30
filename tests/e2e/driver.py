@@ -162,7 +162,11 @@ class Input:
             self.release(button)
         self._last_click = (time.monotonic(), x, y)
 
-    def drag(self, start, end, steps=8):
+    def drag(self, start, end, steps=8, until=None):
+        """Press at start, move to end, and let go: at once, or with until,
+        once until() is true, as a hand holds a window it moves until the
+        window follows: a move starts only once the app has asked for it,
+        which on a busy machine came after a quick release."""
         self.move(*start)
         self.press()
         settle(0.03)
@@ -170,6 +174,19 @@ class Input:
             self.move(start[0] + (end[0] - start[0]) * i / steps,
                       start[1] + (end[1] - start[1]) * i / steps)
             settle(0.01)
+        if until is not None:
+            # Still, but for a pixel now and then, as a hand: the app asks
+            # to move a window on a move of the pointer, and a busy one saw
+            # the moves before only once they had all passed.
+            deadline = time.monotonic() + TIMEOUT
+            nudge = 1
+            while not until():
+                if time.monotonic() > deadline:
+                    self.release()
+                    raise TestError('timed out waiting for the drag to take')
+                self.move(end[0] + nudge, end[1])
+                nudge = -nudge
+                settle(0.15)
         self.release()
         self._last_click = (time.monotonic(), end[0], end[1])
 

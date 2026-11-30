@@ -4,7 +4,7 @@ its menus, and the content it saves (notes.json)."""
 import time
 
 from tests.e2e.driver import (
-    TestError, _children, center, extents, find_all, name, quiet, role,
+    Atspi, TestError, _children, center, extents, find_all, name, quiet, role,
     showing, wait_until)
 
 NOTE = {'id': 'test', 'title': 'test', 'text': '', 'x': 100, 'y': 80,
@@ -27,6 +27,16 @@ class WebNote:
     def __init__(self, app, frame):
         self.app = app
         self.frame = frame
+
+    def wait_for_keys(self):
+        """Until the note is the active window and its text takes keys: on a
+        busy machine, keys typed before that were lost."""
+        def ready():
+            if not self.frame.get_state_set().contains(Atspi.StateType.ACTIVE):
+                return False
+            return find_all(self.frame, lambda a: a.get_state_set().contains(Atspi.StateType.FOCUSED)
+                            and a.get_state_set().contains(Atspi.StateType.EDITABLE))
+        wait_until(ready, what='the note to take keys')
 
     @property
     def box(self):

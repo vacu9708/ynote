@@ -69,7 +69,7 @@ def test_A4_a_change_is_saved_without_quitting(app):
     # Right of the text: the cursor at its end. A moment for the editor to
     # take the focus, or a loaded machine loses the first keys.
     n.click_text(200, 10)
-    settle(0.5)
+    n.wait_for_keys()
     app.inp.type(' saved text')
     assert_saved(app, "paragraph('x saved text')", note_id='t', timeout=10)
 
@@ -190,11 +190,11 @@ def test_A17_a_moved_and_resized_note_opens_where_it_was(app):
     t = app.note('t')
     x, y, w, h = t.box()
     # Drag the title bar, away from its buttons.
-    app.inp.drag((x + 120, y + 16), (x + 120 + 300, y + 16 + 200))
-    wait_until(lambda: t.box()[0] >= x + 250, what='the note to move')
+    app.inp.drag((x + 120, y + 16), (x + 120 + 300, y + 16 + 200),
+                 until=lambda: t.box()[0] >= x + 250)
     mx, my, mw, mh = t.box()
-    app.inp.drag((mx + mw - 2, my + mh // 2), (mx + mw + 100, my + mh // 2))
-    wait_until(lambda: t.box()[2] >= mw + 80, what='the note to widen')
+    app.inp.drag((mx + mw - 2, my + mh // 2), (mx + mw + 100, my + mh // 2),
+                 until=lambda: t.box()[2] >= mw + 80)
     moved = t.box()
     app.quit()
     saved = saved_note(app, 't')
