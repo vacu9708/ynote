@@ -171,9 +171,10 @@ export function setupChrome(editor, post) {
   const findBar = el('div', {class: 'find-bar', hidden: true},
     el('div', {class: 'find-box'}, strokeIcon('search', 14), findInput, findCount, caseBtn, regexBtn),
     // All notes beside Close; the arrows keep their room in All notes, so
-    // nothing moves as it is turned on and off.
-    prevBtn, nextBtn, allBtn,
-    barButton(strokeIcon('cross', 16), 'Close (Esc)', () => closeFind()));
+    // nothing moves as it is turned on and off. Together, so a narrow note
+    // puts them all below the box.
+    el('div', {class: 'find-tools'}, prevBtn, nextBtn, allBtn,
+      barButton(strokeIcon('cross', 16), 'Close (Esc)', () => closeFind())));
   titleBar.after(findBar);
 
   // All notes: the matches in every note, listed in place of the text; a

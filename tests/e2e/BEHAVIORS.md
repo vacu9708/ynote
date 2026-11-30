@@ -348,6 +348,7 @@ note.
 - T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are
 - T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
 - T28 Quitting with a dialog open quits, and saves the notes
+- T29 Find fits a note made narrow while it is open: the box keeps room to type, and the buttons it has no room for go below it
 
 ## U. Editing
 

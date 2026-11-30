@@ -375,6 +375,35 @@ def test_T25_all_notes_stays_where_it_is_as_it_is_turned_on_and_off(app, inp):
     assert all_box() == before
 
 
+def test_T29_find_fits_a_note_made_narrow_while_it_is_open(app, inp):
+    note = start(app, 'hello', w=420, h=300)
+    inp.key('ctrl+f')
+    settle(0.3)
+    x, y, w, h = note.box
+    inp.drag((x + w - 3, y + h - 3), (x + 10, y + h - 3))
+    settle(0.5)
+    nx, ny, nw, nh = note.box
+    assert nw < 220, note.box
+
+    def controls():
+        # The box to type in, not the bottom bar's Find button; WebKit 2.50
+        # (22.04) names its role embedded.
+        found = [a for a in find_all(note.frame, lambda a: (role(a) in ('entry', 'embedded') and name(a) == 'Find')
+                                     or (role(a) in ('button', 'push button', 'toggle button')
+                                         and name(a) in ('Aa', '.*', 'Previous match (Shift+Enter)',
+                                                         'Next match (Enter)', 'All notes', 'Close (Esc)')))
+                 if showing(a)]
+        return {name(a): extents(a) for a in found}
+    boxes = wait_until(lambda: len(controls()) == 7 and controls(), what='the find controls')
+    for label, (bx, by, bw, bh) in boxes.items():
+        assert nx <= bx and bx + bw <= nx + nw and ny <= by and by + bh <= ny + nh, (label, boxes, note.box)
+    items = list(boxes.items())
+    for i, (a, (ax, ay, aw, ah)) in enumerate(items):
+        for b, (bx, by, bw, bh) in items[i + 1:]:
+            assert ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay, (a, b, boxes)
+    assert boxes['Find'][2] >= 40, boxes
+
+
 def test_T26_a_menu_closes_when_another_window_becomes_active(app, inp):
     from tests.e2e.driver import Gtk, pump
     note = start(app, 'hello')
