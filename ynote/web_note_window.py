@@ -31,12 +31,16 @@ from .models import normalize_note_data
 from .snap import snap_rect
 from .styles import PALETTE
 from .web_popup import popup
-from .web_view import call_js, new_web_view, page_uri, run_js, unhandled
+from .web_view import call_js, new_web_view, page_fades, page_uri, run_js, unhandled
 from .convert import state_blocks, state_of
 from .markdown import from_markdown, is_all_code, to_markdown
 
 PAGE_URI = page_uri('note.html')
 IMAGES_URI = GLib.filename_to_uri(IMAGES_DIR, None) + '/'
+
+# Where the whole window fades, its title bar too (page_fades()), it fades
+# no further than this, or a note at 0% could not be found.
+MIN_WINDOW_OPACITY = 0.2
 
 # As tall as the page's title bar (--bar-h in note.css): a collapsed note.
 TITLE_BAR_HEIGHT = 34
@@ -317,7 +321,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         too. While the note is in use, and Solid while in use is on, the rest
         is solid as well; while the opacity is being set, it shows it. At 0%
         it is solid while in use whatever the setting, or its text could not
-        be seen at all. Seeing through needs a compositor."""
+        be seen at all. Where the page cannot fade (page_fades()), the whole
+        window does, its title bar too, down to MIN_WINDOW_OPACITY. Seeing
+        through needs a compositor."""
         if not self._composited:
             return
         in_use = (self._hovered or self.is_active()
@@ -325,6 +331,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         solid_in_use = self._solid_in_use or self._opacity <= 0.001
         solid = solid_in_use and in_use and not preview
         value = 1.0 if solid else self._opacity
+        if not page_fades():
+            self.set_opacity(max(value, MIN_WINDOW_OPACITY))
+            return
         if value != self._body_opacity:
             self._body_opacity = value
             self._send(bodyOpacity=value)

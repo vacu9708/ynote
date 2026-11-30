@@ -255,8 +255,12 @@ def test_B8b_a_note_without_a_title_shows_untitled(app):
 def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp):
     # A compositor, which seeing through needs; behind the note, the empty
     # screen. WebKit 2.50 (Ubuntu 22.04), drawing in software, painted over
-    # what it had painted, so the note turned solid once anything in it was
-    # drawn again.
+    # what it had painted, so a faded page turned solid once anything in it
+    # was drawn again: there the whole window fades, its title bar too.
+    import gi
+    gi.require_version('WebKit2', '4.1')
+    from gi.repository import WebKit2
+    page_fades = (WebKit2.get_major_version(), WebKit2.get_minor_version()) >= (2, 52)
     compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         settle(0.5)
@@ -274,11 +278,15 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
         body = pixel(shot, 20 + w / 2, h / 2)
         bar = pixel(shot, 20 + w / 2, 14)
         # The yellow paper at 40% over what is behind; solid, it is
-        # (255, 245, 162). The title bar stays solid.
-        paper = (255, 245, 162)
+        # (255, 245, 162), and the title bar (243, 214, 75).
+        paper, title = (255, 245, 162), (243, 214, 75)
         expected = [0.4 * p + 0.6 * b for p, b in zip(paper, behind)]
         assert all(abs(v - e) < 12 for v, e in zip(body, expected)), (body, expected)
-        assert min(bar[:2]) > 200, bar
+        if page_fades:
+            assert min(bar[:2]) > 200, bar
+        else:
+            faded = [0.4 * t + 0.6 * b for t, b in zip(title, behind)]
+            assert all(abs(v - e) < 12 for v, e in zip(bar, faded)), (bar, faded)
     finally:
         compositor.terminate()
         compositor.wait()

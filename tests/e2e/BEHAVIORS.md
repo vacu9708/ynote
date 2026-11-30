@@ -48,7 +48,7 @@ much effort for little).
 - B4 Delete asks on the note first (T10)
 - B5 One of seven colors is picked in the note menu and saved (T6)
 - B6 Opacity fades everything below the title bar, down to 0%, and is saved; with Solid while in use (always at 0%), the note shows whole while in use (not tested: it needs a compositor)
-- B6b A see-through note stays see-through as it is drawn again, on Ubuntu 22.04 too, whose WebKit drew it solid once anything in it changed (tested under xcompmgr)
+- B6b A see-through note stays see-through as it is drawn again (tested under xcompmgr). On Ubuntu 22.04, whose WebKit, drawing in software, drew a faded page solid once anything in it changed, the whole window fades, its title bar too, down to 20% (it was the page drawn by the GPU, which left parts of a page undrawn on an Intel GPU)
 - B7 Font size steps by one, between 8 and 32 (T7)
 - B8 A new title (F2) is saved; a note without one shows a dimmed Untitled
 - B9 Collapsing leaves the title bar, Expand brings back the height, and the state is saved (T21)

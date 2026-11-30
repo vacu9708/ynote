@@ -224,8 +224,9 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 .ProseMirror ul, .ProseMirror ol { margin: 0; padding-left: 1.45em; list-style: none; }
 .ProseMirror li { position: relative; }
 /* A bullet or a number is drawn by the page beside the item, as the to-do
-   box is, not as the list's own marker: WebKit 2.50, drawing by the GPU,
-   left an empty item's marker undrawn until a key was pressed. */
+   box is, not as the list's own marker: so it is placed and drawn as the
+   box is. (It was made so when WebKit 2.50, drawing by the GPU, left an
+   empty item's marker undrawn; nothing is drawn by the GPU now.) */
 .ProseMirror ul > li:not(.todo)::before {
   content: ""; position: absolute; left: calc(-.56em - 7.9px); top: calc(.58em + 1px);
   width: .34em; height: .34em; border-radius: 50%; background: currentColor; pointer-events: none;

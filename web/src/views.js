@@ -8,8 +8,9 @@ import {strokeIcon} from './icons.js';
 
 // The number of each item of a numbered list: 1. 2. 3., in a nested one
 // a. b. c., then i. ii. iii., as in Confluence. It is text of the item's
-// own, set as the list changes, not a CSS counter: WebKit 2.50, drawing by
-// the GPU, left a counter as it was when an item before it went.
+// own, set as the list changes, not a CSS counter. (It was made so when
+// WebKit 2.50, drawing by the GPU, left a counter as it was when an item
+// before it went; nothing is drawn by the GPU now.)
 const ROMAN = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'],
   [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
 function roman(n) {

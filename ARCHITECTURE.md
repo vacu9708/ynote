@@ -202,11 +202,10 @@ sequenceDiagram
   needs. The window changes the page with `ynote.set()`.
 - **One web process.** Every note's web view is related to another's, so all
   pages run in one web process: one each would take about 250 MB per note.
-  Hardware acceleration is off, which saves hundreds of MB on some systems,
-  but where a see-through note needs it: under a compositor, with WebKit
-  before 2.52 (Ubuntu 22.04's 2.50), which, drawing in software, paints what
-  changes over what it painted without clearing it, so a faded note turns
-  solid once drawn again (`web_view.fading_needs_gl()`).
+  Hardware acceleration is off: it saves hundreds of MB on some systems,
+  and WebKit 2.50 (Ubuntu 22.04) drawing by an Intel GPU left parts of a
+  page undrawn until the next key, as an empty item's bullet and the text
+  cursor in an empty to-do item at the top of a note.
   A related view would share its relative's content manager, and so its
   messages, so each view gets one of its own. All views share one settings
   object, made before the first view: a view made with default settings
@@ -310,7 +309,11 @@ sequenceDiagram
   and moved at any opacity, down to 0%. With Solid while in use
   (`solid_in_use`, always at 0%), the rest is solid while the mouse is on
   the note, it is active, or its menu is open. Seeing through needs a
-  compositor.
+  compositor. WebKit before 2.52 (Ubuntu 22.04), drawing in software,
+  paints what changes over what it painted without clearing it, so a faded
+  page turned solid once drawn again: there the whole window fades
+  instead, its title bar too, down to 20% so a note is still found
+  (`web_view.page_fades()`, `MIN_WINDOW_OPACITY`).
 - **Collapse.** A collapsed note is its title bar and cannot be resized; its
   height is held by a size request, as GNOME made it 1px tall from what the
   web view asked for. A maximized note cannot be collapsed.
@@ -358,10 +361,10 @@ sequenceDiagram
   removes that file.
 - **Bullets and numbers.** A bullet, and a numbered item's number, are
   drawn by the page beside the item, as the to-do box is, not as the
-  list's marker, which WebKit 2.50 drawing by the GPU left undrawn on an
-  empty item until the next key. A number is text the page sets from
-  decorations (`views.js`), not a CSS counter, which it left as it was when
-  an item before it went.
+  list's marker, so each is placed as the box is. A number is text the page
+  sets from decorations (`views.js`), not a CSS counter. Both were made so
+  when WebKit 2.50 drawing by the GPU left an empty item's marker undrawn
+  and a counter as it was; they were kept once the GPU was turned off.
 - **Corners.** With a compositing window manager, the window has an RGBA
   visual and the page a transparent background, so the note's corners are
   round, and menus have room for a shadow. Without one, both are square.
