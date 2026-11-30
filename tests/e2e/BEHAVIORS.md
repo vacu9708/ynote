@@ -327,6 +327,8 @@ note.
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
 - T10 Delete from the note menu asks on the note, and Delete deletes it
+- T10b A note with no title and nothing in it, as a new one, is deleted at once, without asking
+- T10c A note with a title, or anything in it, is asked about
 - T11 F2 renames the note
 - T12 Find (Ctrl+F) moves through the matches with Enter, and Esc leaves the current one selected
 - T13 A match in a folded expand opens it

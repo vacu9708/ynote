@@ -633,8 +633,17 @@ export function setupChrome(editor, post) {
     titleText.classList.toggle('untitled', !props.title);
   }
 
-  // --- Delete: asked on the note itself, with Hide offered to keep it.
+  // --- Delete: asked on the note itself, with Hide offered to keep it. A
+  // note with no title and nothing in it, as a new one, goes at once: there
+  // is nothing to lose.
+  function isEmpty() {
+    const doc = editor.doc();
+    let empty = !props.title;
+    doc.forEach(block => { if (block.type.name !== 'paragraph' || block.content.size) empty = false; });
+    return empty;
+  }
   function confirmDelete() {
+    if (isEmpty()) { post({type: 'delete'}); return; }
     if (props.collapsed) post({type: 'collapse'});
     const name = props.title ? `“${props.title}”` : 'this note';
     const close = () => { veil.remove(); editor.view.focus(); };

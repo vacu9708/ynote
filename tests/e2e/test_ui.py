@@ -140,6 +140,30 @@ def test_T10_delete_asks_on_the_note_and_deletes_it(app, inp):
     wait_until(lambda: app.saved() == [], what='no saved notes')
 
 
+
+def test_T10b_delete_deletes_a_note_with_no_title_and_nothing_in_it_at_once(app, inp):
+    from tests.e2e.web import NOTE, WebNote
+    app.write_notes([dict(NOTE, title='', text='')])
+    app.start()
+    note = WebNote(app, app.note('Untitled').frame)
+    note.press('Note menu')
+    choose(app, 'Delete note')
+    wait_until(lambda: app.saved() == [], what='no saved notes')
+
+
+def test_T10c_delete_asks_for_a_note_with_a_title_or_anything_in_it(app, inp):
+    from tests.e2e.web import NOTE, WebNote
+    app.write_notes([dict(NOTE, id='a', title='', text='some text', x=40),
+                     dict(NOTE, id='b', title='Kept', text='', x=700)])
+    app.start()
+    for title in ('Untitled', 'Kept'):
+        note = WebNote(app, app.note(title).frame)
+        note.press('Note menu')
+        choose(app, 'Delete note')
+        note.press('Cancel')
+    settle(0.3)
+    assert len(app.saved()) == 2
+
 def test_T11_f2_renames_the_note(app, inp):
     start(app, 'hello')
     inp.key('F2')
