@@ -21,6 +21,7 @@ from .images import (
     state_image_files,
 )
 from .config import OLD_NOTES_FILE
+from .export import export_notes, unique_path
 from .web_note_window import WebNoteWindow as NoteWindow
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
@@ -728,6 +729,25 @@ class PostItApp(Gtk.Application):
             Gio.AppInfo.launch_default_for_uri(uri, context)
         except GLib.Error as e:
             print(f'ynote: could not open {uri}: {e.message}', file=sys.stderr)
+
+    def export_markdown(self, path, parent=None):
+        """Every note, hidden ones too, as a Markdown file in a new folder at
+        path, or path with a number when that is taken; the folder then opens
+        in the file manager."""
+        folder = unique_path(path)
+        notes = [{'title': w.title, 'doc': w._doc} for w in self.notes.values()]
+        try:
+            export_notes(notes, IMAGES_DIR, folder)
+        except OSError as e:
+            dialog = Gtk.MessageDialog(
+                transient_for=parent, modal=True,
+                message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
+                text='Ynote could not export the notes')
+            dialog.format_secondary_text(str(e))
+            dialog.run()
+            dialog.destroy()
+            return
+        self.open_uri(GLib.filename_to_uri(folder, None))
 
     def _referenced_image_files(self, data=None, include_history=True):
         if data is None:

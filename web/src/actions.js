@@ -106,6 +106,8 @@ export const ACTIONS = [
   {id: 'hidden-notes', group: 'Notes', label: 'Hidden notes', icon: 'hidden', window: true},
   {id: 'help', group: 'Notes', label: 'Keyboard shortcuts', icon: 'help', keys: ['F1'],
     run: ({chrome}) => { chrome.openHelp(); return true; }, enabled: () => true},
+  // Every note, hidden ones too, as a Markdown file each (export.py).
+  {id: 'export-markdown', group: 'Notes', label: 'Export all as Markdown…', icon: 'export', window: true},
   {id: 'autostart', group: 'Notes', label: 'Start at login', icon: 'power', window: true},
   {id: 'quit', group: 'Notes', label: 'Quit Ynote', icon: 'quit', window: true},
   {id: 'snap', group: 'Arranging notes', label: 'Snap to a half of the screen', keys: ['Alt', '← →'], page: true},

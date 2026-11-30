@@ -23,7 +23,8 @@ and open source (MIT)
 - **Find in every note**, hidden ones too, plain or as a regular expression:
   hidden notes stay out of the way and work as runbooks
 - **Markdown in and out:** copy to other apps as Markdown, and code alone
-  as it is; pasted Markdown keeps its formats
+  as it is, or export every note as a Markdown file; pasted Markdown keeps
+  its formats
 - **Seven colors, see-through, pinned on top, or collapsed** to the title bar
 - **Arrange from the keyboard:** snap notes into half-screen columns with
   <kbd>Alt</kbd> and the arrows, and step through them with <kbd>Alt</kbd>

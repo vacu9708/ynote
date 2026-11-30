@@ -42,6 +42,8 @@ export const ICONS = {
   help: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4', 'M12 17h.01'],
   power: ['M12 3v9', 'M6.3 7.3a8 8 0 1 0 11.4 0'],
   quit: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4', 'M6 12h10'],
+  // An arrow down into a tray: out of Ynote, into files.
+  export: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
   open: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v6H4V6h6'],
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
   rowAbove: ['M4 13h16v7H4z', 'M12 4v6M9 7h6'],

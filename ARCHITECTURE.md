@@ -34,7 +34,7 @@ flowchart LR
         Convert["convert.py"]
         Markdown["markdown.py"]
         Search["search.py"]
-        Other["images.py, snap.py,<br/>autostart.py"]
+        Other["images.py, snap.py,<br/>autostart.py, export.py"]
     end
 
     Main -->|starts| App
@@ -69,6 +69,7 @@ flowchart LR
 | `ynote/convert.py` | Turns a note of Ynote 1.x, text with ranges, into a document; a document into plain text for search; and a document's blocks into a 1.x rich state, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
+| `ynote/export.py` | Writes every note as a Markdown file of its own, with its images, into a new folder. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
 | `ynote/run.py` | Runs a code block of shell commands in the user's terminal and shell, or without a terminal. |
 | `ynote/focus.py` | Brings a window forward at the X server's time, which GNOME takes as the user's own request. |
@@ -266,7 +267,15 @@ sequenceDiagram
   pasted in a cell goes after its table. On the clipboard an expand is HTML's
   `<details>`, with a blank line after it, as Markdown after HTML needs,
   which reading drops. A note is not stored as Markdown: Markdown is only how
-  text crosses the clipboard.
+  text crosses the clipboard, and how notes leave in an export.
+- **Export.** Export all as Markdown… asks for a new folder in a save dialog
+  and `PostItApp.export_markdown()` has `export.export_notes()` write every
+  note, hidden ones too, into it, then opens it in the file manager. A file
+  is the note's `to_markdown()`, given `image`, so its images are written as
+  `![name](images/file)` with their files copied into `images/` beside it;
+  on the clipboard images are left out. Files are named after the title, or
+  the first line, with a number for names alike in any case; a name already
+  taken on disk gets a number too, so nothing is written over.
 - **Images.** A paste with an image on the clipboard saves it as a PNG in
   `images/` and puts it at the cursor.
 - **Find.** A ProseMirror plugin (`find.js`) lights the matches of each block's

@@ -34,6 +34,7 @@ export function noteMenu(ctx, props) {
     {stepper: {id: 'font-size', label: 'Font size', value: props.fontSize, min: 8, max: 32}},
     {sep: true},
     row('help'),
+    row('export-markdown'),
     ...(props.autostart && props.autostart.available
       ? [row('autostart', {check: !!props.autostart.enabled})] : []),
     row('quit'),

@@ -10,6 +10,7 @@ ranges, as [start, end] offsets into the text. A table is in the text itself:
 each row starts with TABLE_MARKER and has its cells separated by tabs. So is a
 section that folds away, which is HTML's <details> in Markdown.
 """
+import os
 import re
 
 from .config import (
@@ -130,25 +131,25 @@ def _table_row(text, start, end, bold, inline, link, columns):
     return '| ' + ' | '.join(cells) + ' |'
 
 
-def _cell_markdown(cell):
+def _cell_markdown(cell, image=None):
     """A table cell's text and formats as the Markdown of one cell: its
     lines joined by <br>, as GitHub breaks a line in a cell, and any pipe
     escaped."""
     # A line of code is inline code there, as a cell has no room for fences.
     cell = dict(cell, code=[],
                 backtick=cell.get('backtick', []) + cell.get('code', []))
-    lines = [line.strip() for line in to_markdown(cell).split('\n')]
+    lines = [line.strip() for line in to_markdown(cell, image).split('\n')]
     return '<br>'.join(lines).replace('|', '\\|')
 
 
-def _rich_table(rows):
+def _rich_table(rows, image=None):
     """A table of editors' rows as a Markdown table, its first row the
     header."""
     columns = max(len(row) for row in rows)
     out = []
     for number, row in enumerate(rows):
         # A header is bold in Markdown already.
-        cells = [_cell_markdown(dict(cell, bold=[]) if number == 0 else cell)
+        cells = [_cell_markdown(dict(cell, bold=[]) if number == 0 else cell, image)
                  for cell in row]
         cells += [''] * (columns - len(cells))
         out.append('| ' + ' | '.join(cells) + ' |')
@@ -157,12 +158,44 @@ def _rich_table(rows):
     return out
 
 
-def to_markdown(state):
-    """The state's text as Markdown."""
+def _with_images(text, images, rich_tables, image):
+    """The text with each image's anchor made a character of its own, and
+    what each such character stands for, image(meta) of its image. The
+    characters are of a private use plane the text does not hold, one per
+    image, so the ranges keep their offsets and the image goes through the
+    formats as one character."""
+    chars = list(text)
+    shown = {}
+    code = 0xF0000
+    for meta in images or []:
+        offset = int(meta.get('offset', -1))
+        if not (0 <= offset < len(text)) or text[offset] != IMAGE_ANCHOR or offset in rich_tables:
+            continue
+        while chr(code) in text:
+            code += 1
+        chars[offset] = chr(code)
+        shown[chr(code)] = image(meta)
+        code += 1
+    return ''.join(chars), shown
+
+
+def image_markdown(meta, folder='images'):
+    """An image as Markdown, ![its name](folder/its file)."""
+    alt = re.sub(r'([\\\[\]])', r'\\\1', meta.get('original_name') or '').replace('\n', ' ')
+    return f'![{alt}]({folder}/{os.path.basename(meta.get("file", ""))})'
+
+
+def to_markdown(state, image=None):
+    """The state's text as Markdown. Images are left out, as other apps
+    cannot reach their files, unless image is given: image(meta) is the
+    Markdown of an image, from its metadata (images.py)."""
     text = state.get('text', '')
     # A table of editors is a placeholder in the text at its offset.
     rich_tables = {table.get('offset'): table.get('rows') or []
                    for table in state.get('tables', []) or []}
+    shown = {}
+    if image:
+        text, shown = _with_images(text, state.get('images'), rich_tables, image)
     bold = _flags(len(text), state.get('bold', []))
     heading = _flags(len(text), state.get('heading', []))
     block = _flags(len(text), state.get('code', []))
@@ -202,7 +235,7 @@ def to_markdown(state):
                 in_block = False
             if out and out[-1].strip():
                 out.append('')
-            out.extend(_rich_table(rich_tables[start]))
+            out.extend(_rich_table(rich_tables[start], image))
             # Text right under a table would be read as one more row.
             table_columns = 0
             continue
@@ -296,7 +329,10 @@ def to_markdown(state):
     # Nothing follows a last expand: no blank line after it.
     if lines and lines[-1] == EXPAND_END and out and out[-1] == '':
         out.pop()
-    return '\n'.join(out)
+    markdown = '\n'.join(out)
+    for char, image_md in shown.items():
+        markdown = markdown.replace(char, image_md)
+    return markdown
 
 
 # ------------------------------------------------------------------ from Markdown

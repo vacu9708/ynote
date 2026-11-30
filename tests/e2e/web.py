@@ -233,8 +233,10 @@ def weights(note, needle):
 # ---------------------------------------------------------------- helpers
 
 
-def fake_browser(home):
-    """A browser for http links that writes down what it was asked to open."""
+def fake_browser(home, mime_types=('x-scheme-handler/http', 'x-scheme-handler/https')):
+    """A browser for http links, or an app for other mime_types, such as
+    inode/directory for a file manager, that writes down what it was asked
+    to open."""
     import os
     apps = os.path.join(home, '.local', 'share', 'applications')
     os.makedirs(apps, exist_ok=True)
@@ -242,13 +244,12 @@ def fake_browser(home):
     with open(os.path.join(apps, 'fake-browser.desktop'), 'w') as f:
         f.write('[Desktop Entry]\nType=Application\nName=Fake\n'
                 f"Exec=sh -c 'echo \"$1\" >> {opened}' sh %u\n"
-                'MimeType=x-scheme-handler/http;x-scheme-handler/https;\n')
+                f"MimeType={';'.join(mime_types)};\n")
     conf = os.path.join(home, '.config')
     os.makedirs(conf, exist_ok=True)
     with open(os.path.join(conf, 'mimeapps.list'), 'w') as f:
         f.write('[Default Applications]\n'
-                'x-scheme-handler/http=fake-browser.desktop\n'
-                'x-scheme-handler/https=fake-browser.desktop\n')
+                + ''.join(f'{t}=fake-browser.desktop\n' for t in mime_types))
     return opened
 
 

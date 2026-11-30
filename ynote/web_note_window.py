@@ -8,6 +8,7 @@ looks through window.ynote (see web/src/note.js). Its menus are shown by
 the popup window (web_popup.py). For now this window is used only when
 YNOTE_WEB is set (see config.WEB).
 """
+import datetime
 import os
 import shutil
 import sys
@@ -359,6 +360,20 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if getattr(self.app, 'autostart_available', False):
             self.app.set_autostart(not self.app.autostart_enabled())
             self._send(autostart=self._look()['autostart'])
+
+    def _do_export_markdown(self, _message):
+        """Ask where to make the folder of every note as Markdown."""
+        self._close_my_popup()
+        dialog = Gtk.FileChooserNative.new('Export All Notes as Markdown', self,
+                                           Gtk.FileChooserAction.SAVE, 'Export', None)
+        documents = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        dialog.set_current_folder(documents if documents and os.path.isdir(documents)
+                                  else os.path.expanduser('~'))
+        dialog.set_current_name(f'Ynote notes {datetime.date.today().isoformat()}')
+        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
+        dialog.destroy()
+        if path:
+            self.app.export_markdown(path, self)
 
     def _do_quit(self, _message):
         self.app.quit_app()

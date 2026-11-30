@@ -416,3 +416,13 @@ menu the indicator publishes on D-Bus (dbusmenu).
 
 - Y1 The tray menu has the actions first, then the open and the hidden notes in a submenu each, then Quit, apart: as short with many notes as with one (the open notes were listed in the menu itself, under a header that was a disabled item, each with a bullet to tell it from an action)
 - Y2 Open Notes lists the open notes by name, and choosing one brings it forward
+
+## Z. Exporting notes
+
+Export all as Markdown… in the note menu asks, in a save dialog, for a new
+folder, and writes every note into it as a Markdown file of its own.
+
+- Z1 Every note, hidden ones too, is written into the new folder, which then opens in the file manager
+- Z2 A file holds its note as Copy as Markdown gives it, and its images too, linked to copies in images/ beside the files (copied to the clipboard, images are left out, as other apps cannot reach their files)
+- Z3 A file is named after its note's title, or its first line when it has none, a slash made a dash; names alike, whatever their case, get a number
+- Z4 A name already taken, as by a file, is never written over: the new folder gets a number (a folder already there is not offered: the dialog goes into it)

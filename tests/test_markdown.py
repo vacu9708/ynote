@@ -234,3 +234,13 @@ def test_markdown_numbered_items_come_back_numbered():
 
     n = NUMBER_MARKER
     assert st['text'] == f'{n}one\n\t• sub\n{n}two\n{n}ten'
+
+
+def test_images_are_left_out_unless_asked_for():
+    from ynote.config import IMAGE_ANCHOR
+    from ynote.markdown import image_markdown
+    st = dict(state(f'see {IMAGE_ANCHOR} here', bold=[[0, 3]]),
+              images=[{'file': 'a.png', 'original_name': 'shot [1].png', 'offset': 4}])
+
+    assert to_markdown(st) == '**see**  here'
+    assert to_markdown(st, image_markdown) == r'**see** ![shot \[1\].png](images/a.png) here'
