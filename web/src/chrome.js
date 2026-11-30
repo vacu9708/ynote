@@ -181,6 +181,8 @@ export function setupChrome(editor, post) {
   const results = el('div', {class: 'all-results', role: 'listbox', hidden: true});
   scrollBox.before(results);
   let allMode = false, resultRows = [], resultIndex = -1, searchTimer = null;
+  // The row to light when the list comes back, found again as it was.
+  let keepIndex = -1;
   // Match case, regular expression, and All notes stay as last set, in
   // every note and the next time Ynote starts (the app keeps them).
   const options = () => props.findOptions || {};
@@ -213,6 +215,13 @@ export function setupChrome(editor, post) {
     searchTimer = setTimeout(() => post({type: 'search-all', query: findInput.value,
       caseSensitive: !!options().caseSensitive, regex: !!options().regex}), 80);
   }
+  // The list found again, as when a note in it is shown or hidden: its tags
+  // follow, and the row lit stays.
+  function refreshResults() {
+    if (!allMode || findBar.hidden) return;
+    keepIndex = resultIndex;
+    searchAll();
+  }
   function lightResult(i) {
     if (resultRows[resultIndex]) resultRows[resultIndex].classList.remove('sel');
     resultIndex = i;
@@ -233,8 +242,10 @@ export function setupChrome(editor, post) {
     });
     results.replaceChildren(...(resultRows.length ? resultRows
       : [el('div', {class: 'no-results'}, query ? 'No note has this' : '')]));
+    const keep = keepIndex;
+    keepIndex = -1;
     resultIndex = -1;
-    lightResult(0);
+    lightResult(keep >= 0 ? Math.min(keep, resultRows.length - 1) : 0);
     findCount.textContent = query ? String(list.length) : '';
   }
   // The match in a snippet, from where the app found it.
@@ -250,6 +261,7 @@ export function setupChrome(editor, post) {
   }
   const findState = () => findKey.getState(editor.view.state);
   findInput.addEventListener('input', () => {
+    keepIndex = -1;
     if (allMode) searchAll();
     else setFind(editor.view, {query: findInput.value, current: 0});
   });
@@ -702,6 +714,8 @@ export function setupChrome(editor, post) {
     }
     if ('maximized' in next) root.classList.toggle('maximized', next.maximized);
     if ('toolbar' in next) note.classList.toggle('no-toolbar', !next.toolbar);
+    // Sent whenever a note is shown, hidden, archived, or unarchived.
+    if ('hiddenCount' in next) refreshResults();
   }
 
   renderTitle();

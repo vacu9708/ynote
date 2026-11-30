@@ -279,7 +279,7 @@ much effort for little).
 - P3 Find ignores case and takes the query literally, unless Match case or .* is on
 - P4 All notes lists each match with its note's title and the line, cut around the match; a hidden note's is tagged so
 - P5 Enter goes to the next match (T12)
-- P6 Choosing a match in All notes shows its note, a hidden one too, finding the query in it (U16); a match in another note leaves the list as it is, to choose the next (U16b), and one in the searching note turns its find to its own text (U16c)
+- P6 Choosing a match in All notes shows its note, a hidden one too, finding the query in it (U16); a match in another note leaves the list as it is, to choose the next (U16b), and one in the searching note turns its find to its own text (U16c); the list follows: a note shown from it is no longer tagged hidden (U16d)
 - P7 Highlights go when the search closes
 - P8 Esc closes find, leaving the match selected (T12)
 

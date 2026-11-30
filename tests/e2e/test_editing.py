@@ -243,6 +243,35 @@ def test_U16b_a_match_in_another_note_leaves_the_list_to_choose_the_next(app, in
     wait_until(lambda: saved_note(app, 'nginx').get('hidden') is False, what='nginx shown')
 
 
+def test_U16d_a_note_shown_from_the_list_loses_its_hidden_tag_there(app, inp):
+    app.write_notes([
+        {'id': 'test', 'title': 'test', 'text': 'here', 'x': 60, 'y': 80, 'w': 420, 'h': 360},
+        {'id': 'k8s', 'title': 'k8s', 'text': 'kubectl rollout restart', 'hidden': True,
+         'x': 520, 'y': 80, 'w': 300, 'h': 300},
+        {'id': 'nginx', 'title': 'nginx', 'text': 'systemctl restart nginx', 'hidden': True,
+         'x': 860, 'y': 80, 'w': 300, 'h': 300}])
+    app.start()
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(10, 8)
+    inp.key('ctrl+f')
+    inp.key('alt+a')
+    inp.type('restart')
+    wait_until(lambda: sorted(all_notes_list(note)) == ['k8s', 'nginx'], what='both listed')
+    inp.key('enter')
+    app.note('k8s')
+    wait_until(lambda: listed_tags(note) == {'k8s': False, 'nginx': True},
+               what=f'k8s untagged, nginx still hidden, not {listed_tags(note)}')
+
+
+def listed_tags(note):
+    """Each title listed in the note's All notes, and whether it is tagged
+    hidden."""
+    from tests.e2e.driver import find_all, name, role, showing
+    rows = [name(a) for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=300)
+            if showing(a) and name(a)]
+    return {row.split()[0]: row.split()[-1] == 'hidden' for row in rows}
+
+
 def test_U16c_a_match_in_this_note_turns_its_find_to_it(app, inp):
     app.write_notes([
         {'id': 'test', 'title': 'test', 'text': 'restart here', 'x': 60, 'y': 80, 'w': 420, 'h': 360},
