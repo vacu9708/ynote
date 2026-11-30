@@ -43,6 +43,8 @@ much effort for little).
 ## B. A note's window
 
 - B1 New note (Ctrl+N) makes a square note right of the current one, else left, wholly on a monitor
+- B1b A new note shows at once, drawn, never black or left clear (black for a moment on a desktop when shown before its page was drawn; made ahead, as loading its page took up to a second)
+- B1c New note twice quickly shows both notes drawn, the second one too
 - B2 Hide (✕) hides the note and puts it first in the hidden notes
 - B3 The window manager's close button or Alt+F4 hides that note; Ynote keeps running [WM]
 - B4 Delete asks on the note first (T10)

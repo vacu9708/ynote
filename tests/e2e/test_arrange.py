@@ -47,6 +47,52 @@ def test_B1_a_new_note_opens_square_beside_the_current_one(app):
     assert x >= tx + tw and x + w <= SCREEN_W
 
 
+
+
+def test_B1b_a_new_note_shows_once_its_page_is_drawn(app):
+    # Shown before, it was black for a moment on a desktop, which a
+    # container does not show: it is kept clear until its page is drawn,
+    # which is soon, not left clear.
+    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        settle(0.5)
+        (t,) = started(app, note('t'))
+        into(t)
+        app.inp.key('ctrl+n')
+        new = wait_until(lambda: next((n for n in app.notes() if n.title != 't'), None), what='a new note')
+        x, y, w, h = new.box()
+        paper = (255, 245, 162)
+
+        def drawn():
+            shot = screenshot('/tmp/e2e-new-note.png', (x, y, w, h))
+            return all(abs(a - b) < 12 for a, b in zip(pixel(shot, w / 2, h / 2), paper))
+        wait_until(drawn, timeout=2, what='the new note drawn')
+    finally:
+        compositor.terminate()
+
+
+def test_B1c_new_note_twice_quickly_shows_both_drawn(app):
+    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        settle(0.5)
+        (t,) = started(app, note('t', x=40, w=300, h=300))
+        into(t)
+        app.inp.key('ctrl+n')
+        app.inp.key('ctrl+n')
+        wait_until(lambda: len(app.notes()) == 3, what='two new notes')
+        boxes = [n.box() for n in app.notes() if n.title != 't']
+        paper = (255, 245, 162)
+
+        def drawn():
+            for x, y, w, h in boxes:
+                shot = screenshot('/tmp/e2e-new-note.png', (x, y, w, h))
+                if not all(abs(a - b) < 12 for a, b in zip(pixel(shot, w / 2, h / 2), paper)):
+                    return False
+            return True
+        wait_until(drawn, timeout=2, what='both new notes drawn')
+    finally:
+        compositor.terminate()
+
 def test_B2_hiding_a_note_puts_it_first_in_hidden_notes(app):
     a, b = started(app, note('a'), note('b', x=700))
     b.press('Hide note')

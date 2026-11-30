@@ -41,6 +41,9 @@ IMAGES_URI = GLib.filename_to_uri(IMAGES_DIR, None) + '/'
 # Where the whole window fades, its title bar too (page_fades()), it fades
 # no further than this, or a note at 0% could not be found.
 MIN_WINDOW_OPACITY = 0.2
+# A window still clear this long after it was made shows anyway, drawn or
+# not, so a page that never says it was drawn cannot leave its note unseen.
+PAINT_TIMEOUT_MS = 3000
 
 # As tall as the page's title bar (--bar-h in note.css): a collapsed note.
 TITLE_BAR_HEIGHT = 34
@@ -150,6 +153,12 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._snap_pending_move = None
         self._press = None
         self._ready = False
+        # Whether the page has been drawn. Shown before, the window was black
+        # for a moment on a desktop, so it stays clear until then.
+        self._painted = False
+        # Each wait for the page to be drawn: its number, and its timer.
+        self._paint_wait = 0
+        self._paint_timer = None
         self._hidden_count = 0
         self._focus_on_load = False
         # The content, as the page last sent it. A note of 1.x is converted
@@ -197,9 +206,11 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         # would place a window shown again anew.
         self._shown_at = (data['x'], data['y'])
         self.connect('show', lambda *_: self.move(*self._shown_at))
+        self.connect('map-event', self._on_map)
         if self._collapsed:
             self._lock_size(True, w)
         self.view.show()
+        self._await_paint()
         if not data.get('hidden'):
             self.show()
         self.set_keep_above(self._on_top)
@@ -239,9 +250,57 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_ready(self, _message):
         self._ready = True
-        call_js(self.view, 'ynote.load', dict(self._look(), doc=self._doc, imagesUrl=IMAGES_URI))
+        call_js(self.view, 'ynote.load', dict(self._look(), doc=self._doc, imagesUrl=IMAGES_URI,
+                                              paintWait=self._paint_wait))
         if self._focus_on_load:
             run_js(self.view, 'ynote.focus()')
+
+    def _await_paint(self):
+        """Keep the window clear until the page says it is drawn, or until
+        PAINT_TIMEOUT_MS, if it never says."""
+        if self._composited:
+            self._painted = False
+            self._paint_wait += 1
+            self.set_opacity(0.0)
+            if self._paint_timer is not None:
+                GLib.source_remove(self._paint_timer)
+            self._paint_timer = GLib.timeout_add(PAINT_TIMEOUT_MS, self._paint_timed_out)
+
+    def reveal(self):
+        """A note made ahead, hidden (app._make_spare()), about to be shown
+        as a new note: clear until the page, shown, is drawn again."""
+        self._await_paint()
+
+    def _on_map(self, *_args):
+        if self._ready and not self._painted:
+            run_js(self.view, f'ynote.shown({self._paint_wait})')
+        return False
+
+    def place(self, x, y):
+        """Move the note, and show it there, as a note hidden is shown
+        where it was."""
+        self._shown_at = (x, y)
+        self.move(x, y)
+
+    def _do_painted(self, message):
+        """The page has drawn its note: the window shows it, at its opacity.
+        An answer to an earlier wait is too early for this one."""
+        if message.get('wait') == self._paint_wait:
+            self._show_painted()
+
+    def _paint_timed_out(self):
+        self._paint_timer = None
+        self._show_painted()
+        return False
+
+    def _show_painted(self):
+        if self._paint_timer is not None:
+            GLib.source_remove(self._paint_timer)
+            self._paint_timer = None
+        if not self._painted:
+            self._painted = True
+            self.set_opacity(1.0)
+            self._apply_opacity()
 
     def _do_changed(self, message):
         self._doc = message['doc']
@@ -325,7 +384,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         be seen at all. Where the page cannot fade (page_fades()), the whole
         window does, its title bar too, down to MIN_WINDOW_OPACITY. Seeing
         through needs a compositor."""
-        if not self._composited:
+        if not self._composited or not self._painted:
             return
         in_use = (self._hovered or self.is_active()
                   or popup().owner is self)

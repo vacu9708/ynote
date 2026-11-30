@@ -26,16 +26,33 @@ const editor = createEditor(document.getElementById('editor'), {
 });
 const chrome = setupChrome(editor, post);
 
+// Drawn once, a frame later: the window, kept clear till then, shows. A
+// note made ahead loads hidden, and is drawn when it is shown. Each time the
+// window is kept clear it says so with a new number (paintWait), and takes
+// only an answer with that number: one from before, as from the page drawn
+// while hidden, could show it before it is drawn again.
+let paintWait = 0;
+function painted() {
+  if (document.hidden) return;
+  const wait = paintWait;
+  requestAnimationFrame(() => requestAnimationFrame(() => post({type: 'painted', wait})));
+}
+document.addEventListener('visibilitychange', painted);
+
 window.ynote = {
   load(note) {
+    paintWait = note.paintWait;
     loading = true;
     setImagesUrl(note.imagesUrl || '');
     chrome.set(note);
     editor.setDoc(note.doc);
     loading = false;
     chrome.refresh();
+    painted();
   },
   set(props) { chrome.set(props); },
+  // The window was shown while kept clear: say when the page is drawn.
+  shown(wait) { paintWait = wait; painted(); },
   // The popup window's answers about the menu this note opened.
   popupPick(id, value) { chrome.pick(id, value); },
   popupChange(id, value) { chrome.change(id, value); },

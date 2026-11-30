@@ -46,6 +46,10 @@ class PostItApp(Gtk.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.notes: dict[str, NoteWindow] = {}
+        # The next new note, made ahead and hidden with its page loaded, as
+        # loading one took up to a second (_make_spare()). Not a note yet:
+        # nothing saves, lists, or shows it.
+        self._spare = None
         self._indicator    = None
         self._tray_menu    = None
         self._menu_rebuild_id = None
@@ -99,6 +103,7 @@ class PostItApp(Gtk.Application):
 
         self._load()
         self.hold()
+        GLib.idle_add(self._make_spare)
 
         signal.signal(signal.SIGTERM, lambda *_: self.quit_app())
         signal.signal(signal.SIGINT,  lambda *_: self.quit_app())
@@ -379,11 +384,23 @@ class PostItApp(Gtk.Application):
         index = monitors.index(primary) if primary in monitors else 0
         return areas, areas[index]
 
+    def _make_spare(self):
+        """Make the next new note ahead, its page loading while hidden, so
+        New note shows one at once."""
+        if self._spare is None:
+            self._spare = NoteWindow(self, {'id': str(uuid.uuid4()), 'hidden': True,
+                                            'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE})
+        return False
+
     def new_note(self, near=None, at_pointer=False):
-        d = {'id': str(uuid.uuid4()), 'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE}
-        if near is not None:
-            d['x'], d['y'] = near.get_position()
-        w = NoteWindow(self, d)
+        w, self._spare = self._spare, None
+        if w is None:
+            d = {'id': str(uuid.uuid4()), 'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE}
+            if near is not None:
+                d['x'], d['y'] = near.get_position()
+            w = NoteWindow(self, d)
+        else:
+            w.reveal()
         # The window may be wider than its default size because of its
         # minimum width, so place it once that is known.
         size = w.get_size()
@@ -395,21 +412,24 @@ class PostItApp(Gtk.Application):
         areas, primary = self._work_areas()
         pointer = self._at_pointer(size) if at_pointer else None
         if areas and near is not None:
-            x, y = place_beside(near.get_position() + near.get_size(),
-                                size, areas)
-            w.move(x, y)
+            w.place(*place_beside(near.get_position() + near.get_size(), size, areas))
         elif pointer is not None:
-            w.move(*pointer)
+            w.place(*pointer)
         elif primary is not None:
             n = len(self.notes)
             ax, ay, aw, ah = primary
-            w.move(ax + (aw - size[0]) // 2 + (n * 30) % 90,
-                   ay + (ah - size[1]) // 2 + (n * 25) % 75)
+            w.place(ax + (aw - size[0]) // 2 + (n * 30) % 90,
+                    ay + (ah - size[1]) // 2 + (n * 25) % 75)
+        elif near is not None:
+            w.place(*near.get_position())
         self.notes[w.note_id] = w
         w.grab_text_focus()
         focus.present_now(w)
         self.save_all()
         self._rebuild_indicator_menu()
+        # The next one, made at once: its page, loading while this note is
+        # typed in, did not slow the typing.
+        GLib.idle_add(self._make_spare)
 
     def delete_note(self, note_id: str):
         if note_id in self.notes:

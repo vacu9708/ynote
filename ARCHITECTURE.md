@@ -212,6 +212,16 @@ sequenceDiagram
   starts with hardware acceleration, and turning it off after, with two
   pages in the process, crashed the web process on a real GPU (Xvfb, which
   renders in software, does not show it).
+- **A new note at once.** Loading a note's page took up to a second, so the
+  next new note is made ahead, hidden, its page loaded, once Ynote starts
+  and right after each new note (`app._make_spare()`); New note shows it.
+  Loading while the new note is typed in did not slow the typing. It is no
+  note until then: nothing saves, lists, or shows it. A window shown before
+  its page is drawn was black for a moment on a desktop, so a note's window
+  stays clear (GTK draws an RGBA window at its opacity) until the page,
+  shown, says `painted`, a frame after it is drawn, or for at most 3 s.
+  Each wait has a number, and only `painted` with it ends it: an answer to
+  an earlier one, as from the page drawn while hidden, came too early.
 - **Actions.** `actions.js` lists every action once. The toolbar, ＋, the /
   menu, the note's menu, and the keyboard shortcuts (F1) are made from it, so
   an action has the same name, icon, Markdown, and keys everywhere. An action
