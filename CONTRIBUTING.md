@@ -1,7 +1,8 @@
 # Contributing to Ynote
 
-This page covers running Ynote from source, testing, and packaging. For how the
-code is organized, see [ARCHITECTURE.md](ARCHITECTURE.md).
+This page covers running Ynote from source, testing, and packaging, and the
+rules a change follows. For how the code is organized, see
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Requirements
 
@@ -93,6 +94,29 @@ per behavior, named after its entry in
 are for logic that needs no window, such as the Markdown conversion. A failed
 end-to-end test leaves a screenshot and the app's log in `tests/e2e/out/`.
 
+- **Every behavior is proven in the real app.** Each change gets an
+  end-to-end test of what it does, normal cases and small edge cases alike,
+  not a unit test of internals: unit tests with fake windows passed while
+  about ten real bugs were there. Only in the containers, with a window
+  manager, is a test meaningful: without one, focus between windows behaves
+  otherwise.
+- **A test is seen to fail.** After writing a test for a fixed bug, put the
+  bug back and see the test fail: several tests passed without testing
+  anything until checked so.
+- **Test where edge cases hide**, down to the small details: editing, the
+  cursor and selections, formats, tables, expands, the clipboard, wrapping.
+  A simple feature with little room for edge cases, or whose failure hardly
+  matters, is left out until it matters, as opacity and two monitors are;
+  weigh that before building test machinery for it.
+- **When what should happen is unclear**, do as Confluence does, and note any
+  exception and why in BEHAVIORS.md.
+
+To look at the real window yourself, render it under
+`xvfb-run -a dbus-run-session -- python3 …`, with a throwaway `HOME`, never
+your own `~/.config/ynote`. Capture it by cropping the screen
+(`Gdk.pixbuf_get_from_window` on the root window), never from a window's own
+surface: that aborts inside cairo since a libxrender1 update.
+
 ## Package
 
 Build a Debian package into `dist/`:
@@ -124,3 +148,36 @@ The sample notes, and what each picture opens, are defined in
 `tools/readme_screenshot.py`. They show as much of what Ynote does as they
 can, and none repeats another: a new feature goes into them. The README and
 the project page, `docs/index.html`, show the same pictures.
+
+## Rules of the code
+
+- Markdown shown in a menu or tooltip must also work when typed.
+- Icons are drawn with 2px strokes (`web/src/icons.js`), to stand beside the
+  bold labels.
+- Every command keeps the cursor in view (`scrollIntoView()` on its
+  transaction).
+- Where Ynote 1.x and Confluence differ, do as Confluence does.
+- Code, comments, docs, commit messages, and test data are in English, but
+  for Korean text that tests how Korean is handled.
+
+## Docs
+
+- **README.md is taken in at a glance:** what Ynote is, a short list of
+  features and the pictures, then install. Say each thing once; fold a new
+  feature into an existing line rather than adding a bullet; leave out what
+  the UI shows (menus, tooltips) and what the keyboard shortcuts list. The
+  one hidden thing it keeps is the way to them: F1.
+- **The keyboard shortcuts** (F1, `menus.helpPage()`) are made from the
+  actions (`web/src/actions.js`): every action with keys or Markdown.
+- Update ARCHITECTURE.md when a mechanism changes, and the README pictures
+  after a visible UI change.
+
+## Commits
+
+- Commit each feature, or each step of a large one, as soon as it is done
+  and its checks pass, so every commit builds and passes the tests on its
+  own. A fix to a feature not yet merged goes into that feature's commit.
+- A message starts with `[feature]`, `[fix]`, `[docs]`, `[test]`, or
+  `[release]` and a summary in plain words, then bullets on what the user
+  sees. It says what Ynote does, not what it follows: no names of other
+  products.
