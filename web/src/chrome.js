@@ -335,27 +335,34 @@ export function setupChrome(editor, post) {
 
   // The emoji picker, at the cursor: typing in it finds emoji by name.
   // Link…: its text and address, at the selection, or for the link the
-  // cursor is in, to change or take away. A selection that is an address
-  // takes it as the address too.
-  function linkRange(state) {
-    const {from, to, empty, $from} = state.selection;
+  // cursor or the selection is in, to change or take away: a link is one
+  // whole, part of it selected changes all of it. A selection that is an
+  // address takes it as the address too.
+  // The whole run of text with one link around from..to, in one line, or
+  // null.
+  function linkRun(state, from, to = from) {
+    const $from = state.doc.resolve(from);
+    if (!$from.parent.isTextblock || !$from.sameParent(state.doc.resolve(to))) return null;
     const type = schema.marks.link;
-    const at = empty ? $from : null;
-    const mark = at && (type.isInSet(at.marks()) || (at.nodeBefore && type.isInSet(at.nodeBefore.marks))
-      || (at.nodeAfter && type.isInSet(at.nodeAfter.marks)));
-    if (mark) {
-      // The whole run of text with this link around the cursor.
-      let pos = at.start(), run = null, hit = null;
-      at.parent.forEach(child => {
-        const end = pos + child.nodeSize;
-        if (child.isText && mark.isInSet(child.marks)) {
-          if (run) run.to = end; else run = {from: pos, to: end};
-          if (run.from <= from && from <= run.to) hit = run;
-        } else run = null;
-        pos = end;
-      });
-      if (hit) return {...hit, text: state.doc.textBetween(hit.from, hit.to), href: mark.attrs.href, editing: true};
-    }
+    const mark = type.isInSet($from.marks()) || ($from.nodeBefore && type.isInSet($from.nodeBefore.marks))
+      || ($from.nodeAfter && type.isInSet($from.nodeAfter.marks));
+    if (!mark) return null;
+    let pos = $from.start(), run = null, hit = null;
+    $from.parent.forEach(child => {
+      const end = pos + child.nodeSize;
+      if (child.isText && mark.isInSet(child.marks)) {
+        if (run) run.to = end; else run = {from: pos, to: end};
+        if (run.from <= from && to <= run.to) hit = run;
+      } else run = null;
+      pos = end;
+    });
+    return hit && {...hit, text: state.doc.textBetween(hit.from, hit.to), href: mark.attrs.href, editing: true};
+  }
+  function linkRange(state) {
+    const {from, to, empty} = state.selection;
+    // The link the cursor, or all the selection, is in.
+    const run = linkRun(state, from, to);
+    if (run) return run;
     if (!empty) {
       const text = state.doc.textBetween(from, to, ' ');
       const typed = /^https?:\/\/\S+$/.test(text) ? text : '';
@@ -363,9 +370,11 @@ export function setupChrome(editor, post) {
     }
     return {from, to, text: '', href: '', editing: false};
   }
-  function openLink() {
+  // range: what to make a link, as the link a right click was on; else the
+  // selection's (linkRange()).
+  function openLink(range = null) {
     setTimeout(() => {
-      const range = linkRange(editor.view.state);
+      range = range || linkRange(editor.view.state);
       const at = editor.view.coordsAtPos(range.from);
       popup('link', [], {x: at.left, y: at.top, height: at.bottom - at.top},
         {extra: {link: {text: range.text, href: range.href, editing: range.editing}}}).range = range;
@@ -461,7 +470,12 @@ export function setupChrome(editor, post) {
     const menu = popup('context', menus.contextMenu(state, {link, hasSelection: !state.selection.empty}), point, {byKeys});
     // What the menu was made for: the selection could change while it is
     // open, as cells selected became a cursor once the menu took the focus.
-    Object.assign(menu, {link, doc: state.doc, selection: state.selection});
+    // The link's whole run under the click, which Edit link… changes,
+    // whatever is selected: a selection from another line into part of it
+    // made a link of that selection, and left the rest of the old link.
+    const at = link && point && editor.view.posAtCoords({left: point.x, top: point.y});
+    const linkRunAt = at ? linkRun(state, at.pos) || linkRun(state, Math.max(0, at.pos - 1)) : null;
+    Object.assign(menu, {link, linkRun: linkRunAt, doc: state.doc, selection: state.selection});
   }
   function linkAt(point) {
     const target = point && document.elementFromPoint(point.x, point.y);
@@ -557,9 +571,10 @@ export function setupChrome(editor, post) {
             terminal: block.node.attrs.terminal});
         }
       }
-      else if (id === 'edit-link') openLink();
+      else if (id === 'edit-link') openLink(menu.linkRun);
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});
-      else if (id === 'copy-link') post({type: 'copy-text', text: menu.link});
+      else if (id === 'copy-link') post({type: 'copy-link', url: menu.link});
+      else if (id === 'show-in-folder') post({type: 'show-in-folder', url: menu.link});
       else if (['cut', 'copy', 'paste', 'paste-plain'].includes(id)) window.ynote.clipboard(id);
       else if (menus.BLOCK_ACTIONS[id]) editor.run(menus.BLOCK_ACTIONS[id]);
       return;

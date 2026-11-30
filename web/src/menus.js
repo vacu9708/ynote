@@ -5,7 +5,7 @@ import {isInTable, addRowAfter, addColumnAfter, selectedRect,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
 import {ancestor, deleteBlock} from './commands.js';
-import {schema, isShell} from './schema.js';
+import {schema, isShell, linkKind} from './schema.js';
 import {PALETTE} from './palette.js';
 
 // ＋: the toolbar's actions that did not fit, then the rest.
@@ -49,7 +49,15 @@ export function noteMenu(ctx, props) {
 // clipboard, which keys do as well.
 export function contextMenu(state, {link, hasSelection}) {
   const items = [];
-  if (link) {
+  const kind = linkKind(link);
+  if (kind) {
+    // A file's or a folder's: opened, shown where it is, or its path copied,
+    // as a terminal takes it.
+    items.push({id: 'open-link', icon: kind, label: kind === 'file' ? 'Open file' : 'Open folder', keys: ['Click']},
+      {id: 'show-in-folder', icon: 'folder', label: 'Show in folder'},
+      {id: 'edit-link', icon: 'rename', label: 'Edit link…', keys: ['Ctrl', 'K']},
+      {id: 'copy-link', icon: 'copy', label: 'Copy path'}, {sep: true});
+  } else if (link) {
     items.push({id: 'open-link', icon: 'open', label: 'Open link', keys: ['Click']},
       {id: 'edit-link', icon: 'rename', label: 'Edit link…', keys: ['Ctrl', 'K']},
       {id: 'copy-link', icon: 'link', label: 'Copy link address'}, {sep: true});

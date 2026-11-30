@@ -34,7 +34,7 @@ flowchart LR
         Convert["convert.py"]
         Markdown["markdown.py"]
         Search["search.py"]
-        Other["images.py, snap.py,<br/>autostart.py, export.py"]
+        Other["images.py, snap.py, files.py,<br/>autostart.py, export.py"]
     end
 
     Main -->|starts| App
@@ -69,6 +69,7 @@ flowchart LR
 | `ynote/convert.py` | Turns a note of Ynote 1.x, text with ranges, into a document; a document into plain text for search; and a document's blocks into a 1.x rich state, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
+| `ynote/files.py` | Links to files and folders: their `file://` addresses, paths, and names, and what dropped or chosen files put in a note. |
 | `ynote/export.py` | Writes every note as a Markdown file of its own, with its images, into a new folder. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
 | `ynote/run.py` | Runs a code block of shell commands in the user's terminal and shell, or without a terminal. |
@@ -315,6 +316,20 @@ sequenceDiagram
   opens its find on the query; the list stays in the searching note, to
   choose the next, unless the match was in that note. Match case, regular expression, and All notes
   are kept in `settings.json` (`find`) and sent to every note.
+- **Links to files and folders.** A link with a `file://` address
+  (`files.py`): a folder's ends with `/`, so the page draws a folder's or a
+  file's icon before it without asking the disk, and every character that
+  could end an address or a Markdown link is escaped. A page cannot read a
+  dropped file's address, and WebKit put it in as text, so the window takes
+  a drop from another app (`_on_drag_drop()`), asks for its addresses, and
+  sends them with the point to `ynote.insertFiles()`, which puts them in as a
+  paste is; a drag from a note stays WebKit's. Files copied in a file manager
+  paste the same way. An image dropped or pasted is copied into images/;
+  File… and Folder… link only. A click opens a file in its default app, or
+  a folder in the file manager (`app.open_file()`), but never runs a
+  program, and says so when the file is gone; Show in folder asks the file
+  manager over D-Bus (`org.freedesktop.FileManager1`), else opens the
+  folder.
 - **Hidden notes and the shortcuts.** Both are menus of the popup window:
   the hidden notes under a title, latest hidden first, each a card of its
   note's colors, centered below the pointer that chose it

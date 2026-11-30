@@ -22,6 +22,7 @@ from .images import (
 )
 from .config import OLD_NOTES_FILE
 from .export import export_notes, unique_path
+from .files import display_name, file_uri, path_of
 from .run import host_env
 from .web_note_window import WebNoteWindow as NoteWindow
 from .search import Note
@@ -776,18 +777,105 @@ class PostItApp(Gtk.Application):
         dialog.destroy()
         return False
 
-    def open_uri(self, uri):
-        """Open a link or folder in the user's default app."""
+    def _launch_context(self):
+        """How an app Ynote opens is started: with the host's environment."""
         context = Gdk.Display.get_default().get_app_launch_context()
         for key, value in host_env().items():
             if value is None:
                 context.unsetenv(key)
             else:
                 context.setenv(key, value)
+        return context
+
+    def open_uri(self, uri):
+        """Open a link or folder in the user's default app."""
         try:
-            Gio.AppInfo.launch_default_for_uri(uri, context)
+            Gio.AppInfo.launch_default_for_uri(uri, self._launch_context())
         except GLib.Error as e:
             print(f'ynote: could not open {uri}: {e.message}', file=sys.stderr)
+
+    # --- links to files and folders (files.py) -----------------------------
+
+    def open_file(self, uri, parent=None):
+        """Open a linked file in its default app, or a folder in the file
+        manager. A program is never run: a link, as a note pasted from
+        elsewhere holds, could run anything. Says so when the file is gone,
+        or no app opens it."""
+        path = path_of(uri)
+        if path is None:
+            return
+        if not os.path.exists(path):
+            self._file_missing(path, parent)
+            return
+        if os.path.isdir(path):
+            self.open_uri(file_uri(path, folder=True))
+            return
+        file = Gio.File.new_for_path(path)
+        try:
+            kind = file.query_info('standard::content-type', Gio.FileQueryInfoFlags.NONE,
+                                   None).get_content_type()
+        except GLib.Error as e:
+            self._file_problem(parent, f'Ynote could not open “{display_name(path)}”', e.message, path)
+            return
+        if Gio.content_type_can_be_executable(kind) and not Gio.content_type_is_a(kind, 'text/plain'):
+            self._file_problem(parent, f'“{display_name(path)}” is a program',
+                               'Ynote does not run programs from a link. Show it in its folder '
+                               'to run it from there.', path)
+            return
+        app = Gio.AppInfo.get_default_for_type(kind, False)
+        if app is None:
+            self._file_problem(parent, f'No app opens “{display_name(path)}”',
+                               'Show it in its folder to choose an app for it.', path)
+            return
+        try:
+            app.launch([file], self._launch_context())
+        except GLib.Error as e:
+            self._file_problem(parent, f'Ynote could not open “{display_name(path)}”', e.message, path)
+
+    def show_in_folder(self, uri, parent=None):
+        """The file manager, showing a linked file or folder chosen in the
+        folder it is in, or that folder where it cannot."""
+        path = path_of(uri)
+        if path is None:
+            return
+        if not os.path.exists(path):
+            self._file_missing(path, parent)
+            return
+        folder = os.path.dirname(path) or '/'
+
+        def done(bus, result):
+            try:
+                bus.call_finish(result)
+            except GLib.Error:
+                self.open_uri(file_uri(folder, folder=True))
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.call('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1',
+                 'org.freedesktop.FileManager1', 'ShowItems',
+                 GLib.Variant('(ass)', ([file_uri(path)], '')), None,
+                 Gio.DBusCallFlags.NONE, 3000, None, done)
+
+    def _file_missing(self, path, parent):
+        self._file_problem(parent, f'Ynote cannot find “{display_name(path)}”',
+                           f'{display_path(path)}\n\nIt may have been moved, renamed, or deleted, '
+                           'or be on a drive that is not connected.', None)
+
+    def _file_problem(self, parent, text, detail, path):
+        """Say what went wrong with a linked file, offering to show it in
+        its folder when it is there."""
+        dialog = Gtk.MessageDialog(transient_for=parent, modal=True,
+                                   message_type=Gtk.MessageType.WARNING, text=text)
+        dialog.format_secondary_text(detail)
+        if path is not None:
+            dialog.add_button('Show in Folder', 1)
+        dialog.add_button('OK', Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+
+        def answered(d, response):
+            d.destroy()
+            if response == 1:
+                self.show_in_folder(file_uri(path), parent)
+        dialog.connect('response', answered)
+        dialog.show()
 
     def export_markdown(self, path, parent=None):
         """Every note, hidden ones too, as a Markdown file in a new folder at

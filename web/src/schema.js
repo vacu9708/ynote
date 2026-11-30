@@ -135,17 +135,35 @@ const marks = {
     toDOM: () => ['code', 0],
   },
   // A link: an address typed or pasted (links.js), or text of its own
-  // with Link… or [text](address). A click opens it.
+  // with Link… or [text](address). A click opens it. A file's or a folder's,
+  // file:// (ynote/files.py), shows which before it and its path on hover.
   link: {
     attrs: {href: {}},
     inclusive: false,
     parseDOM: [{tag: 'a[href]', getAttrs: dom => ({href: dom.getAttribute('href')})}],
-    toDOM: mark => ['a', {href: mark.attrs.href, class: 'link', 'data-url': mark.attrs.href,
-      title: mark.attrs.href}, 0],
+    toDOM: mark => {
+      const href = mark.attrs.href;
+      const kind = linkKind(href);
+      return ['a', {href, class: kind ? `link ${kind}` : 'link', 'data-url': href,
+        title: kind ? filePath(href) : href}, 0];
+    },
   },
 };
 
 export const schema = new Schema({nodes, marks});
+
+// What a link's address is: 'file' or 'folder' on this computer, else null.
+export function linkKind(href) {
+  if (!href || !href.startsWith('file://')) return null;
+  return href.endsWith('/') ? 'folder' : 'file';
+}
+
+// A file:// address's path, as a person reads it.
+export function filePath(href) {
+  let path = href.replace(/^file:\/\/(localhost)?/, '');
+  try { path = decodeURIComponent(path); } catch (_e) { /* left escaped */ }
+  return path.length > 1 ? path.replace(/\/$/, '') : path;
+}
 
 // The languages of shell commands, as Markdown fences name them; not
 // console, which is a session: prompts and what the commands printed.

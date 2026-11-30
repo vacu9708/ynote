@@ -81,6 +81,8 @@ def _inline(text, bold, code, link=None):
                 j += 1
             label = _inline(text[i:j], bold[i:j], code[i:j]).strip()
             href = link[i]
+            # Brackets in the text, as a file's name may have, would end it.
+            label = re.sub(r'([\\\[\]])', r'\\\1', label)
             out.append(href if label in (href, '') else f'[{label}]({href})')
             i = j
             continue
@@ -349,7 +351,7 @@ _ITEM_RE = re.compile(r'^([ \t]*)[-*+][ \t]+(?:\[([ xX])\][ \t]+)?(.*)$')
 _NUMBERED_RE = re.compile(r'^([ \t]*)\d{1,9}[.)][ \t]+(.*)$')
 # Only **: __ would take apart names like __init__ in pasted text.
 _BOLD_RE = re.compile(r'\*\*(?=\S)(.+?)(?<=\S)\*\*')
-_LINK_RE = re.compile(r'!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+_LINK_RE = re.compile(r'!?\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 _AUTOLINK_RE = re.compile(r'<((?:https?|ftp|file)://[^>\s]+)>')
 _ESCAPE_RE = re.compile(r'\\([!-/:-@\[-`{-~])')
 _DELIMITER_CELL_RE = re.compile(r'^:?-+:?$')

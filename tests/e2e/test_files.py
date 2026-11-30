@@ -1,0 +1,400 @@
+"""FL. Links to files and folders: dropped, pasted, or chosen, and opened.
+See BEHAVIORS.md. Files come from a stand-in file manager (drag_source.py),
+dragged with the real pointer or copied to the clipboard as a file manager
+does; what opens a file is a stand-in app that writes down what it got."""
+import os
+import subprocess
+import sys
+
+from tests.e2e.driver import Atspi, clipboard_text, settle, wait_until
+from tests.e2e.web import WebNote, choose, fake_browser, menu_items, saved_note
+from ynote.files import file_uri, path_of
+
+# A name with what an address or a Markdown link could break on.
+ODD = '데이터시트 #1 (v2) [rev 50%].pdf'
+PDF = b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'
+PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
+                    '1f15c4890000000d49444154789c6360f8cf00000301010018dd8db40000000049454e44ae426082')
+ELF = b'\x7fELF\x02\x01\x01' + b'\x00' * 9 + b'\x02\x00\x3e\x00' + b'\x00' * 44
+OPENED = 'opened'
+
+
+def made(app, name, content=PDF):
+    """A file, or a folder for a name ending in /, in a folder of the home
+    with a space in its name, as SDK folders have."""
+    folder = os.path.join(app.home, 'SDK docs')
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name.rstrip('/'))
+    if name.endswith('/'):
+        os.makedirs(path, exist_ok=True)
+    else:
+        with open(path, 'wb') as f:
+            f.write(content)
+    return path
+
+
+def link_doc(href, text):
+    return {'type': 'doc', 'attrs': {'links': 1}, 'content': [{'type': 'paragraph', 'content': [
+        {'type': 'text', 'text': text, 'marks': [{'type': 'link', 'attrs': {'href': href}}]},
+        {'type': 'text', 'text': ' then more'}]}]}
+
+
+def started(app, text='hello world', doc=None, apps=(), **fields):
+    """One note, test, with text or a document. apps: the kinds of file the
+    stand-in app opens, put in place before Ynote starts, as the desktop
+    learns of one a moment after it is."""
+    if apps:
+        fake_browser(app.home, apps)
+    note = dict({'id': 'test', 'title': 'test', 'text': text, 'x': 400, 'y': 100, 'w': 520, 'h': 420}, **fields)
+    if doc is not None:
+        note['doc'] = doc
+    app.write_notes([note])
+    app.start()
+    return WebNote(app, app.note('test').frame)
+
+
+def file_manager(*args):
+    proc = subprocess.Popen([sys.executable, 'tests/e2e/drag_source.py', *args],
+                            stdout=subprocess.PIPE, text=True)
+    proc.stdout.readline()
+    settle(0.3)
+    return proc
+
+
+def drop(app, paths, to):
+    """Drag paths from a file manager at the screen's top left to to."""
+    source = file_manager('drag', '20', '20', *paths)
+    try:
+        app.inp.drag((60, 50), to, steps=20)
+        settle(0.8)
+    finally:
+        source.terminate()
+        source.wait()
+
+
+def end_of_first_line(note):
+    x, y, w, _h = note.box
+    return x + w - 60, y + 34 + 22
+
+
+def blocks(app):
+    """The saved note's blocks, each as its type and its pieces: text, a
+    link as (text, href), an image as ('image', file, name)."""
+    out = []
+    for block in saved_note(app, 'test')['doc']['content']:
+        pieces = []
+        for node in block.get('content', []):
+            if node['type'] == 'image':
+                pieces.append(('image', node['attrs']['file'], node['attrs']['name']))
+            elif any(m['type'] == 'link' for m in node.get('marks', [])):
+                href = next(m for m in node['marks'] if m['type'] == 'link')['attrs']['href']
+                pieces.append((node['text'], href))
+            else:
+                pieces.append(node.get('text', ''))
+        out.append((block['type'], pieces))
+    return out
+
+
+def opened(app, timeout=5):
+    """The path the stand-in app was given, which it may get as a path or
+    as a file:// address, or None."""
+    path = os.path.join(app.home, OPENED)
+    try:
+        wait_until(lambda: os.path.exists(path), timeout=timeout, what='an app opened')
+    except AssertionError:
+        return None
+    with open(path) as f:
+        given = f.read().strip()
+    return path_of(given) or given.rstrip('/')
+
+
+def dialog_text(app):
+    return ' '.join(app.texts_in(app.dialog()))
+
+
+def test_FL1_a_file_dropped_is_a_link_to_it_where_it_lands(app):
+    path = made(app, ODD)
+    note = started(app)
+    drop(app, [path], end_of_first_line(note))
+    wait_until(lambda: len(blocks(app)[0][1]) == 2, what='the link')
+    (kind, pieces), = blocks(app)
+    assert pieces[0] == 'hello world' and pieces[1][0] == ODD, pieces
+    assert path_of(pieces[1][1]) == path
+
+
+def test_FL2_several_files_dropped_each_go_on_a_line_of_their_own(app):
+    a, b = made(app, 'a.pdf'), made(app, 'b.pdf')
+    note = started(app, text='')
+    drop(app, [a, b], end_of_first_line(note))
+    wait_until(lambda: len(blocks(app)) == 2, what='two lines')
+    assert [p[1][0][0] for p in blocks(app)] == ['a.pdf', 'b.pdf'], blocks(app)
+
+
+def test_FL3_a_folder_dropped_is_a_link_to_it(app):
+    path = made(app, 'display/')
+    note = started(app, text='')
+    drop(app, [path], end_of_first_line(note))
+    wait_until(lambda: blocks(app)[0][1], what='the link')
+    (text, href), = blocks(app)[0][1]
+    assert text == 'display' and href.endswith('/') and path_of(href) == path
+
+
+def test_FL4_an_image_file_dropped_shows_in_the_note_as_a_copy(app):
+    path = made(app, 'panel shot.png', PNG)
+    note = started(app, text='')
+    drop(app, [path], end_of_first_line(note))
+    wait_until(lambda: blocks(app)[0][1], what='the image')
+    (kind, file, name), = blocks(app)[0][1]
+    assert kind == 'image' and name == 'panel shot.png'
+    with open(os.path.join(app.conf, 'images', file), 'rb') as f:
+        assert f.read() == PNG
+
+
+def test_FL5_a_file_dropped_on_code_goes_in_as_its_path(app):
+    path = made(app, ODD)
+    note = started(app, text='cat ', code_ranges=[[0, 4]])
+    drop(app, [path], end_of_first_line(note))
+    wait_until(lambda: path in ''.join(map(str, blocks(app)[0][1])), what='the path')
+    kind, pieces = blocks(app)[0]
+    assert kind == 'code_block' and pieces == ['cat ' + path], blocks(app)
+
+
+def test_FL6_a_collapsed_note_takes_no_files(app):
+    path = made(app, 'a.pdf')
+    note = started(app, collapsed=True)
+    x, y, w, _h = note.box
+    drop(app, [path], (x + w // 2, y + 15))
+    settle(0.5)
+    assert blocks(app) == [('paragraph', ['hello world'])]
+
+
+def test_FL7_a_click_opens_a_file_in_its_app(app):
+    path = made(app, ODD)
+    note = started(app, doc=link_doc(file_uri(path), ODD), apps=('application/pdf',))
+    app.inp.click(*note.text_point(20, 10))
+    assert opened(app) == path
+
+
+def test_FL8_a_click_opens_a_folder_in_the_file_manager(app):
+    path = made(app, 'display/')
+    note = started(app, doc=link_doc(file_uri(path), 'display'), apps=('inode/directory',))
+    app.inp.click(*note.text_point(20, 10))
+    assert opened(app) == path
+
+
+def test_FL9_a_link_to_a_file_gone_says_so_and_opens_nothing(app):
+    path = made(app, 'gone.pdf')
+    os.remove(path)
+    note = started(app, doc=link_doc(file_uri(path, folder=False), 'gone.pdf'), apps=('application/pdf',))
+    app.inp.click(*note.text_point(20, 10))
+    assert 'cannot find' in dialog_text(app) and 'gone.pdf' in dialog_text(app)
+    assert opened(app, timeout=1) is None
+
+
+def test_FL10_a_link_to_a_program_does_not_run_it(app):
+    path = made(app, 'flash_tool', ELF)
+    os.chmod(path, 0o755)
+    note = started(app, doc=link_doc(file_uri(path), 'flash_tool'),
+                   apps=('application/x-executable', 'application/x-sharedlib', 'application/x-pie-executable'))
+    app.inp.click(*note.text_point(20, 10))
+    assert 'is a program' in dialog_text(app)
+    assert opened(app, timeout=1) is None
+
+
+def test_FL11_show_in_folder_opens_the_folder_the_file_is_in(app):
+    path = made(app, ODD)
+    note = started(app, doc=link_doc(file_uri(path), ODD), apps=('inode/directory',))
+    note.click_text(20, 10, button=3)
+    names = [i.get_name() for i in menu_items(app)]
+    assert names[0].startswith('Open file'), names
+    choose(app, 'Show in folder')
+    assert opened(app) == os.path.dirname(path)
+
+
+def test_FL12_copy_path_puts_the_files_path_on_the_clipboard(app):
+    path = made(app, ODD)
+    note = started(app, doc=link_doc(file_uri(path), ODD))
+    note.click_text(20, 10, button=3)
+    choose(app, 'Copy path')
+    wait_until(lambda: clipboard_text() == path, what='the path copied')
+
+
+def choose_in_dialog(app, path):
+    """Type a path into GTK's file dialog, as a person does, and take it."""
+    from tests.e2e.driver import role
+    dialog = wait_until(lambda: next((w for w in app.windows() if role(w) in ('file chooser', 'dialog')), None),
+                        what='the file dialog')
+    settle(0.4)
+    app.inp.key('ctrl+l')
+    settle(0.3)
+    app.inp.key('ctrl+a')
+    app.inp.type(path)
+    settle(0.5)
+    app.inp.key('Return')
+    from tests.e2e.driver import role
+    try:
+        wait_until(lambda: not any(role(w) == 'file chooser' for w in app.windows()), timeout=1.5,
+                   what='the dialog closed')
+    except AssertionError:
+        # A folder typed is gone into first; Return again takes it.
+        app.inp.key('Return')
+    return dialog
+
+
+def test_FL13_file_links_a_file_chosen_an_image_too(app):
+    path = made(app, 'panel shot.png', PNG)
+    note = started(app, text='')
+    note.press('More to insert')
+    choose(app, 'File…')
+    choose_in_dialog(app, path)
+    wait_until(lambda: blocks(app)[0][1], what='the link')
+    (text, href), = blocks(app)[0][1]
+    assert text == 'panel shot.png' and path_of(href) == path
+
+
+def test_FL14_folder_links_a_folder_chosen(app):
+    path = made(app, 'display/')
+    note = started(app, text='')
+    note.press('More to insert')
+    choose(app, 'Folder…')
+    choose_in_dialog(app, path)
+    wait_until(lambda: blocks(app)[0][1], what='the link')
+    (text, href), = blocks(app)[0][1]
+    assert href.endswith('/') and path_of(href) == path
+
+
+def test_FL15_files_copied_in_a_file_manager_paste_as_links_and_images(app):
+    pdf, png = made(app, ODD), made(app, 'panel shot.png', PNG)
+    note = started(app, text='')
+    note.click_text(5, 10)
+    source = file_manager('copy', pdf, png)
+    try:
+        app.inp.key('ctrl+v')
+        wait_until(lambda: len(blocks(app)) == 2, what='two lines')
+    finally:
+        source.terminate()
+    first, second = (p[1][0] for p in blocks(app))
+    assert first[0] == ODD and path_of(first[1]) == pdf
+    assert second[0] == 'image' and second[2] == 'panel shot.png'
+
+
+def test_FL16_a_link_with_an_odd_name_copies_as_markdown_and_pastes_back(app):
+    path = made(app, ODD)
+    href = file_uri(path)
+    note = started(app, doc=link_doc(href, ODD))
+    note.click_text(400, 10)
+    app.inp.key('ctrl+a')
+    app.inp.key('ctrl+c')
+    wait_until(lambda: href in (clipboard_text() or ''), what='the Markdown')
+    assert clipboard_text().startswith('[데이터시트 #1 (v2) \\[rev 50%\\].pdf](file:///'), clipboard_text()
+    app.inp.key('ctrl+end')
+    app.inp.key('Return')
+    app.inp.key('ctrl+v')
+    wait_until(lambda: len(blocks(app)) == 2, what='pasted')
+    assert blocks(app)[1][1][0] == (ODD, href), blocks(app)
+
+
+def test_FL17_files_dropped_go_with_one_undo(app):
+    a, b = made(app, 'a.pdf'), made(app, 'b.pdf')
+    note = started(app)
+    drop(app, [a, b], end_of_first_line(note))
+    wait_until(lambda: len(blocks(app)) == 2, what='dropped')
+    app.inp.key('ctrl+z')
+    wait_until(lambda: blocks(app) == [('paragraph', ['hello world'])], what='undone at once')
+
+
+def test_FL18_file_opens_where_files_were_last_chosen(app):
+    a, b = made(app, 'a.pdf'), made(app, 'b.pdf')
+    note = started(app, text='')
+    note.press('More to insert')
+    choose(app, 'File…')
+    choose_in_dialog(app, a)
+    wait_until(lambda: blocks(app)[0][1], what='the first link')
+    note.press('More to insert')
+    choose(app, 'File…')
+    # A name alone is found in the folder the dialog opens on.
+    choose_in_dialog(app, 'b.pdf')
+    wait_until(lambda: len(blocks(app)[0][1]) == 2, what='the second link')
+    assert path_of(blocks(app)[0][1][1][1]) == b
+
+
+def test_FL19_text_dragged_in_a_note_still_moves(app):
+    note = started(app, text='alpha beta')
+    x, y = note.text_point(60, 10)          # in beta
+    app.inp.click(x, y, count=2)
+    # Longer than a double click lasts, or the drag's press is a third click.
+    settle(0.8)
+    sx, sy = note.text_point(2, 10)         # before alpha
+    app.inp.drag((x, y), (sx, sy), steps=20)
+    wait_until(lambda: blocks(app)[0][1][0].replace(' ', '') == 'betaalpha', what='beta moved')
+    assert len(blocks(app)) == 1
+
+
+def test_FL20_edit_link_on_part_of_a_files_name_changes_the_whole_link(app):
+    from tests.e2e.test_blocks import link_form
+    path = made(app, 'display_datasheet.pdf')
+    href = file_uri(path)
+    note = started(app, doc=link_doc(href, 'display_datasheet.pdf'))
+    note.click_text(400, 10)                   # after the link, off it
+    app.inp.key('Home')
+    for _ in range(3):                         # the icon, then into the name
+        app.inp.key('Right')
+    for _ in range(4):
+        app.inp.key('shift+Right')             # "spla", inside the name
+    app.inp.key('ctrl+k')
+    link_form(app)
+    settle(0.3)
+    app.inp.key('ctrl+a')
+    app.inp.type('datasheet')
+    app.inp.key('Return')
+    wait_until(lambda: blocks(app)[0][1][0] == ('datasheet', href), what='the whole link renamed')
+    assert blocks(app)[0][1] == [('datasheet', href), ' then more'], blocks(app)
+
+
+def test_FL21_an_image_cannot_be_made_a_link(app):
+    path = made(app, 'panel.png', PNG)
+    note = started(app, text='')
+    note.click_text(5, 10)
+    source = file_manager('copy', path)
+    try:
+        app.inp.key('ctrl+v')
+        wait_until(lambda: blocks(app)[0][1], what='the image')
+    finally:
+        source.terminate()
+    (kind, _file, _name), = blocks(app)[0][1]
+    assert kind == 'image'
+    app.inp.key('ctrl+a')
+    note.click_text(10, 10, button=3)
+    from tests.e2e.web import menu_items as items
+    link_row = next((i for i in items(app) if i.get_name().startswith('Link')), None)
+    assert link_row is None or not link_row.get_state_set().contains(Atspi.StateType.ENABLED), 'Link… is off'
+    app.inp.key('esc')
+    app.inp.key('ctrl+k')
+    settle(0.6)
+    assert blocks(app)[0][1][0][0] == 'image', blocks(app)
+
+
+def test_FL22_edit_link_from_a_selection_reaching_into_a_link_changes_that_link_alone(app):
+    from tests.e2e.test_blocks import link_form
+    path = made(app, 'display_datasheet_v2.pdf')
+    href = file_uri(path)
+    doc = {'type': 'doc', 'attrs': {'links': 1}, 'content': [
+        {'type': 'paragraph', 'content': [
+            {'type': 'text', 'text': 'display_datasheet_v2.pdf', 'marks': [{'type': 'link', 'attrs': {'href': href}}]}]},
+        {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'plain text here'}]}]}
+    note = started(app, doc=doc)
+    # From the end of the line of text up into the middle of the link.
+    note.click_text(300, 32)
+    app.inp.key('End')
+    app.inp.key('shift+Up')
+    settle(0.3)
+    # A right click on the link's part selected, then Edit link….
+    note.click_text(150, 10, button=3)
+    choose(app, 'Edit link')
+    link_form(app)
+    settle(0.3)
+    app.inp.key('ctrl+a')
+    app.inp.type('datasheet')
+    app.inp.key('Return')
+    wait_until(lambda: blocks(app)[0][1] == [('datasheet', href)], what='the whole link renamed')
+    assert blocks(app)[1] == ('paragraph', ['plain text here']), blocks(app)

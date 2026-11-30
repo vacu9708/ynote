@@ -450,3 +450,28 @@ folder, and writes every note into it as a Markdown file of its own.
 - Z2 A file holds its note as Copy as Markdown gives it, and its images too, linked to copies in images/ beside the files (copied to the clipboard, images are left out, as other apps cannot reach their files)
 - Z3 A file is named after its note's title, or its first line when it has none, a slash made a dash; names alike, whatever their case, get a number
 - Z4 A name already taken, as by a file, is never written over: the new folder gets a number (a folder already there is not offered: the dialog goes into it)
+
+## FL. Links to files and folders
+
+- FL1 A file dropped from a file manager is a link to it where it lands, named by the file; a name with spaces, Korean, `#`, `%`, `( )`, and `[ ]` too. WebKit put the file's address in as text, and a page cannot read a dropped file's address, so the window takes the drop
+- FL2 Several files dropped go each on a line of its own, the first into the line where they land
+- FL3 A folder dropped is a link to it, drawn with a folder before it, a file's with a page
+- FL4 An image file dropped shows in the note, a copy in images/, as one pasted does
+- FL5 A file dropped on code goes in as its path, as code takes no links
+- FL6 A collapsed note takes no files, nor one listing All notes' matches: they would go where they are not seen
+- FL7 A click opens a file in its default app
+- FL8 A click opens a folder in the file manager
+- FL9 A link to a file gone, as moved or on a drive not connected, says so and opens nothing
+- FL10 A link to a program does not run it, but says so: a note pasted from elsewhere could hold one
+- FL11 Show in folder, in a file link's right-click menu, opens the file manager on it, or on the folder it is in where the file manager cannot show it chosen; Open file comes first
+- FL12 Copy path puts the file's path on the clipboard, not its address, as a terminal takes it
+- FL13 File… (＋, /file) links to files chosen, an image too, not shown: to link a large image rather than copy it
+- FL14 Folder… (＋, /folder) links to folders chosen
+- FL15 Files copied in a file manager paste as links, and images as images
+- FL16 A link to a file copies as `[name](file:///…)`, brackets in its name escaped, and pastes back as the same link
+- FL17 Files dropped go away with one undo
+- FL18 File… and Folder… open in the folder last chosen from, else home: they opened on Recent, which lists no folders
+- FL19 Text dragged within a note still moves
+- FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it (only the part selected changed)
+- FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected: a selection from the line below into part of it made a link of the selection and left the rest of the old link
+- FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines (it replaced the image with text, and joined the lines)

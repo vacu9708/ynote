@@ -66,12 +66,19 @@ export const ACTIONS = [
   {id: 'expand', group: 'Insert', label: 'Expand', icon: 'expand', md: '/expand', ...edit(cmd.insertExpand)},
   {id: 'image', group: 'Insert', label: 'Image…', icon: 'image', keys: ['Ctrl', 'V'],
     run: ({post}) => { post({type: 'choose-image'}); return true; }, enabled: () => true},
+  // Links to files and folders on this computer, which a click opens. Files
+  // dropped on a note, or pasted from a file manager, are links too.
+  {id: 'file', group: 'Insert', label: 'File…', icon: 'file', md: '/file',
+    run: ({post}) => { post({type: 'choose-file'}); return true; }, enabled: () => true},
+  {id: 'folder', group: 'Insert', label: 'Folder…', icon: 'folder', md: '/folder',
+    run: ({post}) => { post({type: 'choose-folder'}); return true; }, enabled: () => true},
   // No keys: Ctrl+. is the input method's own emoji, as ibus's.
   {id: 'emoji', group: 'Insert', label: 'Emoji…', icon: 'emoji', md: '/emoji',
     run: ({chrome}) => { chrome.openEmoji(); return true; }, enabled: () => true},
   // Typed as // where a word starts, as in Confluence (editor.js).
   {id: 'link', group: 'Insert', label: 'Link…', icon: 'link', md: '[text](url)', keys: ['Ctrl', 'K'],
-    run: ({chrome}) => { chrome.openLink(); return true; }, enabled: () => true},
+    run: ({chrome, state}) => { if (!linkable(state)) return false; chrome.openLink(); return true; },
+    enabled: ({state}) => linkable(state)},
   {id: 'date', group: 'Insert', label: 'Date', icon: 'calendar', md: '//', ...insertText(today)},
 
   // Keys of the editor, for the shortcuts page
@@ -118,6 +125,17 @@ export const ACTIONS = [
 
 export const ACTION = Object.fromEntries(ACTIONS.map(a => [a.id, a]));
 
+// Whether Link… can take the selection: text within one line. An image in
+// it would be replaced by the link's text, and lines would be joined.
+export function linkable(state) {
+  const {$from, $to, empty, from, to} = state.selection;
+  if (empty) return true;
+  if ($from.parent !== $to.parent || !$from.parent.isTextblock) return false;
+  let text = true;
+  state.doc.nodesBetween(from, to, node => { if (node.isInline && !node.isText) text = false; });
+  return text;
+}
+
 export function enabled(action, ctx) {
   if (action.window) return true;
   return action.enabled ? action.enabled(ctx) : false;
@@ -143,11 +161,11 @@ export function menuRow(action, ctx, extra = {}) {
 // last before ＋ go into ＋'s menu first.
 export const TOOLBAR = ['heading', 'bold', 'code', '|', 'bullet', 'numbered', 'checklist', 'codeblock', 'table'];
 // ＋'s menu, after any of the toolbar's that did not fit.
-export const MORE = ['quote', 'divider', 'expand', 'link', 'image', 'emoji', 'date'];
+export const MORE = ['quote', 'divider', 'expand', 'link', 'image', 'file', 'folder', 'emoji', 'date'];
 
 // The / menu: every insertable thing and the text formats that make a block.
 export const SLASH = ['heading', 'bullet', 'numbered', 'checklist', 'codeblock', 'table', 'quote', 'divider', 'expand',
-  'link', 'image', 'emoji', 'date'];
+  'link', 'image', 'file', 'folder', 'emoji', 'date'];
 
 export function inTable(state) { return isInTable(state); }
 export {TextSelection};

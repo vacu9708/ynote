@@ -244,3 +244,12 @@ def test_images_are_left_out_unless_asked_for():
 
     assert to_markdown(st) == '**see**  here'
     assert to_markdown(st, image_markdown) == r'**see** ![shot \[1\].png](images/a.png) here'
+
+
+def test_brackets_in_a_links_text_come_back_as_they_were():
+    text = 'x[1] (v2).pdf'
+    state = {'text': text, 'links': [[0, len(text), 'file:///a/x%5B1%5D%20%28v2%29.pdf']]}
+    md = to_markdown(state)
+    assert md == '[x\\[1\\] (v2).pdf](file:///a/x%5B1%5D%20%28v2%29.pdf)'
+    back = from_markdown(md)
+    assert back['text'] == text and back['links'] == [[0, len(text), 'file:///a/x%5B1%5D%20%28v2%29.pdf']]

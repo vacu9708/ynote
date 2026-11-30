@@ -19,10 +19,11 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 gi.require_version('WebKit2', '4.1')
-from gi.repository import Gdk, GLib, Gtk, WebKit2
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk, WebKit2
 
 from . import __version__, run
 from .config import CONF_DIR, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
+from .files import display_name, file_uri, files_slice, is_image, path_of
 from .images import doc_image_files
 from .storage import load_json, save_json
 from .convert import doc_text, linkify, note_doc
@@ -182,6 +183,10 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.view.connect('button-press-event', self._on_press)
         self.view.connect('scroll-event', self._on_scroll)
         self.view.connect('web-process-terminated', self._on_crash)
+        # Files dropped from another app become links (_on_drag_drop()).
+        self._drop = None
+        self.view.connect('drag-drop', self._on_drag_drop)
+        self.view.connect('drag-data-received', self._on_drag_data)
         self.add(self.view)
 
         self.connect('key-press-event', self._on_key_press)
@@ -487,6 +492,11 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             call_js(self.view, 'ynote.pasteSlice', rich['slice'], self.app.rich_clipboard_text())
             return
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        if not plain:
+            # Files copied in a file manager, as dropped.
+            uris = clipboard.wait_for_uris()
+            if uris and all(path_of(u) for u in uris) and self.insert_files(uris):
+                return
         if not plain and self._paste_clipboard_image(clipboard):
             return
         text = clipboard.wait_for_text()
@@ -509,7 +519,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_open_link(self, message):
         url = message.get('url', '')
-        if not url.startswith(('http://', 'https://')):
+        if not url.startswith(('http://', 'https://', 'file://')):
             return
         # The same link again within a moment is a click that came twice,
         # not a second tab wanted (as Run, _do_run()).
@@ -518,7 +528,90 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._last_link = (url, now)
         if last and last[0] == url and now - last[1] < CLICK_AGAIN_AFTER:
             return
-        self.app.open_uri(url)
+        if url.startswith('file://'):
+            self.app.open_file(url, self)
+        else:
+            self.app.open_uri(url)
+
+    def _do_show_in_folder(self, message):
+        self.app.show_in_folder(message.get('url', ''), self)
+
+    def _do_copy_link(self, message):
+        """A link's address for other apps: a file's or a folder's path, as a
+        terminal takes it, else the address."""
+        url = message.get('url') or ''
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(path_of(url) or url, -1)
+
+    # --- files and folders: dropped, pasted, or chosen, a link each -------
+
+    def _on_drag_drop(self, view, context, x, y, time):
+        """Files dropped from another app, as from a file manager: their
+        addresses are asked for, and come to _on_drag_data(). WebKit put a
+        file's address in as text, and a page cannot read it. A drag from a
+        note, as of text moved, is WebKit's own."""
+        if Gtk.drag_get_source_widget(context) is not None:
+            return False
+        target = next((t for t in context.list_targets() if t.name() == 'text/uri-list'), None)
+        if target is None:
+            return False
+        self._drop = (context, x, y)
+        view.drag_get_data(context, target, time)
+        return True
+
+    def _on_drag_data(self, view, context, _x, _y, data, _info, time):
+        if self._drop is None or self._drop[0] is not context:
+            return
+        # The addresses asked for at the drop are this window's, not WebKit's.
+        GObject.signal_stop_emission_by_name(view, 'drag-data-received')
+        _context, x, y = self._drop
+        self._drop = None
+        uris = [u for u in (data.get_uris() or []) if u.startswith(('file://', 'http://', 'https://'))]
+        Gtk.drag_finish(context, self.insert_files(uris, at=(x, y)), False, time)
+
+    def insert_files(self, uris, at=None, links=False):
+        """Links to files and folders, and images a note shows, at the
+        point at, (x, y) in the page, or at the cursor. An image is copied
+        into the images folder, as a pasted one is, unless links is set, as
+        for File…. Whether anything was put in."""
+        entries = []
+        for uri in uris:
+            path = path_of(uri)
+            if path is None:
+                entries.append(('link', uri, uri))
+            elif not links and is_image(path) and os.path.isfile(path):
+                entries.append(('image', self._copy_image(path), display_name(path)))
+            else:
+                entries.append(('link', file_uri(path, os.path.isdir(path) or None), display_name(path)))
+        if not entries:
+            return False
+        content, text = files_slice(entries)
+        call_js(self.view, 'ynote.insertFiles', content, text, list(at) if at else None)
+        return True
+
+    def _choose_files(self, folders):
+        """File… and Folder…: links to those chosen, at the cursor."""
+        self._close_my_popup()
+        if folders:
+            dialog = file_dialog(self, 'Link to Folders', Gtk.FileChooserAction.SELECT_FOLDER, '_Link')
+        else:
+            dialog = file_dialog(self, 'Link to Files', Gtk.FileChooserAction.OPEN, '_Link')
+        dialog.set_select_multiple(True)
+        # Where the last ones were chosen, else home: it opened on Recent,
+        # which lists no folders.
+        start = getattr(self.app, 'last_linked_folder', None)
+        dialog.set_current_folder(start if start and os.path.isdir(start) else os.path.expanduser('~'))
+        uris = dialog.get_uris() if dialog.run() == Gtk.ResponseType.ACCEPT else []
+        dialog.destroy()
+        files = [u for u in uris if path_of(u)]
+        if files:
+            self.app.last_linked_folder = os.path.dirname(path_of(files[0]))
+            self.insert_files(files, links=True)
+
+    def _do_choose_file(self, _message):
+        self._choose_files(folders=False)
+
+    def _do_choose_folder(self, _message):
+        self._choose_files(folders=True)
 
     def _do_run(self, message):
         commands = run.commands_of(message.get('commands') or '')
@@ -553,11 +646,15 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def insert_image_file(self, path):
         """Copy an image into the images folder and put it at the cursor."""
+        call_js(self.view, 'ynote.insertImage', self._copy_image(path), os.path.basename(path))
+
+    def _copy_image(self, path):
+        """A copy of an image in the images folder, by a name of its own."""
         ext = os.path.splitext(path)[1].lower() or '.png'
         name = str(uuid.uuid4()) + ext
         os.makedirs(IMAGES_DIR, exist_ok=True)
         shutil.copyfile(path, os.path.join(IMAGES_DIR, name))
-        call_js(self.view, 'ynote.insertImage', name, os.path.basename(path))
+        return name
 
     # --- menus, which the popup window shows --------------------------------
 

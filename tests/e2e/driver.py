@@ -280,10 +280,13 @@ class Input:
 # ---------------------------------------------------------------- reading
 
 def _children(acc):
+    """acc's children; one gone while they are read, as a dialog closing,
+    is left out."""
     try:
-        return [acc.get_child_at_index(i) for i in range(acc.get_child_count())]
+        children = [acc.get_child_at_index(i) for i in range(acc.get_child_count())]
     except Exception:
         return []
+    return [c for c in children if c is not None]
 
 
 def find_all(root, predicate, limit=20):

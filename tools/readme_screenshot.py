@@ -13,8 +13,8 @@ can, since the README is mostly them:
 - assets/ynote-screenshot.png: three notes side by side, between them every
   element a note holds: headings, a code block with one command selected
   and its Copy button, an image, lists, a checklist, inline code, a table,
-  expands open and folded, a quote, a link, emoji, and a divider, in three
-  colors, one pinned.
+  expands open and folded, a quote, links to a web page, a folder, and a
+  file, emoji, and a divider, in three colors, one pinned.
 - assets/ynote-features.png: in its first row, find in every note, which
   lists matches in hidden and archived notes too, and a note beside the Markdown it
   copies as; in its second, the / menu open in a note, a note collapsed to
@@ -48,6 +48,7 @@ gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 from ynote.app import PostItApp  # noqa: E402
+from ynote.convert import state_blocks  # noqa: E402
 from ynote.web_popup import popup  # noqa: E402
 from ynote.web_view import run_js  # noqa: E402
 from ynote.config import (  # noqa: E402
@@ -87,6 +88,7 @@ class NoteBuilder:
                        'code_ranges': [], 'backtick_ranges': []}
         self.images = []
         self.languages = []
+        self.links = []
 
     def add(self, text, kind=None):
         start = len(self.text)
@@ -107,10 +109,26 @@ class NoteBuilder:
         self.languages.append([len(self.text), language])
         return self
 
+    def link(self, text, href):
+        """Text that links to href, as to a file or a folder."""
+        start = len(self.text)
+        self.add(text)
+        self.links.append([start, len(self.text), href])
+        return self
+
     def note(self, note_id, title, x, w, h, on_top=False, hidden=False):
-        return dict(id=note_id, title=title, text=self.text.rstrip('\n'),
+        note = dict(id=note_id, title=title, text=self.text.rstrip('\n'),
                     x=x, y=0, w=w, h=h, on_top=on_top, hidden=hidden,
                     images=self.images, code_languages=self.languages, **self.ranges)
+        if self.links:
+            # Saved as 2.0 saves a note, which keeps links; an address in its
+            # text is then not made a link, so such a note has none.
+            state = {'text': note['text'], 'bold': self.ranges['bold_ranges'],
+                     'heading': self.ranges['heading_ranges'], 'code': self.ranges['code_ranges'],
+                     'backtick': self.ranges['backtick_ranges'], 'images': self.images,
+                     'languages': self.languages, 'links': self.links}
+            note['doc'] = {'type': 'doc', 'attrs': {'links': 1}, 'content': state_blocks(state)}
+        return note
 
 
 def write_terminal_image(path):
@@ -163,6 +181,9 @@ def sample_notes():
     rollout.line('kubectl rollout undo deploy/orders-api', 'code_ranges')
     rollout.line(EXPAND_END)
     rollout.line('▍ Ship before the freeze on Friday')
+    # A folder and a file on this computer, which a click opens.
+    rollout.link('runbooks', 'file:///home/kim/runbooks/').add('   ')
+    rollout.link('orders-rollout.pdf', 'file:///home/kim/runbooks/orders-rollout.pdf').line()
 
     today = NoteBuilder()
     today.line('☑ Rotate staging DB password')

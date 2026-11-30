@@ -8,6 +8,7 @@ import {Slice, Fragment} from 'prosemirror-model';
 import {CellSelection, TableMap, isInTable, selectionCell,
   __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
+import {TextSelection} from 'prosemirror-state';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -72,6 +73,22 @@ window.ynote = {
   // The clipboard, which the app keeps (web_note_window.py).
   cut() {
     editor.run((state, dispatch) => { dispatch(state.tr.deleteSelection().scrollIntoView()); return true; });
+  },
+  // Files dropped, pasted, or chosen (web_note_window.insert_files()): links
+  // and images, put in as a paste is. at, (x, y) in the page, is where they
+  // were dropped; there unless it is not in the text, as on a bar, where the
+  // cursor is. A note whose text is not shown, collapsed or listing All
+  // notes' matches, takes none: they would go where they are not seen.
+  insertFiles(json, raw, at) {
+    const scroll = editor.view.dom.closest('#scroll');
+    if (!scroll || scroll.hidden || !scroll.getClientRects().length) return;
+    const found = at && editor.view.posAtCoords({left: at[0], top: at[1]});
+    if (found) {
+      const {state} = editor.view;
+      editor.view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(found.pos))));
+    }
+    window.ynote.pasteSlice(json, raw);
+    editor.view.focus();
   },
   // A fragment of a note, or Markdown read into blocks. Into code it goes as
   // its text alone, as code takes no formats.
