@@ -1,8 +1,8 @@
 # Ynote
 
-Engineer-friendly sticky notes for Linux desktops: commands, code, tables,
-and checklists in small notes beside your editor, edited as in Confluence
-and copied out as Markdown.
+Sticky notes for engineers on Linux: the commands, code, and checklists you
+reach for every day, in small notes beside your editor, a click from your
+terminal. Edited as in Confluence, copied out as Markdown.
 
 **[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)** ·
 Ubuntu 22.04 and later, and Debian-based desktops · X11 and Wayland · free
@@ -10,10 +10,11 @@ and open source (MIT)
 
 ![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block with one command selected and its Run and Copy buttons, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, and a quote; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
-- **Everything a note needs:** code blocks you copy or run in a terminal one
-  command at a time (double-click its line), tables whose cells hold lists and code, expands
-  that fold away, checklists and numbered steps, headings, links, emoji, and
-  pasted images
+- **Commands a click away:** copy a code block, or one command by
+  double-clicking its line, or run it in your terminal and shell
+- **Everything a note needs:** tables whose cells hold lists and code,
+  expands that fold away, checklists and numbered steps, headings, links,
+  emoji, and pasted images
 
 ![Top: find with All notes on, listing matches for restart in this note and in three hidden notes, and a note beside the Markdown it copies as. Bottom: the / menu open in a note, a note collapsed to its title bar, and a see-through note over a terminal](assets/ynote-features.png)
 
@@ -22,7 +23,7 @@ and open source (MIT)
 - **Find in every note**, hidden ones too, plain or as a regular expression:
   hidden notes stay out of the way and work as runbooks
 - **Markdown in and out:** copy to other apps as Markdown, and code alone
-  as it is, ready for a terminal; pasted Markdown keeps its formats
+  as it is; pasted Markdown keeps its formats
 - **Seven colors, see-through, pinned on top, or collapsed** to the title bar
 - **Arrange from the keyboard:** snap notes into half-screen columns with
   <kbd>Alt</kbd> and the arrows, and step through them with <kbd>Alt</kbd>
