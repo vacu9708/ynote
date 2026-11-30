@@ -367,7 +367,8 @@ sequenceDiagram
   and a counter as it was; they were kept once the GPU was turned off.
 - **Corners.** With a compositing window manager, the window has an RGBA
   visual and the page a transparent background, so the note's corners are
-  round, and menus have room for a shadow. Without one, both are square.
+  round, and a menu's too. Without one, both are square. A menu has an
+  outline and no shadow: drawn in software, a soft shadow looked unnatural.
 
 ## Why X11
 

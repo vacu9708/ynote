@@ -20,8 +20,6 @@ from gi.repository import Gdk, GLib, Gtk
 
 from .web_view import call_js, new_web_view, unhandled
 
-# Transparent room around the menu's card for its shadow (--room in menu.css).
-SHADOW_ROOM = 14
 # Between the menu and what it hangs from.
 GAP = 2
 
@@ -42,9 +40,6 @@ class WebPopup(Gtk.Window):
         self._composited = visual is not None and screen.is_composited()
         if self._composited:
             self.set_visual(visual)
-        # The room around the menu for its shadow, which only a compositor
-        # draws; without one it would be black.
-        self._room = SHADOW_ROOM if self._composited else 0
         self.view = new_web_view(self._on_message, 'menu.html')
         self.add(self.view)
         self.view.show()
@@ -129,9 +124,8 @@ class WebPopup(Gtk.Window):
             y = below if fits_below or not fits_above else above
         y = max(area.y, min(y, area.y + area.height - height))
         x = max(area.x, min(ax, area.x + area.width - width))
-        room = self._room
-        self.resize(width + 2 * room, height + 2 * room)
-        self.move(x - room, y - room)
+        self.resize(width, height)
+        self.move(x, y)
         self.show()
         if self._takes_input:
             # A window not mapped yet cannot be grabbed; try again once it is.
@@ -222,8 +216,7 @@ class WebPopup(Gtk.Window):
             return False
         _ok, wx, wy = window.get_origin()
         width, height = self._size
-        left, top = wx + self._room, wy + self._room
-        return left <= x_root < left + width and top <= y_root < top + height
+        return wx <= x_root < wx + width and wy <= y_root < wy + height
 
     def _on_press(self, _window, event):
         # A press on the menu goes to its page; one anywhere else, on a note
