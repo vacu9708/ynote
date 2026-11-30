@@ -18,6 +18,7 @@ const editor = createEditor(document.getElementById('editor'), {
   onChange: doc => { if (!loading) post({type: 'changed', doc: doc.toJSON()}); },
   onOpenLink: url => post({type: 'open-link', url}),
   onCopy: text => post({type: 'copy-text', text}),
+  onRun: (commands, terminal) => post({type: 'run', commands, terminal}),
   onSlashKey: key => chrome.slashKey(key),
   onClipboard: command => clipboard(command),
 });

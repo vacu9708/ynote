@@ -29,6 +29,9 @@ export const ICONS = {
   table: ['M4 4h16v16H4z', 'M4 12h16M12 4v16'],
   image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 2-2 5 5', 'M15.5 9h.01'],
   copy: ['M9 9h10v11H9z', 'M5 15V4h10'],
+  // A play triangle: run; a prompt in a window: shell commands.
+  run: 'M8 5.5v13l10.5-6.5z',
+  terminal: ['M4 5h16v14H4z', 'M7.5 9.5l3 2.5-3 2.5', 'M12.5 15h4'],
   undo: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
   redo: ['M15 14l5-5-5-5', 'M20 9H9.5a5.5 5.5 0 0 0 0 11H13'],
   cut: ['M6 7a2 2 0 1 0 0-.01', 'M6 19a2 2 0 1 0 0-.01', 'M8 8l11 9M8 16l11-9'],

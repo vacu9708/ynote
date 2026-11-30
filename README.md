@@ -8,10 +8,10 @@ and copied out as Markdown.
 Ubuntu 22.04 and later, and Debian-based desktops · X11 and Wayland · free
 and open source (MIT)
 
-![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block with one command selected and its Copy button, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, and a quote; and a blue to-do list with a link](assets/ynote-screenshot.png)
+![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block with one command selected and its Run and Copy buttons, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, and a quote; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
-- **Everything a note needs:** code blocks you copy one command at a time
-  (double-click its line), tables whose cells hold lists and code, expands
+- **Everything a note needs:** code blocks you copy or run in a terminal one
+  command at a time (double-click its line), tables whose cells hold lists and code, expands
   that fold away, checklists and numbered steps, headings, links, emoji, and
   pasted images
 

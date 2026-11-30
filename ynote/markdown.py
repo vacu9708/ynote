@@ -167,6 +167,7 @@ def to_markdown(state):
     heading = _flags(len(text), state.get('heading', []))
     block = _flags(len(text), state.get('code', []))
     inline = _flags(len(text), state.get('backtick', []))
+    languages = {at: language for at, language in state.get('languages') or []}
     link = [None] * len(text)
     for start, end, href in state.get('links', []) or []:
         for i in range(max(0, start), min(len(text), end)):
@@ -206,8 +207,12 @@ def to_markdown(state):
             table_columns = 0
             continue
         is_block = end > start and all(block[start:end])
-        if is_block != in_block:
-            out.append(FENCE)
+        language = languages.get(start) if is_block else None
+        if is_block and in_block and language is not None:
+            # A block right after another.
+            out.extend([FENCE, FENCE + language])
+        elif is_block != in_block:
+            out.append(FENCE + (language or ''))
             in_block = is_block
         if is_block:
             table_columns = None
@@ -320,6 +325,7 @@ class _Builder:
         self.length = 0
         self.ranges = {'bold': [], 'heading': [], 'code': [], 'backtick': []}
         self.links = []
+        self.languages = []
 
     def add(self, text, kind=None):
         if kind is not None and text:
@@ -343,7 +349,8 @@ class _Builder:
         self.add(_plain(text[pos:]), kind)
 
     def state(self):
-        return dict(self.ranges, text=''.join(self.text), images=[], links=self.links)
+        return dict(self.ranges, text=''.join(self.text), images=[], links=self.links,
+                    languages=self.languages)
 
 
 def _plain(text):
@@ -499,6 +506,7 @@ def from_markdown(text):
     """A state for Markdown text, ready to paste into a note."""
     builder = _Builder()
     fence = None
+    language = None   # the language of the fence just opened
     levels = []   # the indents of the list items open, one per level
     first = True
     lines = _sections(text.replace('\r\n', '\n').split('\n'))
@@ -543,12 +551,15 @@ def from_markdown(text):
         if fence is not None:
             if line.strip() and not line.strip().lstrip(fence[0]) \
                     and len(line.strip()) >= len(fence):
-                fence = None
+                fence = language = None
                 continue
         else:
             m = _FENCE_RE.match(line)
             if m:
                 fence = m.group(1)
+                # ```bash: the language, the first word after the fence.
+                info = line.strip()[len(fence):].split()
+                language = info[0].lower() if info else ''
                 levels = []
                 continue
 
@@ -557,6 +568,9 @@ def from_markdown(text):
         first = False
 
         if fence is not None:
+            if language is not None:
+                builder.languages.append([builder.length, language])
+                language = None
             builder.add(line or CODE_ANCHOR, 'code')
             continue
         if _BREAK_RE.match(line):
@@ -631,6 +645,7 @@ def fit_between(state, before, after):
         return state
     shifted = {key: [[s + lead, e + lead] for s, e in ranges]
                for key, ranges in state.items()
-               if key not in ('text', 'images')}
+               if key not in ('text', 'images', 'languages')}
+    shifted['languages'] = [[at + lead, language] for at, language in state.get('languages') or []]
     text = '\n' * lead + state['text'] + ('\n' if trail else '')
     return dict(shifted, text=text, images=state.get('images', []))

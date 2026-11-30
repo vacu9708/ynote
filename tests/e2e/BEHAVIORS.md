@@ -371,6 +371,26 @@ Markdown on the clipboard; the right-click menu does the same.
 - V11 What a note copied pastes into code as the Markdown other apps get: a table as a Markdown table, not a line for each cell
 - V12 A numbered list copies out as Markdown's 1. 2., a nested item indented to its parent's text as Markdown reads it, and Markdown's numbered list pastes back as one
 
+## W. Running commands
+
+A code block of shell commands runs in a terminal from its Run button. The
+containers have no terminal: a fake one runs what it is given and types
+into it (test_run.py).
+
+- W1 Run shows on a block of shell commands only, its language sh, bash, shell, or zsh: never on a log or JSON pasted as code, which a shell would run line by line, a `>` in it emptying a file. Not on console either, a session of prompts and output
+- W2 Run runs the block in the user's terminal, from home, shown before it runs, and leaves the shell open where the commands left it, taking what is typed next, as Ctrl+C does (Ctrl+C is not tested: the fake terminal has no keys)
+- W3 With lines selected in the block, as a line double-clicked, Run runs those alone
+- W4 The shell reads the user's ~/.bashrc first, so aliases and PATH are as in any terminal
+- W5 For a user of zsh, the shell is zsh, after their .zshrc
+- W6 Run without a terminal, checked in the block's right-click menu, has Run run it with no terminal, for a command that starts an app and leaves it, as one ending in `& disown`: whether a block wants a terminal is the user's choice, not guessed from its text; the Run button shows a check for a moment, as nothing else shows it ran
+- W7 Shell commands in a code block's right-click menu marks it as shell commands, with a Run button, and back
+- W8 With no terminal installed, Run says so
+- W9 A block of shell commands copies out as ```` ```bash ````, and a pasted ```` ```sh ```` block runs; a code block right after another stays a block of its own
+- W10 Run on a block of blank lines does nothing
+- W11 What runs is not held to X11 on Wayland, as Ynote itself is: an app it starts picks its own way
+- W12 Run without a terminal stays with the block, after a restart too, as such a block is run that way each time
+- W13 A double click on Run runs once; a click a moment later runs again, in a new terminal or not: the same commands again within a second are taken for a double click
+
 ## X. A note among other windows
 
 - X1 A note on top stays above another app's window [WM]

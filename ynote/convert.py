@@ -99,6 +99,7 @@ def note_doc(note):
         'backtick': note.get('backtick_ranges'),
         'images': note.get('images'),
         'tables': note.get('tables'),
+        'languages': note.get('code_languages'),
     }
     return {'type': 'doc', 'content': state_blocks(state) or [paragraph()]}
 
@@ -132,6 +133,9 @@ class _Converter:
         self.tables = ({int(t.get('offset', -1)): t
                         for t in state.get('tables') or []}
                        if allow_tables else {})
+        # Where each code block starts, with its language, as ```bash names
+        # it, or '': a block right after another stays a block of its own.
+        self.languages = {int(at): language for at, language in state.get('languages') or []}
         # The open expands, innermost last, each the list of blocks it
         # holds; the first is the note itself.
         self.stack = [[]]
@@ -227,9 +231,12 @@ class _Converter:
             self.blocks.append({'type': kind, 'content': [item]})
         self.prev = 'item'
 
-    def add_code_line(self, line):
+    def add_code_line(self, line, start=None):
+        """A line of code: the next of the block before, unless it starts a
+        block of a language of its own."""
         line = line.replace(CODE_ANCHOR, '').replace(IMAGE_ANCHOR, '')
-        if self.prev == 'code':
+        language = self.languages.get(start)
+        if self.prev == 'code' and language is None:
             block = self.blocks[-1]
             text = block['content'][0]['text'] if block.get('content') else ''
             text += '\n' + line
@@ -238,6 +245,8 @@ class _Converter:
                 del block['content']
         else:
             block = {'type': 'code_block'}
+            if language:
+                block['attrs'] = {'language': language}
             if line:
                 block['content'] = [{'type': 'text', 'text': line}]
             self.add(block)
@@ -321,7 +330,7 @@ class _Converter:
             self.old_table_row(start, line)
             return
         if line and self.code[start]:
-            self.add_code_line(line)
+            self.add_code_line(line, start)
             return
         if stripped == EXPAND_END:
             self.close_expand()
@@ -457,6 +466,7 @@ class _StateBuilder:
         self.text = ''
         self.bold, self.heading, self.code, self.backtick = [], [], [], []
         self.links = []
+        self.languages = []
         self.images, self.tables = [], []
         self.allow_tables = allow_tables
         self.lines = 0
@@ -509,9 +519,12 @@ class _StateBuilder:
             self.line('', content, heading=True)
         elif kind == 'code_block':
             text = ''.join(c.get('text', '') for c in content)
-            for code_line in text.split('\n'):
+            language = (node.get('attrs') or {}).get('language')
+            for i, code_line in enumerate(text.split('\n')):
                 self._newline()
                 start = len(self.text)
+                if i == 0:
+                    self.languages.append([start, language or ''])
                 self.text += code_line or CODE_ANCHOR
                 self.code.append([start, len(self.text)])
         elif kind == 'horizontal_rule':
@@ -556,7 +569,7 @@ class _StateBuilder:
 
     def state(self):
         return {'text': self.text, 'bold': self.bold, 'heading': self.heading,
-                'code': self.code, 'backtick': self.backtick,
+                'code': self.code, 'backtick': self.backtick, 'languages': self.languages,
                 'images': self.images, 'tables': self.tables, 'links': self.links}
 
 

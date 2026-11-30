@@ -191,16 +191,20 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   padding: 6px 10px; margin: 0; min-width: 0; box-sizing: border-box;
   white-space: pre; overflow-x: auto;
 }
-.code-copy {
+.code-copy, .code-run {
   justify-self: end; align-self: start; margin: 4px; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
   color: #444; background: #fff; cursor: pointer;
   border: 1px solid rgba(0, 0, 0, .14); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
   opacity: 0; transition: opacity .12s; user-select: none;
 }
-.code-block:hover > .code-copy, .code-copy.done { opacity: 1; }
-.code-copy:hover { background: #F3F4F6; }
-.code-copy.done { color: #1F7A3A; }
+/* Run, left of Copy. */
+.code-run { margin-right: 34px; }
+.code-block:hover > .code-copy, .code-copy.done, .code-block:hover > .code-run { opacity: 1; }
+.code-copy:hover, .code-run:hover { background: #F3F4F6; }
+.code-run[hidden] { display: none; }
+.code-copy.done, .code-run.done { color: #1F7A3A; }
+.code-run.done { opacity: 1; }
 
 /* A new, empty note says what it takes. */
 .ProseMirror p.empty::before {

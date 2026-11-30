@@ -2,7 +2,8 @@
 // beside the text it belongs to.
 import {Plugin} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
-import {setExpandOpen} from './commands.js';
+import {setExpandOpen, commandsToRun} from './commands.js';
+import {isShell} from './schema.js';
 import {strokeIcon} from './icons.js';
 
 // The number of each item of a numbered list: 1. 2. 3., in a nested one
@@ -142,7 +143,7 @@ export class ListItemView {
 // The button sits over the block by a grid, not by positioning: in a
 // positioned box WebKit puts what Korean input composes on a line of its own.
 export class CodeBlockView {
-  constructor(node, view, getPos, onCopy) {
+  constructor(node, view, getPos, onCopy, onRun) {
     this.node = node;
     this.dom = document.createElement('div');
     this.dom.className = 'code-block';
@@ -167,19 +168,41 @@ export class CodeBlockView {
     this.copy.append(strokeIcon('copy', 15));
     this.copy.title = 'Copy';
     this.copy.setAttribute('aria-label', 'Copy');
-    this.dom.append(pre, this.copy);
+    // Run, on a block of shell commands: the line or lines selected in it,
+    // else all of it, in a terminal (run.py).
+    // A check for a moment says it ran: without a terminal nothing else
+    // shows that it did.
+    this.run = inertButton('code-run', () => {
+      onRun(commandsToRun(view.state, getPos()), this.node.attrs.terminal);
+      this.run.classList.add('done');
+      this.run.replaceChildren(strokeIcon('check', 15));
+      clearTimeout(this.runTimer);
+      this.runTimer = setTimeout(() => {
+        this.run.classList.remove('done');
+        this.run.replaceChildren(strokeIcon('run', 15));
+      }, 1200);
+    });
+    this.run.append(strokeIcon('run', 15));
+    this.run.setAttribute('aria-label', 'Run');
+    this.dom.append(pre, this.run, this.copy);
+    this.render();
+  }
+  render() {
+    this.run.hidden = !isShell(this.node);
+    this.run.title = this.node.attrs.terminal ? 'Run in a terminal' : 'Run without a terminal';
   }
   update(node) {
     if (node.type !== this.node.type) return false;
     this.node = node;
+    this.render();
     return true;
   }
-  // The Copy button changes by itself; anything else taken from the block,
+  // The buttons change by themselves; anything else taken from the block,
   // as its text was, is read again.
   ignoreMutation(mutation) {
     if (mutation.target === this.dom && mutation.type === 'childList') return false;
     return !this.contentDOM.contains(mutation.target);
   }
-  stopEvent(event) { return this.copy.contains(event.target); }
-  destroy() { clearTimeout(this.timer); }
+  stopEvent(event) { return this.copy.contains(event.target) || this.run.contains(event.target); }
+  destroy() { clearTimeout(this.timer); clearTimeout(this.runTimer); }
 }

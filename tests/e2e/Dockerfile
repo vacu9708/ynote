@@ -28,3 +28,6 @@ ENV LANG=en_US.UTF-8
 # display. xcompmgr composites the README pictures (tools/readme_screenshot.sh).
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends mutter xwayland x11-utils xcompmgr \
     && rm -rf /var/lib/apt/lists/*
+# zsh, for running a code block in the shell of a user of zsh (test_run.py).
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends zsh \
+    && rm -rf /var/lib/apt/lists/*

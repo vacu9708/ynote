@@ -11,6 +11,7 @@ import {findKey, setFind, step, endFind} from './find.js';
 import {slashKey, slashMatches} from './slash.js';
 import {schema} from './schema.js';
 import {TextSelection} from 'prosemirror-state';
+import * as cmd from './commands.js';
 
 // A button of a bar: pressing it never takes the focus from the text, so the
 // cursor and the selection stay.
@@ -509,6 +510,15 @@ export function setupChrome(editor, post) {
     }
     if (menu.name === 'context') {
       if (['link', 'expand', 'undo', 'redo'].includes(id)) run(id);
+      else if (id === 'shell') editor.run(cmd.toggleShell);
+      else if (id === 'no-terminal') editor.run(cmd.toggleTerminal);
+      else if (id === 'run') {
+        const block = cmd.ancestor(editor.view.state, schema.nodes.code_block);
+        if (block) {
+          post({type: 'run', commands: cmd.commandsToRun(editor.view.state, block.pos),
+            terminal: block.node.attrs.terminal});
+        }
+      }
       else if (id === 'edit-link') openLink();
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});
       else if (id === 'copy-link') post({type: 'copy-text', text: menu.link});

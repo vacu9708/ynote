@@ -5,7 +5,7 @@ import {isInTable, addRowBefore, addRowAfter, addColumnBefore, addColumnAfter,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
 import {ancestor, deleteBlock} from './commands.js';
-import {schema} from './schema.js';
+import {schema, isShell} from './schema.js';
 import {PALETTE} from './palette.js';
 
 // ＋: the toolbar's actions that did not fit, then the rest.
@@ -73,9 +73,18 @@ export function contextMenu(state, {link, hasSelection}) {
       {id: 'delete-col', icon: 'minus', label: 'Delete column', danger: true},
       {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true});
   }
-  if (ancestor(state, schema.nodes.code_block)) {
+  const block = ancestor(state, schema.nodes.code_block);
+  if (block) {
+    const shell = isShell(block.node);
     items.push({section: 'Code block'},
-      {id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
+      {id: 'shell', icon: 'terminal', label: 'Shell commands', check: shell});
+    // Without a terminal, kept with the block, for commands that start an
+    // app and leave it.
+    if (shell) {
+      items.push({id: 'no-terminal', icon: 'run', label: 'Run without a terminal', check: !block.node.attrs.terminal},
+        {id: 'run', icon: 'run', label: 'Run'});
+    }
+    items.push({id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
   }
   if (ancestor(state, schema.nodes.expand)) {
     items.push({section: 'Expand'},

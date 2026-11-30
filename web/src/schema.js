@@ -28,10 +28,19 @@ const nodes = {
     toDOM: () => ['h1', 0],
   },
 
+  // language is what a Markdown fence names, as ```bash; a block of a
+  // shell's language has a Run button (isShell()).
   code_block: {
     content: 'text*', marks: '', group: 'block cellblock', code: true, defining: true,
-    parseDOM: [{tag: 'pre', preserveWhitespace: 'full'}],
-    toDOM: () => ['pre', ['code', 0]],
+    // terminal: whether Run runs it in a terminal; off for commands that
+    // start an app and leave it.
+    attrs: {language: {default: null}, terminal: {default: true}},
+    parseDOM: [{tag: 'pre', preserveWhitespace: 'full', getAttrs: dom => ({
+      language: dom.getAttribute('data-language') || null,
+      terminal: !dom.hasAttribute('data-no-terminal')})}],
+    toDOM: node => ['pre', {
+      ...(node.attrs.language ? {'data-language': node.attrs.language} : {}),
+      ...(node.attrs.terminal ? {} : {'data-no-terminal': ''})}, ['code', 0]],
   },
 
   blockquote: {
@@ -137,3 +146,10 @@ const marks = {
 };
 
 export const schema = new Schema({nodes, marks});
+
+// The languages of shell commands, as Markdown fences name them; not
+// console, which is a session: prompts and what the commands printed.
+export const SHELLS = ['sh', 'bash', 'shell', 'zsh'];
+export function isShell(node) {
+  return node.type.name === 'code_block' && SHELLS.includes(node.attrs.language);
+}

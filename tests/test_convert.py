@@ -258,3 +258,17 @@ def test_numbered_and_bullet_lists_nested_in_each_other_come_back_as_they_were()
                li('c', {'type': 'ordered_list', 'content': [li('d')]})]},
            {'type': 'bullet_list', 'content': [li('e')]}]
     assert state_blocks(state_of(doc)) == doc
+
+
+def test_code_blocks_keep_their_language_and_stay_apart_through_markdown():
+    from ynote.markdown import from_markdown, to_markdown
+
+    def code(text, language=None):
+        block = {'type': 'code_block', 'content': [t(text)]}
+        if language:
+            block['attrs'] = {'language': language}
+        return block
+    doc = [p(t('x')), code('ls -l\ncd /tmp', 'bash'), code('plain'), code('{}', 'json'), p(t('y'))]
+    markdown = to_markdown(state_of(doc))
+    assert markdown == 'x\n```bash\nls -l\ncd /tmp\n```\n```\nplain\n```\n```json\n{}\n```\ny'
+    assert state_blocks(from_markdown(markdown)) == doc

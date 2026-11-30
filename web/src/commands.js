@@ -4,7 +4,7 @@ import {setBlockType, toggleMark, wrapIn, lift} from 'prosemirror-commands';
 import {wrapInList, liftListItem, sinkListItem, splitListItem} from 'prosemirror-schema-list';
 import {goToNextCell, addRowAfter, isInTable} from 'prosemirror-tables';
 import {Selection, TextSelection} from 'prosemirror-state';
-import {schema} from './schema.js';
+import {schema, isShell} from './schema.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
   ordered_list, list_item, expand, expand_title, table, table_row, table_cell, table_header} = schema.nodes;
@@ -153,6 +153,37 @@ function listOf(state) {
 
 // A numbered list made a bullet list, or a bullet list numbered: the whole
 // list, as in Confluence. A numbered list holds no to-dos.
+// A code block made shell commands, which a Run button runs, or no longer.
+export function toggleShell(state, dispatch) {
+  const block = ancestor(state, code_block);
+  if (!block) return false;
+  if (dispatch) {
+    const language = isShell(block.node) ? null : 'bash';
+    dispatch(state.tr.setNodeMarkup(block.pos, null, {...block.node.attrs, language}).scrollIntoView());
+  }
+  return true;
+}
+
+// Run without a terminal, for the block, or with one again.
+export function toggleTerminal(state, dispatch) {
+  const block = ancestor(state, code_block);
+  if (!block || !isShell(block.node)) return false;
+  if (dispatch) {
+    const terminal = !block.node.attrs.terminal;
+    dispatch(state.tr.setNodeMarkup(block.pos, null, {...block.node.attrs, terminal}).scrollIntoView());
+  }
+  return true;
+}
+
+// What Run runs in a code block at pos: the selection, when it is in the
+// block, as a line double-clicked; else the whole block.
+export function commandsToRun(state, pos) {
+  const block = state.doc.nodeAt(pos);
+  const {from, to, empty} = state.selection;
+  if (!empty && from > pos && to < pos + block.nodeSize) return state.doc.textBetween(from, to);
+  return block.textContent;
+}
+
 export function setListType(tr, pos, type) {
   const list = tr.doc.nodeAt(pos);
   tr.setNodeMarkup(pos, type);

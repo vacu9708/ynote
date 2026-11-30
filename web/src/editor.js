@@ -288,7 +288,7 @@ const placeholder = new Plugin({props: {decorations(state) {
   return DecorationSet.create(doc, [Decoration.node(0, doc.firstChild.nodeSize, {class: 'empty', 'data-placeholder': PLACEHOLDER})]);
 }}});
 
-export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onSlashKey, onClipboard}) {
+export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onSlashKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
   // right after Ctrl+A copies what it selected.
@@ -321,7 +321,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onSl
     nodeViews: {
       expand: (node, v, getPos) => new ExpandView(node, v, getPos),
       list_item: (node, v, getPos, decorations) => new ListItemView(node, v, getPos, decorations),
-      code_block: (node, v, getPos) => new CodeBlockView(node, v, getPos, onCopy),
+      code_block: (node, v, getPos) => new CodeBlockView(node, v, getPos, onCopy, onRun),
     },
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},
   });

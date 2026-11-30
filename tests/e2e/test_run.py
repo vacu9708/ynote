@@ -1,0 +1,198 @@
+"""W. Running a code block of shell commands. See BEHAVIORS.md.
+
+The containers have no terminal: a fake one, first on PATH, records how it
+was started and runs the program it is given, typing into it what the test
+put in ~/typed, as a person would once the commands have run."""
+import os
+
+from tests.e2e.driver import center, find_all, name, role, set_clipboard, settle, wait_until
+from tests.e2e.web import WebNote, choose, quiet
+
+FAKE_TERMINAL = """#!/bin/sh
+echo "$@" > "$HOME/terminal-args"
+shift
+cat "$HOME/typed" 2>/dev/null | "$@" > "$HOME/terminal-out" 2>&1
+"""
+
+
+def code(text, language='bash'):
+    block = {'type': 'code_block', 'content': [{'type': 'text', 'text': text}]}
+    if language:
+        block['attrs'] = {'language': language}
+    return block
+
+
+def note_of(app, *blocks, terminal=True, **env):
+    """A note of these blocks, a line after them, with the fake terminal on
+    PATH unless terminal is False."""
+    bin_dir = os.path.join(app.home, 'bin')
+    os.makedirs(bin_dir, exist_ok=True)
+    if terminal:
+        path = os.path.join(bin_dir, 'x-terminal-emulator')
+        with open(path, 'w') as f:
+            f.write(FAKE_TERMINAL)
+        os.chmod(path, 0o755)
+    app.env.update({'PATH': bin_dir + ':' + os.environ['PATH'], **env})
+    doc = {'type': 'doc', 'content': [*blocks, {'type': 'paragraph'}]}
+    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360, 'doc': doc}])
+    app.start()
+    return WebNote(app, app.note('test').frame)
+
+
+def home_file(app, name_, timeout=10):
+    path = os.path.join(app.home, name_)
+    return wait_until(lambda: os.path.exists(path) and open(path).read().strip(),
+                      timeout=timeout, what=name_)
+
+
+def typed(app, text):
+    with open(os.path.join(app.home, 'typed'), 'w') as f:
+        f.write(text)
+
+
+def run_buttons(note):
+    return [b for b in find_all(note.frame, lambda a: role(a) in ('button', 'push button'))
+            if name(b) == 'Run']
+
+
+def press_run(app, note):
+    app.inp.click(*center(wait_until(lambda: (run_buttons(note) or [None])[0], what='Run')))
+
+
+def test_W1_run_shows_on_a_block_of_shell_commands_only(app, inp):
+    note = note_of(app, code('ls'), code('[error] timed out', language=None), code('{}', language='json'))
+    note.click_text(2, 10)
+    quiet()
+    assert len(run_buttons(note)) == 1
+
+
+def test_W2_run_runs_the_block_in_a_terminal_from_home_and_leaves_its_shell(app, inp):
+    typed(app, 'pwd > "$HOME/after.txt"\n')
+    note = note_of(app, code('pwd > "$HOME/start.txt"\ncd /tmp\necho ran > "$HOME/ran.txt"'))
+    press_run(app, note)
+    assert home_file(app, 'ran.txt') == 'ran'
+    assert home_file(app, 'start.txt') == app.home
+    # The shell stays, where the commands left it, and takes what is typed.
+    assert home_file(app, 'after.txt') == '/tmp'
+    # The commands are shown before they run.
+    assert 'cd /tmp' in home_file(app, 'terminal-out')
+
+
+def test_W3_run_with_a_line_selected_runs_that_line_alone(app, inp):
+    note = note_of(app, code('echo one > "$HOME/one.txt"\necho two > "$HOME/two.txt"'))
+    x, y = note.text_point(40, 32)          # the second line
+    inp.click(x, y, count=2)
+    press_run(app, note)
+    assert home_file(app, 'two.txt') == 'two'
+    settle(1)
+    assert not os.path.exists(os.path.join(app.home, 'one.txt'))
+
+
+def test_W4_run_reads_the_users_bashrc_so_aliases_work(app, inp):
+    with open(os.path.join(app.home, '.bashrc'), 'w') as f:
+        f.write("alias hello='echo from-an-alias'\n")
+    note = note_of(app, code('hello > "$HOME/alias.txt"'))
+    press_run(app, note)
+    assert home_file(app, 'alias.txt') == 'from-an-alias'
+
+
+def test_W5_run_uses_zsh_for_a_user_of_zsh_with_their_zshrc(app, inp):
+    with open(os.path.join(app.home, '.zshrc'), 'w') as f:
+        f.write("alias hello='echo from-zshrc'\n")
+    typed(app, 'echo "$ZSH_VERSION" > "$HOME/after.txt"\n')
+    note = note_of(app, code('hello > "$HOME/alias.txt"'), SHELL='/usr/bin/zsh')
+    press_run(app, note)
+    assert home_file(app, 'alias.txt') == 'from-zshrc'
+    assert home_file(app, 'after.txt')           # the shell left is zsh
+
+
+def test_W6_run_without_a_terminal_runs_the_block_with_no_terminal(app, inp):
+    note = note_of(app, code('pwd > "$HOME/detached.txt"'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    assert home_file(app, 'detached.txt') == app.home
+    assert not os.path.exists(os.path.join(app.home, 'terminal-args'))
+
+
+def test_W12_run_without_a_terminal_stays_with_the_block(app, inp):
+    note = note_of(app, code('echo x > "$HOME/detached.txt"'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    wait_until(lambda: saved_block(app).get('attrs', {}).get('terminal') is False, what='the setting saved')
+    app.quit()
+    app.start()
+    press_run(app, WebNote(app, app.note('test').frame))
+    assert home_file(app, 'detached.txt') == 'x'
+    assert not os.path.exists(os.path.join(app.home, 'terminal-args'))
+
+
+def test_W13_a_double_click_on_run_runs_once_and_a_later_click_again(app, inp):
+    note = note_of(app, code('echo x >> "$HOME/count.txt"'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    button = center(wait_until(lambda: (run_buttons(note) or [None])[0], what='Run'))
+    inp.click(*button, count=2)
+    assert home_file(app, 'count.txt') == 'x'
+    settle(1.5)
+    assert open(os.path.join(app.home, 'count.txt')).read() == 'x\n'
+    inp.click(*button)
+    wait_until(lambda: open(os.path.join(app.home, 'count.txt')).read() == 'x\nx\n', what='a second run')
+
+
+def test_W7_shell_commands_in_the_right_click_menu_marks_a_block_and_back(app, inp):
+    note = note_of(app, code('ls', language=None))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Shell commands')
+    wait_until(lambda: len(run_buttons(note)) == 1, what='Run')
+    wait_until(lambda: language(app) == 'bash', what='the block saved as bash')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Shell commands')
+    wait_until(lambda: not run_buttons(note), what='Run gone')
+    wait_until(lambda: language(app) is None, what='the block saved as plain code')
+
+
+def saved_block(app):
+    import json
+    with open(app.notes_file) as f:
+        return json.load(f)[0]['doc']['content'][0]
+
+
+def language(app):
+    return (saved_block(app).get('attrs') or {}).get('language')
+
+
+def test_W8_with_no_terminal_run_says_so(app, inp):
+    note = note_of(app, code('ls'), terminal=False)
+    press_run(app, note)
+    wait_until(lambda: any(find_all(w, lambda a: 'No terminal' in (name(a) or ''))
+                           for w in app.windows()), what='the message')
+
+
+def test_W9_a_shell_block_copies_as_bash_markdown_and_a_pasted_one_has_run(app, inp):
+    from tests.e2e.driver import clipboard_text
+    note = note_of(app, {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'x'}]}, code('ls'))
+    note.click_text(2, 10)
+    inp.key('ctrl+a')
+    set_clipboard('-')
+    inp.key('ctrl+c')
+    assert wait_until(lambda: clipboard_text() not in (None, '-') and clipboard_text(),
+                      what='a copy') == 'x\n```bash\nls\n```'
+    inp.key('ctrl+a')
+    inp.key('delete')
+    set_clipboard('```sh\npwd\n```')
+    inp.key('ctrl+v')
+    wait_until(lambda: len(run_buttons(note)) == 1, what='Run on the pasted block')
+
+
+def test_W10_run_on_a_block_of_blank_lines_does_nothing(app, inp):
+    note = note_of(app, code('\n  \n'))
+    press_run(app, note)
+    settle(1.5)
+    assert not os.path.exists(os.path.join(app.home, 'terminal-args'))
+
+
+def test_W11_an_app_started_from_a_block_is_not_held_to_x11_on_wayland(app, inp):
+    note = note_of(app, code('echo "${GDK_BACKEND-unset}" > "$HOME/env.txt"'), WAYLAND_DISPLAY='wayland-test')
+    press_run(app, note)
+    assert home_file(app, 'env.txt') == 'unset'

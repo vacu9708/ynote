@@ -86,6 +86,7 @@ class NoteBuilder:
         self.ranges = {'bold_ranges': [], 'heading_ranges': [],
                        'code_ranges': [], 'backtick_ranges': []}
         self.images = []
+        self.languages = []
 
     def add(self, text, kind=None):
         start = len(self.text)
@@ -101,10 +102,15 @@ class NoteBuilder:
         self.images.append({'file': file_name, 'offset': len(self.text)})
         return self.add(IMAGE_ANCHOR).add('\n')
 
+    def language(self, language):
+        """The code block starting here is in this language, as ```bash."""
+        self.languages.append([len(self.text), language])
+        return self
+
     def note(self, note_id, title, x, w, h, on_top=False, hidden=False):
         return dict(id=note_id, title=title, text=self.text.rstrip('\n'),
                     x=x, y=0, w=w, h=h, on_top=on_top, hidden=hidden,
-                    images=self.images, **self.ranges)
+                    images=self.images, code_languages=self.languages, **self.ranges)
 
 
 def write_terminal_image(path):
@@ -131,7 +137,7 @@ def write_terminal_image(path):
 def sample_notes():
     debug = NoteBuilder()
     debug.line('Repro', 'heading_ranges')
-    debug.line('curl -i $STAGING/api/orders', 'code_ranges')
+    debug.language('bash').line('curl -i $STAGING/api/orders', 'code_ranges')
     debug.line('kubectl logs deploy/api --since=10m', 'code_ranges')
     debug.image(TERMINAL_IMAGE)
     debug.line('Cause', 'heading_ranges')
@@ -367,6 +373,7 @@ range.setEnd(text, text.data.length);
 getSelection().removeAllRanges();
 getSelection().addRange(range);
 document.querySelector('.code-copy').style.opacity = 1;
+document.querySelector('.code-run').style.opacity = 1;
 }"""
 FIND_ALL = ("{ document.querySelector('.find-btn').click();"
             "document.querySelector('.find-toggle.all').click();"

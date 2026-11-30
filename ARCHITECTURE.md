@@ -70,6 +70,7 @@ flowchart LR
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
+| `ynote/run.py` | Runs a code block of shell commands in the user's terminal and shell, or without a terminal. |
 | `ynote/focus.py` | Brings a window forward at the X server's time, which GNOME takes as the user's own request. |
 | `ynote/wheel.py` | Where the X server has each mouse wheel, for the way a scroll went that GTK gives no amount. |
 | `ynote/models.py` | Fills defaults into saved note data, so older files still load. |
@@ -312,6 +313,19 @@ sequenceDiagram
   selection is hidden and the range from the start to the pointer is drawn
   as decorations, and on release it becomes the selection (`structure.js`,
   `dragAcrossTablesPlugin`).
+- **Running commands.** A code block whose `language` is a shell's (`sh`,
+  `bash`, `shell`, `zsh`; `schema.isShell()`) has a Run button; Shell
+  commands in its right-click menu sets it to `bash` or back, and Run
+  without a terminal there its `terminal` attribute, kept with the block.
+  The window takes the same commands again within `run.AGAIN_AFTER` for a
+  double click. Run sends the lines selected in the block, else all of
+  it, to the window (`run` message), and `run.py` writes them, after the
+  user's own startup file, into a startup file of the user's shell, bash or
+  zsh, which the first terminal found starts: the shell stays as itself
+  afterwards, aliases and PATH as in any terminal, and Ctrl+C leaves it.
+  The terminal gets one argument, a launcher script, never the commands,
+  which every terminal parses its own way. Markdown keeps the language as
+  the fence's (```` ```bash ````), through the rich state's `languages`.
 - **Alt+scroll.** The note it steps to is brought forward at the X
   server's time, as from the tray, and gets the focus when Alt is let go
   (`end_note_switch()`): GNOME keeps the focus where it was while Alt is

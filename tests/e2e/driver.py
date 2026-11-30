@@ -567,6 +567,8 @@ class App:
         self.ime = ime
         self.proc = None
         self.log = os.path.join(home, 'ynote.log')
+        # More of the environment Ynote starts in, as PATH or SHELL.
+        self.env = {}
 
     # files
     @property
@@ -596,7 +598,7 @@ class App:
 
     # process
     def start(self, wait_for_window=True):
-        env = dict(os.environ, HOME=self.home)
+        env = dict(os.environ, HOME=self.home, **self.env)
         if self.ime:
             env['GTK_IM_MODULE'] = 'ibus'
         self.proc = subprocess.Popen(

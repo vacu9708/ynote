@@ -11,6 +11,7 @@ YNOTE_WEB is set (see config.WEB).
 import os
 import shutil
 import sys
+import time
 import uuid
 
 import gi
@@ -19,7 +20,7 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gdk, GLib, Gtk, WebKit2
 
-from . import __version__
+from . import __version__, run
 from .config import CONF_DIR, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
 from .images import doc_image_files
 from .storage import load_json, save_json
@@ -400,6 +401,33 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         url = message.get('url', '')
         if url.startswith(('http://', 'https://')):
             self.app.open_uri(url)
+
+    def _do_run(self, message):
+        commands = run.commands_of(message.get('commands') or '')
+        if commands is None:
+            return
+        terminal = message.get('terminal', True) is not False
+        # The same commands again within a moment are a double click, not
+        # a second run; later, Run runs them again.
+        now = time.monotonic()
+        last = getattr(self, '_last_run', None)
+        self._last_run = ((commands, terminal), now)
+        if last and last[0] == (commands, terminal) and now - last[1] < run.AGAIN_AFTER:
+            return
+        if not terminal:
+            run.run_detached(commands)
+            return
+        try:
+            run.run_in_terminal(commands)
+        except run.NoTerminal:
+            dialog = Gtk.MessageDialog(
+                transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.OK, text='No terminal to run the commands in')
+            dialog.format_secondary_text(
+                'Install a terminal, such as GNOME Terminal, or run the commands '
+                'without one from the code block\'s right-click menu.')
+            dialog.connect('response', lambda d, _r: d.destroy())
+            dialog.show()
 
     def _do_choose_image(self, _message):
         dialog = Gtk.FileChooserNative.new('Insert Image', self,
