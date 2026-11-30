@@ -52,6 +52,23 @@ export const numbersPlugin = new Plugin({
   props: {decorations(state) { return numbersPlugin.getState(state); }},
 });
 
+// A button that stays pressed once it acted, darker, until the pointer
+// leaves it, and does nothing meanwhile: it shows it acted, which Run
+// without a terminal shows nowhere else, and a click again is meant.
+function doneButton(className, act) {
+  const button = inertButton(className, () => {
+    if (button.classList.contains('done')) return;
+    act();
+    button.classList.add('done');
+    button.setAttribute('aria-disabled', 'true');
+  });
+  button.addEventListener('mouseleave', () => {
+    button.classList.remove('done');
+    button.removeAttribute('aria-disabled');
+  });
+  return button;
+}
+
 // A button inside the editor that acts on click without moving the cursor
 // or taking focus from the text.
 function inertButton(className, onClick) {
@@ -155,33 +172,13 @@ export class CodeBlockView {
     const pre = this.contentDOM = document.createElement('pre');
     // An icon alone, as in Confluence and Obsidian; a check for a moment
     // says it is copied.
-    this.copy = inertButton('code-copy', () => {
-      onCopy(this.node.textContent);
-      this.copy.classList.add('done');
-      this.copy.replaceChildren(strokeIcon('check', 15));
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => {
-        this.copy.classList.remove('done');
-        this.copy.replaceChildren(strokeIcon('copy', 15));
-      }, 1200);
-    });
+    this.copy = doneButton('code-copy', () => onCopy(this.node.textContent));
     this.copy.append(strokeIcon('copy', 15));
     this.copy.title = 'Copy';
     this.copy.setAttribute('aria-label', 'Copy');
     // Run, on a block of shell commands: the line or lines selected in it,
     // else all of it, in a terminal (run.py).
-    // A check for a moment says it ran: without a terminal nothing else
-    // shows that it did.
-    this.run = inertButton('code-run', () => {
-      onRun(commandsToRun(view.state, getPos()), this.node.attrs.terminal);
-      this.run.classList.add('done');
-      this.run.replaceChildren(strokeIcon('check', 15));
-      clearTimeout(this.runTimer);
-      this.runTimer = setTimeout(() => {
-        this.run.classList.remove('done');
-        this.run.replaceChildren(strokeIcon('run', 15));
-      }, 1200);
-    });
+    this.run = doneButton('code-run', () => onRun(commandsToRun(view.state, getPos()), this.node.attrs.terminal));
     this.run.append(strokeIcon('run', 15));
     this.run.setAttribute('aria-label', 'Run');
     this.dom.append(pre, this.run, this.copy);
@@ -204,5 +201,4 @@ export class CodeBlockView {
     return !this.contentDOM.contains(mutation.target);
   }
   stopEvent(event) { return this.copy.contains(event.target) || this.run.contains(event.target); }
-  destroy() { clearTimeout(this.timer); clearTimeout(this.runTimer); }
 }

@@ -200,11 +200,11 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 }
 /* Run, left of Copy. */
 .code-run { margin-right: 34px; }
-.code-block:hover > .code-copy, .code-copy.done, .code-block:hover > .code-run { opacity: 1; }
+.code-block:hover > .code-copy, .code-block:hover > .code-run { opacity: 1; }
 .code-copy:hover, .code-run:hover { background: #F3F4F6; }
 .code-run[hidden] { display: none; }
-.code-copy.done, .code-run.done { color: #1F7A3A; }
-.code-run.done { opacity: 1; }
+/* Pressed, until the pointer leaves it (views.js, doneButton()). */
+.code-copy.done, .code-run.done { background: #D5D9DF; border-color: rgba(0, 0, 0, .22); box-shadow: none; cursor: default; }
 
 /* A new, empty note says what it takes. */
 .ProseMirror p.empty::before {

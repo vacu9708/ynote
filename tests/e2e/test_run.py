@@ -127,16 +127,22 @@ def test_W12_run_without_a_terminal_stays_with_the_block(app, inp):
     assert not os.path.exists(os.path.join(app.home, 'terminal-args'))
 
 
-def test_W13_a_double_click_on_run_runs_once_and_a_later_click_again(app, inp):
+def test_W13_run_stays_pressed_until_the_pointer_leaves_it(app, inp):
     note = note_of(app, code('echo x >> "$HOME/count.txt"'))
     note.click_text(30, 10, button=3)
     choose(app, 'Run without a terminal')
-    button = center(wait_until(lambda: (run_buttons(note) or [None])[0], what='Run'))
-    inp.click(*button, count=2)
+    at = center(wait_until(lambda: (run_buttons(note) or [None])[0], what='Run'))
+    inp.click(*at, count=2)                 # a double click: once
     assert home_file(app, 'count.txt') == 'x'
+    settle(1.2)                             # past the window's guard (run.AGAIN_AFTER)
+    inp.click(*at)                          # still on it: nothing
     settle(1.5)
     assert open(os.path.join(app.home, 'count.txt')).read() == 'x\n'
-    inp.click(*button)
+    inp.move(at[0], at[1] + 120)            # away, and back: runs again
+    settle(0.3)
+    inp.move(*at)
+    settle(0.3)
+    inp.click(*at)
     wait_until(lambda: open(os.path.join(app.home, 'count.txt')).read() == 'x\nx\n', what='a second run')
 
 

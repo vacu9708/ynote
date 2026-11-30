@@ -96,6 +96,26 @@ def test_T9_copy_on_a_code_block_copies_the_whole_block(app, inp):
     wait_until(lambda: clipboard_text() == 'ls -l\npwd', what='the block on the clipboard')
 
 
+def test_T9b_copy_stays_pressed_until_the_pointer_leaves_it(app, inp):
+    from tests.e2e.driver import set_clipboard
+    note = start(app, 'ls -l\npwd', code_ranges=[[0, 9]])
+    at = center(note.find_button('Copy'))
+    inp.move(*at)
+    settle(0.3)
+    inp.click(*at)
+    wait_until(lambda: clipboard_text() == 'ls -l\npwd', what='the block on the clipboard')
+    set_clipboard('-')
+    inp.click(*at)                          # still on it: nothing
+    settle(1)
+    assert clipboard_text() == '-'
+    inp.move(at[0], at[1] + 120)            # away, and back
+    settle(0.3)
+    inp.move(*at)
+    settle(0.3)
+    inp.click(*at)
+    wait_until(lambda: clipboard_text() == 'ls -l\npwd', what='copied again')
+
+
 def test_T10_delete_asks_on_the_note_and_deletes_it(app, inp):
     note = start(app, 'hello')
     note.press('Note menu')

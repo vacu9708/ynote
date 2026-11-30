@@ -303,6 +303,7 @@ note.
 - T7 Font size from the note menu is saved
 - T8 Right-click in a table cell offers rows and columns: Insert row below adds one
 - T9 Copy on a code block copies the whole block
+- T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
 - T10 Delete from the note menu asks on the note, and Delete deletes it
 - T11 F2 renames the note
 - T12 Find (Ctrl+F) moves through the matches with Enter, and Esc leaves the current one selected
@@ -382,14 +383,14 @@ into it (test_run.py).
 - W3 With lines selected in the block, as a line double-clicked, Run runs those alone
 - W4 The shell reads the user's ~/.bashrc first, so aliases and PATH are as in any terminal
 - W5 For a user of zsh, the shell is zsh, after their .zshrc
-- W6 Run without a terminal, checked in the block's right-click menu, has Run run it with no terminal, for a command that starts an app and leaves it, as one ending in `& disown`: whether a block wants a terminal is the user's choice, not guessed from its text; the Run button shows a check for a moment, as nothing else shows it ran
+- W6 Run without a terminal, checked in the block's right-click menu, has Run run it with no terminal, for a command that starts an app and leaves it, as one ending in `& disown`: whether a block wants a terminal is the user's choice, not guessed from its text; Run stays pressed, as nothing else shows it ran (W13)
 - W7 Shell commands in a code block's right-click menu marks it as shell commands, with a Run button, and back
 - W8 With no terminal installed, Run says so
 - W9 A block of shell commands copies out as ```` ```bash ````, and a pasted ```` ```sh ```` block runs; a code block right after another stays a block of its own
 - W10 Run on a block of blank lines does nothing
 - W11 What runs is not held to X11 on Wayland, as Ynote itself is: an app it starts picks its own way
 - W12 Run without a terminal stays with the block, after a restart too, as such a block is run that way each time
-- W13 A double click on Run runs once; a click a moment later runs again, in a new terminal or not: the same commands again within a second are taken for a double click
+- W13 Run, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile, so a double click or another click runs it once; back on it, Run runs again, in a new terminal or not
 
 ## X. A note among other windows
 
