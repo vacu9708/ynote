@@ -32,6 +32,9 @@ export function noteMenu(ctx, props) {
     {slider: {id: 'opacity', label: 'Opacity', value: props.opacity, min: 0, max: 1, step: 0.05}},
     {toggle: {id: 'solid-in-use', label: 'Solid while in use', value: props.solidInUse}},
     {stepper: {id: 'font-size', label: 'Font size', value: props.fontSize, min: 8, max: 32}},
+    // The bottom bar, of every note: without it, the keys, Markdown, /, and
+    // the right-click menu do all it does.
+    {toggle: {id: 'toolbar', label: 'Toolbar', value: props.toolbar !== false}},
     {sep: true},
     row('help'),
     row('export-markdown'),

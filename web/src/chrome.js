@@ -32,7 +32,8 @@ export function setupChrome(editor, post) {
   const bottomBar = document.getElementById('bottombar');
   const scrollBox = document.getElementById('scroll');
   let props = {title: '', pinned: false, collapsed: false, hiddenCount: 0, color: DEFAULT_COLOR,
-    opacity: 1, solidInUse: true, fontSize: 14, maximized: false, autostart: null};
+    opacity: 1, solidInUse: true, fontSize: 14, maximized: false, autostart: null,
+    toolbar: true};
   const ctx = () => ({state: editor.view.state, dispatch: editor.view.dispatch, view: editor.view, post, chrome});
   const run = id => {
     const action = ACTION[id];
@@ -585,6 +586,7 @@ export function setupChrome(editor, post) {
     if (id === 'color') post({type: 'set-color', color: value});
     else if (id === 'opacity') { props.opacity = value; post({type: 'set-opacity', opacity: value}); }
     else if (id === 'solid-in-use') { props.solidInUse = value; post({type: 'set-solid-in-use', value}); }
+    else if (id === 'toolbar') { set({toolbar: value}); post({type: 'set-toolbar', value}); }
     else if (id === 'font-size') { set({fontSize: value}); post({type: 'set-font-size', size: value}); }
   }
 
@@ -699,6 +701,7 @@ export function setupChrome(editor, post) {
       if (next.collapsed) closeFind();
     }
     if ('maximized' in next) root.classList.toggle('maximized', next.maximized);
+    if ('toolbar' in next) note.classList.toggle('no-toolbar', !next.toolbar);
   }
 
   renderTitle();

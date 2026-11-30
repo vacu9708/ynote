@@ -475,3 +475,10 @@ folder, and writes every note into it as a Markdown file of its own.
 - FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it (only the part selected changed)
 - FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected: a selection from the line below into part of it made a link of the selection and left the rest of the old link
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines (it replaced the image with text, and joined the lines)
+
+## TB. The toolbar
+
+- TB1 Toolbar, in the note menu, hides the bottom bar of every note, hidden notes' and new notes' too, and is kept in settings.json
+- TB2 Notes open without it once it is off; Toolbar again brings every note's back, with every tool that fits
+- TB5 Without the toolbar, Ctrl+F finds and / inserts, as the bar's find and ＋ did
+- TB6 A collapsed note expands still without the toolbar

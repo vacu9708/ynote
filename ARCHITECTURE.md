@@ -316,6 +316,9 @@ sequenceDiagram
   opens its find on the query; the list stays in the searching note, to
   choose the next, unless the match was in that note. Match case, regular expression, and All notes
   are kept in `settings.json` (`find`) and sent to every note.
+- **The toolbar.** Every note's bottom bar shows or not by `toolbar` in
+  `settings.json`, which Toolbar in the note menu sets; the app tells every
+  note, hidden ones and the note made ahead too.
 - **Links to files and folders.** A link with a `file://` address
   (`files.py`): a folder's ends with `/`, so the page draws a folder's or a
   file's icon before it without asking the disk, and every character that

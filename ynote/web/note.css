@@ -146,6 +146,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* A collapsed note is its title bar alone. */
 #note.collapsed #scroll, #note.collapsed #bottombar, #note.collapsed .find-bar { display: none; }
+#note.no-toolbar #bottombar { display: none; }
 
 /* --- Text ------------------------------------------------------------------ */
 #scroll {

@@ -78,14 +78,25 @@ def find_options():
 
 
 def save_find_options(options):
+    save_setting('find', options)
+
+
+def save_setting(key, value):
     settings = load_json(SETTINGS_FILE)
     if not isinstance(settings, dict):
         settings = {}
-    settings['find'] = options
+    settings[key] = value
     try:
         save_json(settings, SETTINGS_FILE)
     except OSError as e:
         print(f'ynote: could not save settings: {e}', file=sys.stderr)
+
+
+def toolbar_shown():
+    """Whether every note shows its bottom bar of tools, which a user of the
+    keys and Markdown may hide: it does, unless Toolbar was turned off."""
+    settings = load_json(SETTINGS_FILE)
+    return not isinstance(settings, dict) or settings.get('toolbar', True) is not False
 
 
 EMOJI_RECENT = 24
@@ -234,6 +245,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         return {'title': self.title, 'pinned': self._on_top,
                 'collapsed': self._collapsed, 'fontSize': self._font_size,
                 'opacity': self._opacity, 'solidInUse': self._solid_in_use,
+                'toolbar': toolbar_shown(),
                 'bodyOpacity': self._body_opacity,
                 'composited': self._composited,
                 'color': self._color, 'maximized': self.is_maximized(),
@@ -364,6 +376,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._opacity = min(1.0, max(0.0, float(message.get('opacity', 1))))
         self._apply_opacity(preview=True)
         self._queue_save()
+
+    def _do_set_toolbar(self, message):
+        self.app.set_toolbar(bool(message.get('value')))
 
     def _do_set_solid_in_use(self, message):
         self._solid_in_use = bool(message.get('value'))

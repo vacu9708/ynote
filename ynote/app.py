@@ -24,7 +24,7 @@ from .config import OLD_NOTES_FILE
 from .export import export_notes, unique_path
 from .files import display_name, file_uri, path_of
 from .run import host_env
-from .web_note_window import WebNoteWindow as NoteWindow
+from .web_note_window import WebNoteWindow as NoteWindow, save_setting
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
 from .storage import (
@@ -384,6 +384,13 @@ class PostItApp(Gtk.Application):
         primary = display.get_primary_monitor()
         index = monitors.index(primary) if primary in monitors else 0
         return areas, areas[index]
+
+    def set_toolbar(self, shown):
+        """Toolbar: show or hide the bottom bar of every note, hidden ones and
+        the one made ahead too, and of those made from now on."""
+        save_setting('toolbar', bool(shown))
+        for w in list(self.notes.values()) + ([self._spare] if self._spare else []):
+            w._send(toolbar=bool(shown))
 
     def _make_spare(self):
         """Make the next new note ahead, its page loading while hidden, so
