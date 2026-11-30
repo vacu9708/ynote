@@ -42,8 +42,10 @@ export function noteMenu(ctx, props) {
   ];
 }
 
-// Right-click in the text: the link under the click, what the selection
-// can be made, undo and redo, editing, then the block the cursor is in.
+// Right-click in the text: what is under the click first, as a link, then
+// what the selection can be made, then the blocks the click is in, the
+// innermost first, as a code block in an expand; then undo, redo, and the
+// clipboard, which keys do as well.
 export function contextMenu(state, {link, hasSelection}) {
   const items = [];
   if (link) {
@@ -57,40 +59,53 @@ export function contextMenu(state, {link, hasSelection}) {
       .map(id => menuRow(ACTION[id], {state})).filter(row => !row.disabled);
     if (rows.length) items.push(...rows, {sep: true});
   }
+  const sections = blockSections(state).sort((a, b) => b.depth - a.depth);
+  for (const {rows} of sections) items.push(...rows);
+  if (sections.length) items.push({sep: true});
   items.push(menuRow(ACTION.undo, {state}), menuRow(ACTION.redo, {state}), {sep: true},
     {id: 'cut', icon: 'cut', label: 'Cut', keys: ['Ctrl', 'X'], disabled: !hasSelection},
     {id: 'copy', icon: 'copy', label: 'Copy', keys: ['Ctrl', 'C'], disabled: !hasSelection},
     {id: 'paste', icon: 'paste', label: 'Paste', keys: ['Ctrl', 'V']},
     {id: 'paste-plain', icon: 'text', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V']},
   );
-  if (isInTable(state)) {
-    items.push({section: 'Table'},
+  return items;
+}
+
+// The sections of the table, code block, and expand the cursor is in, each
+// with how deep its block is.
+function blockSections(state) {
+  const sections = [];
+  const table = ancestor(state, schema.nodes.table);
+  if (table && isInTable(state)) {
+    sections.push({depth: table.depth, rows: [{section: 'Table'},
       {id: 'row-above', icon: 'rowAbove', label: 'Insert row above'},
       {id: 'row-below', icon: 'rowBelow', label: 'Insert row below'},
       {id: 'col-left', icon: 'colLeft', label: 'Insert column left'},
       {id: 'col-right', icon: 'colRight', label: 'Insert column right'},
       {id: 'delete-row', icon: 'minus', label: 'Delete row', danger: true},
       {id: 'delete-col', icon: 'minus', label: 'Delete column', danger: true},
-      {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true});
+      {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true}]});
   }
   const block = ancestor(state, schema.nodes.code_block);
   if (block) {
     const shell = isShell(block.node);
-    items.push({section: 'Code block'},
-      {id: 'shell', icon: 'terminal', label: 'Shell commands', check: shell});
+    const rows = [{section: 'Code block'},
+      {id: 'shell', icon: 'terminal', label: 'Shell commands', check: shell}];
     // Without a terminal, kept with the block, for commands that start an
     // app and leave it.
     if (shell) {
-      items.push({id: 'run', icon: 'run', label: 'Run'},
+      rows.push({id: 'run', icon: 'run', label: 'Run'},
         {id: 'no-terminal', icon: 'run', label: 'Run without a terminal', check: !block.node.attrs.terminal});
     }
-    items.push({id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
+    rows.push({id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
+    sections.push({depth: block.depth, rows});
   }
-  if (ancestor(state, schema.nodes.expand)) {
-    items.push({section: 'Expand'},
-      {id: 'delete-expand', icon: 'trash', label: 'Delete expand', danger: true});
+  const expand = ancestor(state, schema.nodes.expand);
+  if (expand) {
+    sections.push({depth: expand.depth, rows: [{section: 'Expand'},
+      {id: 'delete-expand', icon: 'trash', label: 'Delete expand', danger: true}]});
   }
-  return items;
+  return sections;
 }
 
 // The keyboard shortcuts page: every action with keys or Markdown, by

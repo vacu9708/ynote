@@ -611,3 +611,14 @@ def test_M11_delete_expand_in_its_right_click_menu(app, inp):
     inp.key('ctrl+shift+z')
     inp.type('Z')
     assert_saved(app, "paragraph('x') paragraph('Zy')", last_line=False)
+
+
+def test_T8b_the_right_click_menu_starts_with_the_block_under_it_the_innermost_first(app, inp):
+    from tests.e2e.web import menu_items
+    note = start(app, 'x\n' + OPEN + 'T\nls\n' + END + '\ny', at=(200, 10),
+                 code_ranges=[[4 + len(OPEN), 6 + len(OPEN)]])
+    note.click_text(14, 56, button=3)       # on ls, the code in the expand
+    names = [n.get_name() for n in menu_items(app)]
+    first = lambda label: next(i for i, n in enumerate(names) if n.startswith(label))
+    assert first('Shell commands') == 0, names
+    assert first('Delete code block') < first('Delete expand') < first('Undo'), names

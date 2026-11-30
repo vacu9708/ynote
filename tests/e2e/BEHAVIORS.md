@@ -303,6 +303,7 @@ note.
 - T7 Font size from the note menu is saved
 - T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, as in a browser, and is saved; it stops at the note menu's sizes, 8 to 32
 - T8 Right-click in a table cell offers rows and columns: Insert row below adds one
+- T8b The right-click menu starts with what is under the click: a link, then what a selection can be made, then the table, code block, or expand it is in, the innermost first; Undo, Redo, and the clipboard, which keys do as well, come last (the blocks' items came last)
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
 - T10 Delete from the note menu asks on the note, and Delete deletes it
