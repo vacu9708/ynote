@@ -166,10 +166,10 @@ much effort for little).
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
-- J4 Emoji… (the right-click menu, ＋, /emoji, or Ctrl+.) finds emoji by name and puts one at the cursor; the ones used last come first
+- J4 Emoji… (＋, /emoji, or Ctrl+.) finds emoji by name and puts one at the cursor; the ones used last come first. The text's right-click menu leaves it out, starting with Cut; on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white, as DejaVu Sans drew 😀 [px]
 - J5b Emoji are drawn larger than the text, as in 1.x, without making their line taller [px]
-- J6 Link… (Ctrl+K, ＋, /link, or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
+- J6 Link… (Ctrl+K, ＋, /link, a selection's or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
 
 ## K. Images
 
@@ -213,7 +213,7 @@ much effort for little).
 
 ## M. Expands
 
-- M1 Expand (＋ or /expand) puts the selected lines in it; inserted on the last line, a line follows it
+- M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it
 - M2 A click on the arrow, or Ctrl+Enter on the title, folds or opens it; folding moves a cursor inside to the title
 - M3 An expand holds code blocks, lists, tables, and other expands
 - M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)

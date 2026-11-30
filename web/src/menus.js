@@ -42,7 +42,8 @@ export function noteMenu(ctx, props) {
   ];
 }
 
-// Right-click in the text: editing first, then what is under the click.
+// Right-click in the text: the link under the click, what the selection
+// can be made, editing, then the block the cursor is in.
 export function contextMenu(state, {link, hasSelection}) {
   const items = [];
   if (link) {
@@ -50,8 +51,13 @@ export function contextMenu(state, {link, hasSelection}) {
       {id: 'edit-link', icon: 'rename', label: 'Edit link…', keys: ['Ctrl', 'K']},
       {id: 'copy-link', icon: 'link', label: 'Copy link address'}, {sep: true});
   }
+  // A selection made a link, unless it is in one, or put in an expand.
+  if (hasSelection) {
+    const rows = (link ? ['expand'] : ['link', 'expand'])
+      .map(id => menuRow(ACTION[id], {state})).filter(row => !row.disabled);
+    if (rows.length) items.push(...rows, {sep: true});
+  }
   items.push(
-    {id: 'emoji', icon: 'emoji', label: 'Emoji…', keys: ['Ctrl', '.']}, {sep: true},
     {id: 'cut', icon: 'cut', label: 'Cut', keys: ['Ctrl', 'X'], disabled: !hasSelection},
     {id: 'copy', icon: 'copy', label: 'Copy', keys: ['Ctrl', 'C'], disabled: !hasSelection},
     {id: 'paste', icon: 'paste', label: 'Paste', keys: ['Ctrl', 'V']},

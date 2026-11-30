@@ -8,7 +8,7 @@ import time
 import pytest
 
 from tests.e2e.driver import (
-    Atspi, clipboard_text, find_all, name, role, screenshot, set_clipboard, settle, showing, wait_until)
+    Atspi, clipboard_text, find_all, name, quiet, role, screenshot, set_clipboard, settle, showing, wait_until)
 from tests.e2e.web import (
     WebNote, assert_saved, choose, ink, put_image_on_clipboard, saved_blocks, saved_note, start,
     text_holding)
@@ -363,6 +363,17 @@ def test_M1_insert_expand_puts_the_selected_lines_in_it(app, inp):
     inp.key('shift+down')
     inp.key('shift+end')
     note.press('More to insert')
+    choose(app, 'Expand')
+    inp.type('T')
+    assert_saved(app, "expand(expand_title('T') paragraph('a') paragraph('b')) paragraph('c')", last_line=False)
+
+
+def test_M1_expand_in_the_selections_right_click_menu_puts_the_lines_in_it(app, inp):
+    note = start(app, 'a\nb\nc', at=(200, 10))
+    inp.key('shift+down')
+    inp.key('shift+end')
+    quiet()                                 # the keys reach it before the click
+    note.click_text(4, 31, button=3)        # on the selection, on b
     choose(app, 'Expand')
     inp.type('T')
     assert_saved(app, "expand(expand_title('T') paragraph('a') paragraph('b')) paragraph('c')", last_line=False)

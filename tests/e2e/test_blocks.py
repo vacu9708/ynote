@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from tests.e2e.driver import settle, wait_until
+from tests.e2e.driver import quiet, settle, wait_until
 from tests.e2e.web import WebNote, assert_saved, choose, fake_browser, start
 
 
@@ -239,18 +239,13 @@ def test_J4_ctrl_dot_finds_an_emoji_by_name_and_puts_it_at_the_cursor(app, inp):
         assert json.load(f)['emoji_recent'][0] == '🚀'
 
 
-def test_J4_emoji_comes_first_in_the_texts_right_click_menu(app, inp):
+def test_J4_the_texts_right_click_menu_has_no_emoji_nor_what_a_selection_can_be(app):
     from tests.e2e.web import menu_items
     note = start(app, 'go', at=(200, 10))
     note.click_text(100, 10, button=3)      # right of the text
-    first = menu_items(app)[0].get_name()
-    assert first.startswith('Emoji'), first
-    choose(app, 'Emoji')
-    settle(0.8)
-    inp.type('red heart')
-    settle(0.3)
-    inp.key('enter')
-    assert_saved(app, "paragraph('go❤️')", last_line=False)
+    names = [n.get_name() for n in menu_items(app)]
+    assert names[0].startswith('Cut'), names
+    assert not [n for n in names if n.startswith(('Emoji', 'Link', 'Expand'))], names
 
 
 # ---------------------------------------------------------------- links
@@ -302,6 +297,23 @@ def test_J6_ctrl_k_links_the_selected_text(app, inp):
     inp.key('enter')
     wait_until(lambda: saved_link(app) == ('docs', 'https://e.com/a'), what='docs linked')
     assert_saved(app, "paragraph('see ' 'docs'[link] ' here')", last_line=False)
+
+
+def test_J6_link_in_the_selections_right_click_menu_links_it(app, inp):
+    from tests.e2e.web import menu_items
+    note = start(app, 'docs', at=(200, 10))
+    for _ in range(4):
+        inp.key('shift+left')
+    quiet()                                 # the keys reach it before the click
+    note.click_text(10, 10, button=3)       # on the selection
+    names = [n.get_name() for n in menu_items(app)]
+    assert names[0].startswith('Link') and names[1].startswith('Expand'), names
+    choose(app, 'Link')
+    link_form(app)
+    settle(0.3)
+    inp.type('https://e.com/a')
+    inp.key('enter')
+    wait_until(lambda: saved_link(app) == ('docs', 'https://e.com/a'), what='docs linked')
 
 
 def test_J6_link_inserts_text_and_address_at_the_cursor(app, inp):
