@@ -430,7 +430,9 @@ def main():
         js(app.notes['orders'], SELECT_COMMAND)
         js(app.notes[SEARCH_NOTE], FIND_ALL)
         js(app.notes[SLASH_NOTE], SET_CURSOR_AT_END)
-        GLib.timeout_add(400, lambda: js(app.notes[SLASH_NOTE], "ynote.pasteText('/')") and False)
+        # Typed, as the browser's own input: a / pasted opens no menu.
+        GLib.timeout_add(400, lambda: js(app.notes[SLASH_NOTE],
+                                         "document.execCommand('insertText', false, '/')") and False)
         GLib.timeout_add(1800, shoot)
         return False
 
