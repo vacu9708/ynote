@@ -10,11 +10,12 @@ key input, as the end-to-end tests drive it (tests/e2e/driver.py), while
 ffmpeg records the screen.
 
 It shows what the pictures cannot: what Ynote does as it is used. In order,
-it runs a code block in a terminal, copies one command with a double click
-and pastes it there, writes a note from the start with its formats typed as
-Markdown and a screenshot pasted, checks a to-do off, opens and folds an expand, collapses a note to its
-title bar and back, and hides a note and finds it from another note, which
-shows it again. Rerun it after a visible change to what it shows.
+it opens a note collapsed to its title bar, runs a code block in a terminal,
+copies one command with a double click and pastes it there, writes a note
+from the start with its formats typed as Markdown and a screenshot pasted,
+checks a to-do off, opens and folds an expand, and hides a note and finds it
+from another note, which shows it again. Rerun it after a visible change to
+what it shows.
 """
 import os
 import subprocess
@@ -97,7 +98,7 @@ def sample_notes():
     nginx = Note().line('sudo systemctl restart nginx', 'code_ranges')
     return [
         health.saved('health', 'Server', 24, 24, 360, 250),
-        rollout.saved('rollout', 'Rollout', 24, 300, 360, 300, color='green'),
+        rollout.saved('rollout', 'Rollout', 24, 300, 360, 300, color='green', collapsed=True),
         Note().saved('release', 'Release', 408, 24, 400, 440, color='blue'),
         k8s.saved('k8s', 'k8s', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
         nginx.saved('nginx', 'nginx', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
@@ -220,11 +221,13 @@ def main():
 
 
 def scenes(app, hand, server):
+    # A note collapsed to its title bar, opened.
+    rollout = WebNote(app, app.note('Rollout').frame)
+    hand.click(*center(rollout.button('Expand')))
+    settle(0.8)
+
     # Run: the code block's commands, in the user's terminal and shell.
-    x, y, w, h = text_box(server.frame, 'df -h /')
-    hand.glide(x + w + 40, y + h / 2, 0.5)
     run = wait_until(lambda: (buttons(server.frame, 'Run') or [None])[0], what='Run')
-    settle(0.3)
     hand.click(*center(run))
     settle(1.8)
 
@@ -276,19 +279,11 @@ def scenes(app, hand, server):
     settle(0.8)
 
     # An expand opened and folded again.
-    rollout = WebNote(app, app.note('Rollout').frame)
     x, y, w, h = text_box(rollout.frame, 'Rollback steps')
     hand.click(x - 12, y + h / 2)
     settle(1.2)
     hand.click(x - 12, y + h / 2)
     settle(0.6)
-
-    # A note collapsed to its title bar, and back.
-    collapse = center(rollout.button('Collapse'))
-    hand.click(*collapse)
-    settle(1.0)
-    hand.click(*collapse)
-    settle(0.8)
 
     # A note hidden, found from another note, and shown again.
     hand.click(*center(WebNote(app, release.frame).button('Hide note')))
