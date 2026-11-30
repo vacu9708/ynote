@@ -244,7 +244,7 @@ def test_J4_the_texts_right_click_menu_has_no_emoji_nor_what_a_selection_can_be(
     note = start(app, 'go', at=(200, 10))
     note.click_text(100, 10, button=3)      # right of the text
     names = [n.get_name() for n in menu_items(app)]
-    assert names[0].startswith('Cut'), names
+    assert names[0].startswith('Undo') and names[2].startswith('Cut'), names
     assert not [n for n in names if n.startswith(('Emoji', 'Link', 'Expand'))], names
 
 

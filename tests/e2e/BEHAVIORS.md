@@ -166,7 +166,7 @@ much effort for little).
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
-- J4 Emoji… (＋, /emoji, or Ctrl+.) finds emoji by name and puts one at the cursor; the ones used last come first. The text's right-click menu leaves it out, starting with Cut; on a selection, it starts with Link… and Expand (J6, M1)
+- J4 Emoji… (＋, /emoji, or Ctrl+.) finds emoji by name and puts one at the cursor; the ones used last come first. The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white, as DejaVu Sans drew 😀 [px]
 - J5b Emoji are drawn larger than the text, as in 1.x, without making their line taller [px]
 - J6 Link… (Ctrl+K, ＋, /link, a selection's or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
@@ -243,6 +243,7 @@ much effort for little).
 - O1 Ctrl+Z puts the cursor where the edit was
 - O2 A table's changes and cell edits are steps of the note's undo (L11, L12)
 - O3 After undo, the toolbar follows the formats at the cursor
+- O4 Undo and Redo start the text's right-click menu, grayed out with nothing to undo or redo, as Chrome's menu for text has them: a note has no other way to them by the mouse
 
 ## P. Search
 

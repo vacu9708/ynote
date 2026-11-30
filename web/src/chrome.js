@@ -508,7 +508,7 @@ export function setupChrome(editor, post) {
       return;
     }
     if (menu.name === 'context') {
-      if (id === 'link' || id === 'expand') run(id);
+      if (['link', 'expand', 'undo', 'redo'].includes(id)) run(id);
       else if (id === 'edit-link') openLink();
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});
       else if (id === 'copy-link') post({type: 'copy-text', text: menu.link});

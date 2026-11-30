@@ -53,6 +53,26 @@ def test_O1_undo_puts_the_cursor_where_the_edit_was(app, inp):
     assert_saved(app, "paragraph('Yabc')", last_line=False)
 
 
+def test_O4_undo_and_redo_in_the_right_click_menu(app, inp):
+    from tests.e2e.driver import find_all, name
+    from tests.e2e.web import choose, menu, menu_items
+    note = start(app, 'go', at=(200, 10))
+    note.click_text(150, 10, button=3)
+    # Nothing to undo or redo yet: both are there, grayed out.
+    off = {name(a) for a in find_all(menu(app), lambda a: (a.get_attributes() or {}).get('disabled') == 'true'
+                                      or not a.get_state_set().contains(Atspi.StateType.ENABLED))}
+    assert any(n.startswith('Undo') for n in off) and any(n.startswith('Redo') for n in off), off
+    inp.key('esc')
+    inp.type('ne')
+    assert_saved(app, "paragraph('gone')", last_line=False)
+    note.click_text(150, 10, button=3)
+    choose(app, 'Undo')
+    assert_saved(app, "paragraph('go')", last_line=False)
+    note.click_text(150, 10, button=3)
+    choose(app, 'Redo')
+    assert_saved(app, "paragraph('gone')", last_line=False)
+
+
 def test_P3_find_ignores_case_and_takes_the_query_literally(app, inp):
     start(app, 'abc ABC a.c')
     inp.key('ctrl+f')

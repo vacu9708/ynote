@@ -12,6 +12,7 @@
 import * as cmd from './commands.js';
 import {schema} from './schema.js';
 import {isInTable} from 'prosemirror-tables';
+import {undo, redo} from 'prosemirror-history';
 import {TextSelection} from 'prosemirror-state';
 
 export function markActive(state, mark) {
@@ -76,6 +77,8 @@ export const ACTIONS = [
   {id: 'fold', group: 'Lists and expands', label: 'Fold or open an expand, on its title', keys: ['Ctrl', 'Enter'], page: true},
   {id: 'next-cell', group: 'Tables', label: 'Next cell, a new row after the last', keys: ['Tab'], page: true},
   {id: 'leave-table', group: 'Tables', label: 'Out of the table', keys: ['Esc'], page: true},
+  {id: 'undo', group: 'Undo and redo', label: 'Undo', icon: 'undo', keys: ['Ctrl', 'Z'], ...edit(undo)},
+  {id: 'redo', group: 'Undo and redo', label: 'Redo', icon: 'redo', keys: ['Ctrl', '⇧', 'Z'], ...edit(redo)},
   {id: 'paste-plain', group: 'Copy and paste', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V'],
     run: ({post}) => { post({type: 'edit', command: 'paste-plain'}); return true; }, enabled: () => true},
 

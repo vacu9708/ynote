@@ -43,7 +43,7 @@ export function noteMenu(ctx, props) {
 }
 
 // Right-click in the text: the link under the click, what the selection
-// can be made, editing, then the block the cursor is in.
+// can be made, undo and redo, editing, then the block the cursor is in.
 export function contextMenu(state, {link, hasSelection}) {
   const items = [];
   if (link) {
@@ -57,7 +57,7 @@ export function contextMenu(state, {link, hasSelection}) {
       .map(id => menuRow(ACTION[id], {state})).filter(row => !row.disabled);
     if (rows.length) items.push(...rows, {sep: true});
   }
-  items.push(
+  items.push(menuRow(ACTION.undo, {state}), menuRow(ACTION.redo, {state}), {sep: true},
     {id: 'cut', icon: 'cut', label: 'Cut', keys: ['Ctrl', 'X'], disabled: !hasSelection},
     {id: 'copy', icon: 'copy', label: 'Copy', keys: ['Ctrl', 'C'], disabled: !hasSelection},
     {id: 'paste', icon: 'paste', label: 'Paste', keys: ['Ctrl', 'V']},
