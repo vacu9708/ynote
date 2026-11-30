@@ -146,8 +146,18 @@ compositing manager, so a see-through note shows what is behind it.
 
 The sample notes, and what each picture opens, are defined in
 `tools/readme_screenshot.py`. They show as much of what Ynote does as they
-can, and none repeats another: a new feature goes into them. The README and
-the project page, `docs/index.html`, show the same pictures.
+can, and none repeats another: a new feature goes into them.
+
+`assets/ynote-demo.gif` is recorded from the real app, driven with real input
+as the end-to-end tests drive it, so record it again after a visible change
+to what it shows:
+
+```bash
+tools/readme_demo.sh
+```
+
+What it does, in order, is in `tools/readme_demo.py`. The README and the
+project page, `docs/index.html`, show the same pictures.
 
 ## Rules of the code
 

@@ -8,6 +8,8 @@ terminal. Edited as in Confluence, copied out as Markdown.
 Ubuntu 22.04 and later, and Debian-based desktops · X11 and Wayland · free
 and open source (MIT)
 
+![Ynote at work: Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; a note is written from the start, its heading, checklist, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; an expand opens and folds, a note collapses to its title bar and back, and a hidden note is found from another note and shows again](assets/ynote-demo.gif)
+
 ![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block with one command selected and its Run and Copy buttons, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, a quote, and links to a folder and a file; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
 - **Commands a click away:** copy a code block, or one command by
