@@ -36,13 +36,14 @@ def _wait(check, timeout, what):
 
 
 class Gnome:
-    """A headless GNOME desktop of 1600×1000, with a mouse and keyboard."""
+    """A headless GNOME desktop of 1600×1000 monitors side by side, one
+    unless asked for more, with a mouse and keyboard."""
 
-    def __init__(self, log):
+    def __init__(self, log, monitors=1):
         self.runtime = tempfile.mkdtemp(prefix='mutter-')
         os.chmod(self.runtime, 0o700)
         self.proc = subprocess.Popen(
-            ['mutter', '--headless', '--wayland', '--virtual-monitor', '1600x1000',
+            ['mutter', '--headless', '--wayland', *['--virtual-monitor', '1600x1000'] * monitors,
              '--wayland-display', 'wayland-ynote'],
             env=dict(os.environ, XDG_RUNTIME_DIR=self.runtime),
             stdout=open(log, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
@@ -133,6 +134,19 @@ class Gnome:
     def active(self):
         ids = [x for x in self._ids('_NET_ACTIVE_WINDOW') if int(x, 16)]
         return self._name(ids[0]) if ids else None
+
+    def frame(self, name):
+        """Where the window of this name shows, x, y, width, height, its
+        shadow left out."""
+        env = dict(os.environ, **self.env)
+        info = subprocess.run(['xwininfo', '-name', name], env=env,
+                              capture_output=True, text=True).stdout
+        box = [int(re.search(rf'{key}:\s+(-?\d+)', info).group(1)) for key in
+               ('Absolute upper-left X', 'Absolute upper-left Y', 'Width', 'Height')]
+        xid = re.search(r'Window id: (0x[0-9a-f]+)', info).group(1)
+        shadow = re.findall(r'\d+', self._xprop('-id', xid, '_GTK_FRAME_EXTENTS').partition('=')[2])
+        left, right, top, bottom = map(int, shadow) if len(shadow) == 4 else (0, 0, 0, 0)
+        return box[0] + left, box[1] + top, box[2] - left - right, box[3] - top - bottom
 
     def wait_for_windows(self, names, timeout=20):
         _wait(lambda: set(names) <= set(self.stacking()), timeout, f'windows {names}')

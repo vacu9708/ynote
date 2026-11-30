@@ -364,8 +364,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _do_export_markdown(self, _message):
         """Ask where to make the folder of every note as Markdown."""
         self._close_my_popup()
-        dialog = Gtk.FileChooserNative.new('Export All Notes as Markdown', self,
-                                           Gtk.FileChooserAction.SAVE, 'Export', None)
+        dialog = file_dialog(self, 'Export All Notes as Markdown',
+                             Gtk.FileChooserAction.SAVE, '_Export')
         documents = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
         dialog.set_current_folder(documents if documents and os.path.isdir(documents)
                                   else os.path.expanduser('~'))
@@ -459,8 +459,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             dialog.show()
 
     def _do_choose_image(self, _message):
-        dialog = Gtk.FileChooserNative.new('Insert Image', self,
-                                           Gtk.FileChooserAction.OPEN, None, None)
+        dialog = file_dialog(self, 'Insert Image', Gtk.FileChooserAction.OPEN, '_Open')
         image_filter = Gtk.FileFilter()
         image_filter.set_name('Images')
         image_filter.add_pixbuf_formats()
@@ -777,6 +776,34 @@ class WebNoteWindow(Gtk.ApplicationWindow):
                     font_size=self._font_size, color=self._color,
                     opacity=self._opacity, solid_in_use=self._solid_in_use,
                     collapsed=self._collapsed)
+
+
+def file_dialog(note, title, action, accept):
+    """A file dialog over the note, kept on the note's monitor: the window
+    manager centers it on the note, which put most of it on the next
+    monitor when the note was at a monitor's edge."""
+    dialog = Gtk.FileChooserDialog(title=title, transient_for=note, action=action, modal=True)
+    dialog.add_buttons('_Cancel', Gtk.ResponseType.CANCEL, accept, Gtk.ResponseType.ACCEPT)
+    dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+    dialog.connect('map-event', _keep_on_monitor, note)
+    return dialog
+
+
+def _keep_on_monitor(dialog, _event, note):
+    """Move a dialog just shown into the work area of the note's monitor,
+    as little as it takes. The window manager places it anew before it is
+    shown, so it is moved once it is."""
+    window = note.get_window()
+    if window is None:
+        return False
+    area = window.get_display().get_monitor_at_window(window).get_workarea()
+    x, y = dialog.get_position()
+    w, h = dialog.get_size()
+    to_x = max(area.x, min(x, area.x + area.width - w))
+    to_y = max(area.y, min(y, area.y + area.height - h))
+    if (to_x, to_y) != (x, y):
+        dialog.move(to_x, to_y)
+    return False
 
 
 def show_hidden_list(app, anchor):

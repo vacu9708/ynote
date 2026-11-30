@@ -1,12 +1,14 @@
 """X. Alt+scroll on GNOME's window manager, which stacks and focuses notes
 otherwise than openbox, and gives a scroll after a note comes up under the
-pointer no amount. See BEHAVIORS.md."""
+pointer no amount; and where it puts a note's dialog. See BEHAVIORS.md."""
 import os
 import time
 
 import pytest
 
+from tests.e2e.driver import wait_until
 from tests.e2e.gnome import ALT, Gnome, started
+from tests.e2e.web import WebNote, menu_items
 
 pytestmark = [pytest.mark.gnome]
 
@@ -78,3 +80,32 @@ def test_X11_alt_scroll_up_steps_back_on_gnome(desk):
     assert active[2] == active[0] and active[3] == first, seen
     assert active[4] == active[1] and active[5] == first, seen
     assert all(a == top for a, top in seen), seen
+
+
+def press(accessible):
+    """Do what a click on it does, its first action."""
+    action = accessible.get_action_iface()
+    action.do_action(0)
+
+
+def test_X12_a_file_dialog_opens_on_the_notes_monitor_on_gnome(app):
+    """A note at the left edge of the second of two monitors: GNOME centers
+    its dialog on it, which put most of the dialog on the first monitor."""
+    g = Gnome(os.path.join(app.home, 'mutter.log'), monitors=2)
+    try:
+        started(app, g, [{'id': 'edge', 'title': 'edge', 'text': 'x',
+                          'x': 1600, 'y': 100, 'w': 420, 'h': 360}])
+        # Pressed through AT-SPI: X knows where GNOME's pointer is only over
+        # an X window, so a move onto the second monitor cannot be checked.
+        note = WebNote(app, app.note('edge').frame)
+        press(note.button('Note menu'))
+        press(wait_until(lambda: next((a for a in menu_items(app)
+                                       if a.get_name().startswith('Export all')), None),
+                         what='Export all as Markdown'))
+        g.wait_for_windows(['Export All Notes as Markdown'])
+        time.sleep(1)
+        x, y, w, h = g.frame('Export All Notes as Markdown')
+        assert 1600 <= x and x + w <= 3200 and 0 <= y and y + h <= 1000, (x, y, w, h)
+    finally:
+        app.quit()
+        g.stop()

@@ -276,6 +276,11 @@ sequenceDiagram
   on the clipboard images are left out. Files are named after the title, or
   the first line, with a number for names alike in any case; a name already
   taken on disk gets a number too, so nothing is written over.
+- **File dialogs.** Export and Insert image use GTK's own file dialog
+  (`web_note_window.file_dialog()`) over the note, not the native one, so
+  the window is Ynote's to move: the window manager centers a dialog on its
+  note, which at a monitor's edge put most of it on the next monitor, so
+  once shown it is moved into the note's monitor's work area.
 - **Images.** A paste with an image on the clipboard saves it as a PNG in
   `images/` and puts it at the cursor.
 - **Find.** A ProseMirror plugin (`find.js`) lights the matches of each block's
