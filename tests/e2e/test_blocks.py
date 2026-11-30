@@ -169,9 +169,9 @@ def in_table(app):
     return note
 
 
-def test_L10_insert_column_right_adds_a_column_that_takes_typing(app, inp):
+def test_L10_add_column_right_adds_a_column_that_takes_typing(app, inp):
     in_table(app)
-    choose(app, 'Insert column right')
+    choose(app, 'Add column right')
     settle(0.3)
     inp.key('tab')
     inp.type('C')

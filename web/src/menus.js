@@ -1,7 +1,7 @@
 // What the note's menus hold, as the popup window shows them (menu.js).
 // Rows come from the actions (actions.js), so they show the same name,
 // icon, Markdown, and keys as everywhere else.
-import {isInTable, addRowBefore, addRowAfter, addColumnBefore, addColumnAfter,
+import {isInTable, addRowAfter, addColumnAfter, selectedRect,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
 import {ancestor, deleteBlock} from './commands.js';
@@ -78,13 +78,15 @@ function blockSections(state) {
   const sections = [];
   const table = ancestor(state, schema.nodes.table);
   if (table && isInTable(state)) {
+    // Rows and columns are added after the cell, or the cells selected; the
+    // deletes take every row or column of the cells selected.
+    const rect = selectedRect(state);
+    const rows = rect.bottom - rect.top > 1, columns = rect.right - rect.left > 1;
     sections.push({depth: table.depth, rows: [{section: 'Table'},
-      {id: 'row-above', icon: 'rowAbove', label: 'Insert row above'},
-      {id: 'row-below', icon: 'rowBelow', label: 'Insert row below'},
-      {id: 'col-left', icon: 'colLeft', label: 'Insert column left'},
-      {id: 'col-right', icon: 'colRight', label: 'Insert column right'},
-      {id: 'delete-row', icon: 'minus', label: 'Delete row', danger: true},
-      {id: 'delete-col', icon: 'minus', label: 'Delete column', danger: true},
+      {id: 'row-below', icon: 'rowBelow', label: 'Add row below'},
+      {id: 'col-right', icon: 'colRight', label: 'Add column right'},
+      {id: 'delete-row', icon: 'minus', label: rows ? 'Delete rows' : 'Delete row', danger: true},
+      {id: 'delete-col', icon: 'minus', label: columns ? 'Delete columns' : 'Delete column', danger: true},
       {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true}]});
   }
   const block = ancestor(state, schema.nodes.code_block);
@@ -127,8 +129,7 @@ export function helpPage(actions, props) {
 // What the right-click menu does to the table, code block, or expand the
 // cursor is in.
 export const BLOCK_ACTIONS = {
-  'row-above': addRowBefore, 'row-below': addRowAfter,
-  'col-left': addColumnBefore, 'col-right': addColumnAfter,
+  'row-below': addRowAfter, 'col-right': addColumnAfter,
   // Deleting the last row or column deletes the table, as in 1.x.
   'delete-row': (s, d) => deleteRow(s, d) || deleteTable(s, d),
   'delete-col': (s, d) => deleteColumn(s, d) || deleteTable(s, d),

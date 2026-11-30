@@ -11,6 +11,7 @@ import {findKey, setFind, step, endFind} from './find.js';
 import {slashKey, slashMatches} from './slash.js';
 import {schema} from './schema.js';
 import {TextSelection} from 'prosemirror-state';
+import {CellSelection, cellAround} from 'prosemirror-tables';
 import * as cmd from './commands.js';
 
 // A button of a bar: pressing it never takes the focus from the text, so the
@@ -456,7 +457,10 @@ export function setupChrome(editor, post) {
   function openContextMenu(point, byKeys = false) {
     const state = editor.view.state;
     const link = linkAt(point);
-    popup('context', menus.contextMenu(state, {link, hasSelection: !state.selection.empty}), point, {byKeys}).link = link;
+    const menu = popup('context', menus.contextMenu(state, {link, hasSelection: !state.selection.empty}), point, {byKeys});
+    // What the menu was made for: the selection could change while it is
+    // open, as cells selected became a cursor once the menu took the focus.
+    Object.assign(menu, {link, doc: state.doc, selection: state.selection});
   }
   function linkAt(point) {
     const target = point && document.elementFromPoint(point.x, point.y);
@@ -466,22 +470,51 @@ export function setupChrome(editor, post) {
   // A right click does not select the word under it, as WebKit would: the
   // selection kept through a table's change from the menu broke the keys
   // after it. It only moves the cursor, below, as in 1.x.
+  // Nor does the editor see the press, which put the cursor where it was
+  // and so took away cells selected.
   editor.view.dom.addEventListener('mousedown', event => {
-    if (event.button === 2) event.preventDefault();
+    if (event.button !== 2) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }, true);
   editor.view.dom.addEventListener('contextmenu', event => {
     event.preventDefault();
-    // A right click outside the selection moves the cursor there first.
-    const pos = editor.view.posAtCoords({left: event.clientX, top: event.clientY});
-    const {from, to} = editor.view.state.selection;
-    if (pos && (pos.pos < from || pos.pos > to)) {
+    // A right click off the selection moves the cursor there first, so a
+    // table's menu acts on the cell clicked.
+    const pos = clickedPos(event);
+    if (pos != null && !onSelection(editor.view.state, pos)) {
       editor.run((state, dispatch) => {
-        dispatch(state.tr.setSelection(state.selection.constructor.near(state.doc.resolve(pos.pos))));
+        dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos))));
         return true;
       });
     }
     openContextMenu({x: event.clientX, y: event.clientY});
   });
+  // Where a click is in the text; in a cell, also on its padding, where
+  // the editor finds no text.
+  function clickedPos(event) {
+    const at = editor.view.posAtCoords({left: event.clientX, top: event.clientY});
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const cell = target && target.closest && target.closest('td, th');
+    if (cell && editor.view.dom.contains(cell)) {
+      const start = editor.view.posAtDOM(cell, 0);
+      const end = start + editor.view.state.doc.resolve(start).parent.content.size;
+      if (!at || at.pos < start || at.pos > end) return start;
+    }
+    return at ? at.pos : null;
+  }
+  // Whether pos is in what is selected: in one of the cells selected, not
+  // only between the first and the last.
+  function onSelection(state, pos) {
+    const {selection} = state;
+    if (selection instanceof CellSelection) {
+      const $cell = cellAround(state.doc.resolve(pos));
+      let inside = false;
+      if ($cell) selection.forEachCell((_cell, at) => { if (at === $cell.pos) inside = true; });
+      return inside;
+    }
+    return pos >= selection.from && pos <= selection.to;
+  }
 
   function pick(id, value) {
     const menu = openMenu;
@@ -509,6 +542,10 @@ export function setupChrome(editor, post) {
       return;
     }
     if (menu.name === 'context') {
+      const {state} = editor.view;
+      if (menu.doc === state.doc && !state.selection.eq(menu.selection)) {
+        editor.view.dispatch(state.tr.setSelection(menu.selection));
+      }
       if (['link', 'expand', 'undo', 'redo'].includes(id)) run(id);
       else if (id === 'shell') editor.run(cmd.toggleShell);
       else if (id === 'no-terminal') editor.run(cmd.toggleTerminal);

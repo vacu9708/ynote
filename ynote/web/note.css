@@ -281,6 +281,10 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
 .ProseMirror th { background: rgba(255, 255, 255, .5); font-weight: normal; }
 /* A header's text is bold by its own format, so bold turns off in it. */
 .ProseMirror .selectedCell { background-image: linear-gradient(var(--select), var(--select)); }
+/* With cells selected, the text the pointer is over shows no selection of
+   its own: the cells are what is selected. */
+.ProseMirror.ProseMirror-hideselection ::selection { background: transparent; }
+.ProseMirror.ProseMirror-hideselection { caret-color: transparent; }
 
 .ProseMirror img { max-width: 100%; vertical-align: bottom; border-radius: 3px; }
 .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--accent); }

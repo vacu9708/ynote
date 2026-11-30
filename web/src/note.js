@@ -5,6 +5,8 @@
 import {createEditor} from './editor.js';
 import {setupChrome} from './chrome.js';
 import {Slice, Fragment} from 'prosemirror-model';
+import {CellSelection, TableMap, isInTable, selectionCell,
+  __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
 
 function post(message) {
@@ -67,8 +69,15 @@ window.ynote = {
         dispatch(state.tr.insertText(text).scrollIntoView());
         return true;
       }
+      // Cells copied from a table go into the cells from the cursor's on,
+      // the table growing as they need, or fill the cells selected.
+      const cells = slice.openStart > 0 && isInTable(state) ? pastedCells(slice) : null;
+      if (cells) {
+        pasteCells(state, tr => dispatch(tr.scrollIntoView().setMeta('uiEvent', 'paste')), cells);
+        return true;
+      }
       const {$from, empty} = state.selection;
-      // A table pasted in a table's cell goes after that table: a cell holds
+      // A whole table pasted in a table's cell goes after that table: a cell holds
       // no table, and the table it is in would be split.
       let hasTable = false;
       slice.content.descendants(node => { if (node.type === schema.nodes.table) hasTable = true; return !hasTable; });
@@ -105,6 +114,31 @@ window.ynote = {
     });
   },
 };
+
+// Cells pasted into a table, as prosemirror-tables pastes them, but each
+// cell of the kind of the row it lands in: a header in the first row, else
+// a plain cell, wherever it was copied from.
+function pasteCells(state, dispatch, cells) {
+  const {selection} = state;
+  let start, rect;
+  if (selection instanceof CellSelection) {
+    start = selection.$anchorCell.start(-1);
+    rect = TableMap.get(selection.$anchorCell.node(-1))
+      .rectBetween(selection.$anchorCell.pos - start, selection.$headCell.pos - start);
+    cells = clipCells(cells, rect.right - rect.left, rect.bottom - rect.top);
+  } else {
+    const $cell = selectionCell(state);
+    start = $cell.start(-1);
+    rect = TableMap.get($cell.node(-1)).findCell($cell.pos - start);
+  }
+  const rows = cells.rows.map((row, i) => {
+    const type = rect.top + i === 0 ? schema.nodes.table_header : schema.nodes.table_cell;
+    const out = [];
+    row.forEach(cell => out.push(type.create(cell.attrs, cell.content, cell.marks)));
+    return Fragment.from(out);
+  });
+  insertCells(state, dispatch, start, rect, {...cells, rows});
+}
 
 // The editor fills the note (note.css), so a click or a drag below the text
 // is the editor's own, as on any line: the cursor goes to the end, and a

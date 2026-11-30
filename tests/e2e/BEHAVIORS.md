@@ -197,7 +197,7 @@ much effort for little).
 - L7 Up and Down at a cell's first or last row go to the cell above or below, or out of the table; Esc leaves it
 - L8 The arrows go into a table from the lines around it: the first cell from above, the last from below
 - L9 Down from a table last in an expand goes below the expand, as in Confluence (U18)
-- L10 A cell's right-click menu inserts rows and columns and deletes them or the table; a column added takes typing; deleting the last row or column deletes the table
+- L10 A cell's right-click menu adds rows and columns and deletes them or the table; a column added takes typing; deleting the last row or column deletes the table
 - L10a Deleting the header row makes the next row the header. Unlike Confluence the table keeps a header, which a Markdown table must have (U6)
 - L11 A deleted table comes back with Ctrl+Z, and takes clicks
 - L12 Ctrl+Z in a cell undoes that cell's edits
@@ -215,9 +215,16 @@ much effort for little).
 - L23 A folded expand hides a table in it
 - L24 A table copies as a GitHub Markdown table: `<br>` for a line break in a cell, `\|` for a pipe, inline code as it is
 - L25 A pasted Markdown table becomes a table, `<br>` a line of a cell, with the cells' formats
-- L26 Markdown pasted into a cell keeps its formats; a table pasted in a cell goes after its table, which stays whole
+- L26 Markdown pasted into a cell keeps its formats; a whole table pasted in a cell goes after its table, which stays whole (cells copied go into cells, L29)
 - L27 A table in the 1.13 format, rows of tab-separated text, opens as a table (R4)
 - L28 A cell's right-click opens one menu (T8)
+- L29 Cells copied from a table paste into the cells from the cursor's on, each taking the kind of its row, a header in the first; the table grows as they need (they went in as rows and columns of their own, and the table broke apart)
+- L30 Cells pasted on cells selected fill those alone
+- L31 One cell copied, selected as a cell, pastes into the cell with the cursor, not below the table
+- L32 A cell's right-click menu acts on the cell clicked, also one between cells selected but not one of them, and in a cell's padding (it acted on the cells selected, or where the cursor was)
+- L33 With cells selected, the right-click menu offers Delete rows and Delete columns, which take every row or column of the cells (the press of the right click took the cells away, so one row went)
+- L34 A cell's right-click menu adds a row below and a column right only, and has no keys for them (Ctrl+Alt and the arrows switch workspaces on GNOME)
+- L35 With cells selected, the text under the pointer shows no selection of its own [px]
 
 ## M. Expands
 
@@ -304,7 +311,7 @@ note.
 - T6 A color from the note menu is the note's, and saved
 - T7 Font size from the note menu is saved
 - T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, as in a browser, and is saved; it stops at the note menu's sizes, 8 to 32
-- T8 Right-click in a table cell offers rows and columns: Insert row below adds one
+- T8 Right-click in a table cell offers rows and columns: Add row below adds one
 - T8b The right-click menu starts with what is under the click: a link, then what a selection can be made, then the table, code block, or expand it is in, the innermost first; Undo, Redo, and the clipboard, which keys do as well, come last (the blocks' items came last)
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied

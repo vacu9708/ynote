@@ -97,7 +97,7 @@ def test_T8_right_click_in_a_table_cell_adds_a_row(app, inp):
     rows = [[{'text': 'k'}, {'text': 'v'}], [{'text': 'a'}, {'text': 'b'}]]
     note = start(app, '￼', tables=[{'offset': 0, 'rows': rows}])
     note.click_text(14, 18, button=3)   # in "k", the first cell
-    choose(app, 'Insert row below')
+    choose(app, 'Add row below')
     assert_saved(app, "table(table_row(table_header(paragraph('k')) table_header(paragraph('v'))) "
                       "table_row(table_cell(paragraph()) table_cell(paragraph())) "
                       "table_row(table_cell(paragraph('a')) table_cell(paragraph('b')))) paragraph()")

@@ -223,6 +223,12 @@ sequenceDiagram
   measured whole before the window fits it, and what is chosen, which the
   note hears before the menu closes. The emoji picker is a menu with a field,
   so it takes the keys in its page instead.
+- **The right-click menu.** The editor does not see a right button's press,
+  which would move the cursor and take away cells selected. A right click
+  off the selection, in a cell that is not one of those selected too, moves
+  the cursor there first (`clickedPos()`, `onSelection()` in `chrome.js`).
+  The menu keeps the selection it was made for and puts it back before it
+  acts, as cells selected became a cursor once the menu took the focus.
 - **Menus and the focus.** A menu takes the mouse and keys once its window
   is mapped. On GNOME, Ynote's windows are X windows on a Wayland desktop, and
   a click on another app or the desktop never reaches the X server, so no
@@ -265,8 +271,11 @@ sequenceDiagram
   the clipboard. Text from another app is read as Markdown
   (`markdown.from_markdown()`, then `convert.state_blocks()`) and pasted as a
   slice, open at a paragraph at either end so it joins the line; into code it
-  goes as it is. Blocks pasted on an empty line take its place, and a table
-  pasted in a cell goes after its table. On the clipboard an expand is HTML's
+  goes as it is. Blocks pasted on an empty line take its place, and a whole
+  table pasted in a cell goes after its table. Cells copied from a table (a
+  slice open into one) go into the cells from the cursor's on, or fill the
+  cells selected, as prosemirror-tables pastes them, each made the kind of
+  the row it lands in (`pasteCells()` in `note.js`). On the clipboard an expand is HTML's
   `<details>`, with a blank line after it, as Markdown after HTML needs,
   which reading drops. A note is not stored as Markdown: Markdown is only how
   text crosses the clipboard, and how notes leave in an export.
