@@ -12,7 +12,7 @@ import {tableEditing, goToNextCell} from 'prosemirror-tables';
 import {dropCursor} from 'prosemirror-dropcursor';
 import {schema} from './schema.js';
 import * as cmd from './commands.js';
-import {CodeBlockView, ExpandView, ListItemView} from './views.js';
+import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin} from './links.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
@@ -309,7 +309,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onSl
     slashPlugin(key => onSlashKey(key)), clipboardKeys, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
-    shortCodePlugin, emojiPlugin,
+    shortCodePlugin, emojiPlugin, numbersPlugin,
     changes,
   ];
   const view = new EditorView(place, {
@@ -320,7 +320,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onSl
     scrollThreshold: {top: 12, bottom: 40, left: 5, right: 5},
     nodeViews: {
       expand: (node, v, getPos) => new ExpandView(node, v, getPos),
-      list_item: (node, v, getPos) => new ListItemView(node, v, getPos),
+      list_item: (node, v, getPos, decorations) => new ListItemView(node, v, getPos, decorations),
       code_block: (node, v, getPos) => new CodeBlockView(node, v, getPos, onCopy),
     },
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},

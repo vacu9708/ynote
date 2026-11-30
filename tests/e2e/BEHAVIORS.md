@@ -141,6 +141,7 @@ much effort for little).
 - G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos, as in Confluence, where to-dos are a list of their own
 - G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii., as in Confluence (G22)
 - G22 Numbers are drawn beside the items, an empty item's too [px]
+- G22b The numbers on the screen close up when an item goes [px] (on WebKit 2.50 drawing by the GPU, a CSS counter's number stayed as it was; each number is now text the page sets. The containers drew the counter right, so this checks the numbers, not that bug)
 
 ## H. Quotes
 

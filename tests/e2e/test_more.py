@@ -72,6 +72,22 @@ def test_G22_numbers_are_drawn_beside_the_items_an_empty_one_too(app, inp):
     assert len({one[0], two[0], three[0]}) == 3
 
 
+def test_G22b_the_numbers_on_the_screen_close_up_when_an_item_goes(app, inp):
+    n = '\u2062 '
+    note = start(app, f'{n}ab\n{n}\n{n}cd', at=(200, 10))
+    first = char_boxes(note, 'ab')[0]
+    second_row = first.y + (char_boxes(note, 'cd')[0].y - first.y) // 2
+    def number():
+        return area_pixels((first.x - 22, second_row, 20, first.height))[0]
+    two = number()
+    inp.key('down')
+    inp.key('backspace')                    # the empty second item goes
+    assert_saved(app, "ordered_list(list_item(paragraph('ab')) list_item(paragraph('cd')))", last_line=False)
+    settle(0.5)
+    # cd, now second, shows 2. where 3. was.
+    assert number() == two
+
+
 # ---------------------------------------------------------------- E, H
 
 

@@ -1,7 +1,55 @@
 // How an expand and a to-do are drawn: each has a button that is not text,
 // beside the text it belongs to.
+import {Plugin} from 'prosemirror-state';
+import {Decoration, DecorationSet} from 'prosemirror-view';
 import {setExpandOpen} from './commands.js';
 import {strokeIcon} from './icons.js';
+
+// The number of each item of a numbered list: 1. 2. 3., in a nested one
+// a. b. c., then i. ii. iii., as in Confluence. It is text of the item's
+// own, set as the list changes, not a CSS counter: WebKit 2.50, drawing by
+// the GPU, left a counter as it was when an item before it went.
+const ROMAN = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'],
+  [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+function roman(n) {
+  let out = '';
+  for (const [value, letters] of ROMAN) for (; n >= value; n -= value) out += letters;
+  return out;
+}
+function letters(n) {
+  let out = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(97 + (n - 1) % 26) + out;
+  return out;
+}
+export function itemNumber(n, level) {
+  return [String(n), letters(n), roman(n)][level % 3] + '.';
+}
+
+function numberDecorations(doc) {
+  const decos = [];
+  const walk = (node, start, level) => node.forEach((child, offset) => {
+    const at = start + offset;
+    if (child.type.name === 'ordered_list') {
+      child.forEach((item, itemOffset, i) => {
+        const from = at + 1 + itemOffset;
+        decos.push(Decoration.node(from, from + item.nodeSize, {}, {number: itemNumber(i + 1, level)}));
+      });
+    }
+    if (!child.isTextblock && !child.isLeaf) {
+      walk(child, at + 1, child.type.name === 'ordered_list' ? level + 1 : level);
+    }
+  });
+  walk(doc, 0, 0);
+  return DecorationSet.create(doc, decos);
+}
+
+export const numbersPlugin = new Plugin({
+  state: {
+    init: (_config, {doc}) => numberDecorations(doc),
+    apply: (tr, set) => (tr.docChanged ? numberDecorations(tr.doc) : set),
+  },
+  props: {decorations(state) { return numbersPlugin.getState(state); }},
+});
 
 // A button inside the editor that acts on click without moving the cursor
 // or taking focus from the text.
@@ -49,9 +97,14 @@ export class ExpandView {
 }
 
 export class ListItemView {
-  constructor(node, view, getPos) {
+  constructor(node, view, getPos, decorations) {
     this.node = node;
     this.dom = document.createElement('li');
+    this.number = document.createElement('span');
+    this.number.className = 'item-number';
+    this.number.contentEditable = 'false';
+    this.number.setAttribute('aria-hidden', 'true');
+    this.setNumber(decorations);
     this.box = inertButton('todo-box', () => {
       const pos = getPos();
       view.dispatch(view.state.tr.setNodeMarkup(pos, null,
@@ -59,7 +112,7 @@ export class ListItemView {
     });
     this.contentDOM = document.createElement('div');
     this.contentDOM.className = 'item-content';
-    this.dom.append(this.box, this.contentDOM);
+    this.dom.append(this.number, this.box, this.contentDOM);
     this.render();
   }
   render() {
@@ -67,9 +120,15 @@ export class ListItemView {
     this.dom.className = checked === null ? '' : checked ? 'todo done' : 'todo';
     this.box.hidden = checked === null;
   }
-  update(node) {
+  setNumber(decorations) {
+    const deco = (decorations || []).find(d => d.spec.number);
+    const text = deco ? deco.spec.number : '';
+    if (this.number.textContent !== text) this.number.textContent = text;
+  }
+  update(node, decorations) {
     if (node.type !== this.node.type) return false;
     this.node = node;
+    this.setNumber(decorations);
     this.render();
     return true;
   }

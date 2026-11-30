@@ -325,10 +325,12 @@ sequenceDiagram
   `~/.config/autostart/ynote.desktop` once per user, and only when the
   `ynote` command is installed. Start at login in the note menu adds or
   removes that file.
-- **Bullets and numbers.** A bullet, or a number from a CSS counter, is
-  drawn by the page beside its item, as the to-do box is, not as the
-  list's marker: WebKit 2.50 drawing by the GPU
-  left an empty item's marker undrawn until the next key.
+- **Bullets and numbers.** A bullet, and a numbered item's number, are
+  drawn by the page beside the item, as the to-do box is, not as the
+  list's marker, which WebKit 2.50 drawing by the GPU left undrawn on an
+  empty item until the next key. A number is text the page sets from
+  decorations (`views.js`), not a CSS counter, which it left as it was when
+  an item before it went.
 - **Corners.** With a compositing window manager, the window has an RGBA
   visual and the page a transparent background, so the note's corners are
   round, and menus have room for a shadow. Without one, both are square.

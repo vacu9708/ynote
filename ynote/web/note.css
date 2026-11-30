@@ -233,16 +233,12 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   border: 1.5px solid rgba(0, 0, 0, .5); border-radius: 4px; background: #fff; cursor: pointer;
 }
 .todo-box:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 111, 228, .18); }
-/* Numbers 1. 2. 3., nested a. b. c., then i. ii. iii., as in Confluence. */
-.ProseMirror ol { counter-reset: number; }
-.ProseMirror ol > li { counter-increment: number; }
-.ProseMirror ol > li:not(.todo)::before {
-  content: counter(number) "."; position: absolute; right: calc(100% + .3em); top: 0;
-  white-space: nowrap; pointer-events: none;
+/* A numbered item's number, its text set by the page (views.js). */
+.item-number {
+  position: absolute; right: calc(100% + .3em); top: 0;
+  white-space: nowrap; user-select: none; pointer-events: none;
 }
-.ProseMirror ol ol > li:not(.todo)::before { content: counter(number, lower-alpha) "."; }
-.ProseMirror ol ol ol > li:not(.todo)::before { content: counter(number, lower-roman) "."; }
-.ProseMirror ol ol ol ol > li:not(.todo)::before { content: counter(number) "."; }
+.item-number:empty, li.todo > .item-number { display: none; }
 li.done > .todo-box { background: var(--accent); border-color: var(--accent); }
 li.done > .todo-box::after {
   content: ""; position: absolute; left: .3em; top: .1em; width: .22em; height: .48em;
