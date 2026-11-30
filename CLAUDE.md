@@ -109,8 +109,11 @@ the file to `notes.json.bak`, keeping where the note is and its size.
   its checks pass, so every commit builds and passes the tests on its own.
   Features batched and committed later can't be split, since they change the
   same lines.
+- A fix to a feature not yet pushed goes into that feature's commit, not a
+  commit of its own.
 - Messages: `[feature]`, `[fix]`, `[docs]`, `[test]`, or `[release]`, a summary
-  in plain words, then bullets on what the user sees.
+  in plain words, then bullets on what the user sees. They say what Ynote
+  does, not what it follows: no names of other products.
 - A release bumps `__version__` in `ynote/__init__.py`, is committed as
   `[release] Release X.Y.Z`, and is tagged `Release_X.Y.Z` (a lightweight tag).
   Push the commit and the tag. The GitHub release with the `.deb` from `dist/`
