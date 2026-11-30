@@ -241,10 +241,11 @@ export function setupChrome(editor, post) {
     if (start === undefined || start < 0 || end <= start) return [text];
     return [text.slice(0, start), el('mark', {}, text.slice(start, end)), text.slice(end)];
   }
+  // A match chosen shows its note, which finds the query in its own text.
+  // A match in another note leaves this note's list as it is, to choose the
+  // next; one in this note turns this find to it (ynote.find()).
   function openMatch(m) {
-    const query = findInput.value;
-    setAllMode(false, false);
-    post({type: 'open-match', id: m.id, query});
+    post({type: 'open-match', id: m.id, query: findInput.value});
   }
   const findState = () => findKey.getState(editor.view.state);
   findInput.addEventListener('input', () => {

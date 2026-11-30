@@ -312,7 +312,8 @@ sequenceDiagram
   matches of the query in every note, hidden ones too (`search.find_matches()`
   over each note's text), and lists them in place of the note's text, the
   match marked where the window found it. A match chosen shows its note and
-  opens its find on the query. Match case, regular expression, and All notes
+  opens its find on the query; the list stays in the searching note, to
+  choose the next, unless the match was in that note. Match case, regular expression, and All notes
   are kept in `settings.json` (`find`) and sent to every note.
 - **Hidden notes and the shortcuts.** Both are menus of the popup window:
   the hidden notes under a title, latest hidden first, each a card of its

@@ -209,6 +209,56 @@ def test_U16_find_in_all_notes_finds_a_hidden_note_and_shows_it(app, inp):
     wait_until(lambda: saved_note(app, 'k8s').get('hidden') is False, what='k8s shown')
 
 
+
+def all_notes_list(note):
+    """The titles listed in the note's All notes, in order."""
+    from tests.e2e.driver import find_all, name, role, showing
+    return [name(a).split()[0] for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=300)
+            if showing(a) and name(a)]
+
+
+def test_U16b_a_match_in_another_note_leaves_the_list_to_choose_the_next(app, inp):
+    app.write_notes([
+        {'id': 'test', 'title': 'test', 'text': 'here', 'x': 60, 'y': 80, 'w': 420, 'h': 360},
+        {'id': 'k8s', 'title': 'k8s', 'text': 'kubectl rollout restart', 'hidden': True,
+         'x': 520, 'y': 80, 'w': 300, 'h': 300},
+        {'id': 'nginx', 'title': 'nginx', 'text': 'systemctl restart nginx', 'hidden': True,
+         'x': 860, 'y': 80, 'w': 300, 'h': 300}])
+    app.start()
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(10, 8)
+    inp.key('ctrl+f')
+    inp.key('alt+a')
+    inp.type('restart')
+    wait_until(lambda: sorted(all_notes_list(note)) == ['k8s', 'nginx'], what='both listed')
+    inp.key('enter')
+    app.note('k8s')
+    settle(0.4)
+    assert sorted(all_notes_list(note)) == ['k8s', 'nginx']
+    from tests.e2e.driver import center, find_all, name, role, showing
+    row = next(a for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=300)
+               if showing(a) and name(a).startswith('nginx'))
+    inp.click(*center(row))
+    app.note('nginx')
+    wait_until(lambda: saved_note(app, 'nginx').get('hidden') is False, what='nginx shown')
+
+
+def test_U16c_a_match_in_this_note_turns_its_find_to_it(app, inp):
+    app.write_notes([
+        {'id': 'test', 'title': 'test', 'text': 'restart here', 'x': 60, 'y': 80, 'w': 420, 'h': 360},
+        {'id': 'k8s', 'title': 'k8s', 'text': 'kubectl rollout restart', 'hidden': True,
+         'x': 520, 'y': 80, 'w': 300, 'h': 300}])
+    app.start()
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(60, 8)
+    inp.key('ctrl+f')
+    inp.key('alt+a')
+    inp.type('restart')
+    wait_until(lambda: all_notes_list(note)[:1] == ['test'], what='this note first')
+    inp.key('enter')
+    wait_until(lambda: all_notes_list(note) == [], what="this note's own find")
+    assert 'k8s' not in [n.title for n in app.notes()]
+
 def test_U17_the_note_menu_holds_nothing_a_title_bar_button_does(app, inp):
     note = start(app, 'hello')
     note.press('Note menu')
