@@ -126,8 +126,9 @@ much effort for little).
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
 - G4 Tab and Shift+Tab indent and outdent an item by one level
 - G5 Tab over a selection indents each item in it
-- G6 Backspace at a top item's start takes its bullet; at a nested item's, outdents it one level
-- G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, so Backspace held on an empty last item ends the list once and goes on into the item before (the item came and went)
+- G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
+- G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)
+- G6c Backspace at the start of an item with an item before it joins the line above, as in Confluence: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up (it took the item out of the list, which split it in two, numbered from 1 again, and the cursor stayed)
 - G7 Delete at a line's end joins the next item's line to it
 - G8 A click on a to-do's box checks it without moving the cursor; done items are gray
 - G9 Ctrl+Enter checks or unchecks the to-dos on the selected lines only

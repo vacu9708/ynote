@@ -503,11 +503,44 @@ export function deleteInItem(state, dispatch) {
   return true;
 }
 
+// Backspace at the start of an item: with an item above it, it joins the
+// line above, as in Confluence, so a list stays one list and its numbers
+// close up; the first item of a list loses its marker, or a nested one
+// moves out a level.
 export function backspaceInItem(state, dispatch) {
   const {$cursor} = state.selection;
   if (!$cursor || $cursor.parentOffset > 0) return false;
   const item = ancestor(state, list_item);
   if (!item || $cursor.index(item.depth) !== 0) return false;
-  return liftListItem(list_item)(state, dispatch);
+  return joinItemUp(state, dispatch, item) || liftListItem(list_item)(state, dispatch);
+}
+
+// The item's first line joined to the end of the line above, in the item
+// before it, down its nested items; what else the item holds goes along.
+function joinItemUp(state, dispatch, item) {
+  const {$cursor} = state.selection;
+  if ($cursor.depth !== item.depth + 1 || $cursor.parent.type !== paragraph) return false;
+  if (state.doc.resolve(item.pos).index() === 0) return false;
+  const above = Selection.findFrom(state.doc.resolve(item.pos), -1, true);
+  if (!above || !above.empty || above.$from.parent.type !== paragraph) return false;
+  if (dispatch) {
+    const at = above.from;
+    const end = item.pos + item.node.nodeSize;
+    const rest = item.node.content.cut($cursor.parent.nodeSize);
+    const tr = state.tr.delete(item.pos, end);
+    tr.insert(at, $cursor.parent.content);
+    if (rest.size) {
+      // At the end of the item before; a nested list of the same kind as
+      // one ending it goes on in it.
+      const into = tr.mapping.map(item.pos - 1);
+      tr.insert(into, rest);
+      const $join = tr.doc.resolve(into);
+      if ($join.nodeBefore && $join.nodeAfter && isList($join.nodeBefore.type)
+          && $join.nodeBefore.type === $join.nodeAfter.type) tr.join(into);
+    }
+    tr.setSelection(TextSelection.create(tr.doc, at));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
 }
 

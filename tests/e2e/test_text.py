@@ -151,12 +151,26 @@ CASES = {
     'G6 Backspace at a nested item start outdents it': (
         (B + 'a\n\t' + B + 'b',), {}, ['^down', '^home', '^backspace'],
         "bullet_list(" + item("'a'") + " " + item("'b'") + ") paragraph()"),
-    'G6b Backspace on an empty last item, held, ends the list once and goes to the item before': (
+    'G6b Backspace held on the last item empties it, goes up to the item before, and on': (
         (B + 'one\n' + B + 'tw',), {}, ['^down', '^end', '^backspace', '^backspace', '^backspace', '^backspace', 'X'],
-        "bullet_list(" + item("'oneX'") + ") paragraph()"),
+        "bullet_list(" + item("'onX'") + ") paragraph()"),
     'G6b the same in a checklist': (
         (TODO + 'one\n' + TODO + 'tw',), {}, ['^down', '^end', '^backspace', '^backspace', '^backspace', '^backspace', 'X'],
-        "bullet_list(" + item("'oneX'", 'todo') + ") paragraph()"),
+        "bullet_list(" + item("'onX'", 'todo') + ") paragraph()"),
+    'G6c Backspace on an empty numbered item goes up to the item before, and the numbers close up': (
+        (N + 'a\n' + N + '\n' + N + 'c',), {}, ['^down', '^backspace', 'X'],
+        "ordered_list(" + item("'aX'") + " " + item("'c'") + ") paragraph()"),
+    'G6c Backspace at the start of an item with text joins it to the item before': (
+        (B + 'a\n' + B + 'b',), {}, ['^down', '^home', '^backspace', 'X'], "bullet_list(" + item("'aXb'") + ") paragraph()"),
+    'G6c the same in a checklist': (
+        (TODO + 'a\n' + TODO + 'b',), {}, ['^down', '^home', '^backspace', 'X'],
+        "bullet_list(" + item("'aXb'", 'todo') + ") paragraph()"),
+    'G6c the same in a nested list': (
+        (B + 'a\n\t' + B + 'n\n\t' + B + 'm',), {}, ['^down', '^down', '^home', '^backspace', 'X'],
+        "bullet_list(list_item(paragraph('a') bullet_list(" + item("'nXm'") + "))) paragraph()"),
+    'G6c Backspace joins the line above in a nested item, and the items under it go along': (
+        (B + 'a\n\t' + B + 'n\n' + B + 'b\n\t' + B + 'm',), {}, ['^down', '^down', '^home', '^backspace', 'X'],
+        "bullet_list(list_item(paragraph('a') bullet_list(" + item("'nXb'") + " " + item("'m'") + "))) paragraph()"),
     'G6b Backspace at the start of the line after a list joins it to the last item': (
         (B + 'one\nx',), {}, ['^down', '^home', '^backspace', 'Y'], "bullet_list(" + item("'oneYx'") + ")"),
     'G7 Delete at an item end joins the next item text': (
