@@ -59,7 +59,7 @@ window.ynote = {
   popupChange(id, value) { chrome.change(id, value); },
   popupClosed() { chrome.closed(); },
   focus() { editor.view.focus(); },
-  find(query) { chrome.openFind(query); },
+  find(query, nth) { chrome.openFind(query, nth); },
   allResults(query, list) { chrome.allResults(query, list); },
   editTitle() { chrome.editTitle(); },
   insertImage(file, name) {

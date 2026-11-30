@@ -288,6 +288,28 @@ def test_U16c_a_match_in_this_note_turns_its_find_to_it(app, inp):
     wait_until(lambda: all_notes_list(note) == [], what="this note's own find")
     assert 'k8s' not in [n.title for n in app.notes()]
 
+
+def test_U16e_a_match_chosen_is_the_one_found_in_its_note(app, inp):
+    app.write_notes([
+        {'id': 'test', 'title': 'test', 'text': 'here', 'x': 60, 'y': 80, 'w': 420, 'h': 360},
+        {'id': 'k8s', 'title': 'k8s', 'text': 'restart a\nrestart b\nrestart c', 'hidden': True,
+         'x': 520, 'y': 80, 'w': 300, 'h': 300}])
+    app.start()
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(10, 8)
+    inp.key('ctrl+f')
+    inp.key('alt+a')
+    inp.type('restart')
+    wait_until(lambda: all_notes_list(note) == ['k8s'] * 3, what='three matches listed')
+    inp.key('down')
+    inp.key('down')
+    inp.key('enter')                 # the third
+    app.note('k8s')
+    inp.key('esc')
+    inp.type('X')
+    assert_saved(app, "paragraph('restart a') paragraph('restart b') paragraph('X c')", note_id='k8s')
+
+
 def test_U17_the_note_menu_holds_nothing_a_title_bar_button_does(app, inp):
     note = start(app, 'hello')
     note.press('Note menu')

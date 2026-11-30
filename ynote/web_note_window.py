@@ -711,11 +711,16 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         notes = self.app.searchable_notes(first=self)
         matches = find_matches(notes, query, case_sensitive=bool(message.get('caseSensitive')),
                                regex=bool(message.get('regex')))
-        call_js(self.view, 'ynote.allResults', query, [
-            {'id': m.note_id, 'title': m.title, 'snippet': m.snippet,
-             'tag': self.app.tag_of(m.note_id) if m.hidden else None,
-             'start': m.mark[0], 'end': m.mark[1]}
-            for m in matches])
+        # Which of its note's matches each is, for the note to find that one.
+        seen = {}
+        results = []
+        for m in matches:
+            nth = seen.get(m.note_id, 0)
+            seen[m.note_id] = nth + 1
+            results.append({'id': m.note_id, 'title': m.title, 'snippet': m.snippet,
+                            'tag': self.app.tag_of(m.note_id) if m.hidden else None,
+                            'start': m.mark[0], 'end': m.mark[1], 'nth': nth})
+        call_js(self.view, 'ynote.allResults', query, results)
 
     def _do_find_options(self, message):
         """Find's toggles, kept for every note and the next start."""
@@ -734,18 +739,18 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_open_match(self, message):
         """Show the note of a match chosen in the list, finding the query in
-        it."""
+        it, at the match chosen."""
         note = self.app.notes.get(message.get('id'))
         if note is None:
             return
         if note is not self:
             self.app.show_note(note.note_id)
-        note.find(message.get('query', ''))
+        note.find(message.get('query', ''), int(message.get('nth') or 0))
 
-    def find(self, query):
-        """Open the find bar on this note with a query."""
+    def find(self, query, nth=0):
+        """Open the find bar on this note with a query, at its nth match."""
         if self._ready:
-            call_js(self.view, 'ynote.find', query)
+            call_js(self.view, 'ynote.find', query, nth)
 
     def _close_my_popup(self):
         if popup().owner is self:

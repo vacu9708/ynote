@@ -254,11 +254,11 @@ export function setupChrome(editor, post) {
     if (start === undefined || start < 0 || end <= start) return [text];
     return [text.slice(0, start), el('mark', {}, text.slice(start, end)), text.slice(end)];
   }
-  // A match chosen shows its note, which finds the query in its own text.
-  // A match in another note leaves this note's list as it is, to choose the
+  // A match chosen shows its note, which finds the query in its own text,
+  // at that match. A match in another note leaves this note's list as it is, to choose the
   // next; one in this note turns this find to it (ynote.find()).
   function openMatch(m) {
-    post({type: 'open-match', id: m.id, query: findInput.value});
+    post({type: 'open-match', id: m.id, query: findInput.value, nth: m.nth});
   }
   const findState = () => findKey.getState(editor.view.state);
   findInput.addEventListener('input', () => {
@@ -289,7 +289,9 @@ export function setupChrome(editor, post) {
     else if (event.altKey && (event.key === 'r' || event.key === 'R')) { event.preventDefault(); regexBtn.click(); }
     event.stopPropagation();
   });
-  function openFind(query) {
+  // A query given, as for a match chosen in All notes, is found at its
+  // nth match, the one chosen.
+  function openFind(query, nth = 0) {
     if (props.collapsed) post({type: 'collapse'});
     const o = options();
     caseBtn.classList.toggle('on', !!o.caseSensitive);
@@ -307,7 +309,7 @@ export function setupChrome(editor, post) {
     findInput.focus();
     findInput.select();
     if (allMode) searchAll();
-    else setFind(editor.view, {query: findInput.value, current: 0});
+    else setFind(editor.view, {query: findInput.value, current: typeof query === 'string' ? nth : 0});
   }
   function closeFind() {
     if (findBar.hidden) return;
