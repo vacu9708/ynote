@@ -88,24 +88,43 @@ def press(accessible):
     action.do_action(0)
 
 
-def test_X12_a_file_dialog_opens_on_the_notes_monitor_on_gnome(app):
-    """A note at the left edge of the second of two monitors: GNOME centers
-    its dialog on it, which put most of the dialog on the first monitor."""
+def dialog_box_for(app, x, item, title):
+    """Where a dialog opened from a note at x shows, on two monitors."""
     g = Gnome(os.path.join(app.home, 'mutter.log'), monitors=2)
     try:
         started(app, g, [{'id': 'edge', 'title': 'edge', 'text': 'x',
-                          'x': 1600, 'y': 100, 'w': 420, 'h': 360}])
+                          'x': x, 'y': 100, 'w': 420, 'h': 360}])
         # Pressed through AT-SPI: X knows where GNOME's pointer is only over
         # an X window, so a move onto the second monitor cannot be checked.
         note = WebNote(app, app.note('edge').frame)
-        press(note.button('Note menu'))
+        press(note.button('Note menu' if item.startswith('Export') else 'More to insert'))
         press(wait_until(lambda: next((a for a in menu_items(app)
-                                       if a.get_name().startswith('Export all')), None),
-                         what='Export all as Markdown'))
-        g.wait_for_windows(['Export All Notes as Markdown'])
+                                       if a.get_name().startswith(item)), None), what=item))
+        g.wait_for_windows([title])
         time.sleep(1)
-        x, y, w, h = g.frame('Export All Notes as Markdown')
-        assert 1600 <= x and x + w <= 3200 and 0 <= y and y + h <= 1000, (x, y, w, h)
+        return g.frame(title)
     finally:
         app.quit()
         g.stop()
+
+
+def on_one_monitor(box):
+    x, y, w, h = box
+    return (x + w <= 1600 or x >= 1600) and 0 <= x and x + w <= 3200 and 0 <= y and y + h <= 1000
+
+
+def test_X12_a_file_dialog_opens_on_the_notes_monitor_on_gnome(app):
+    """A note at the left edge of the second of two monitors: GNOME centers
+    its dialog on it, which put most of the dialog on the first monitor."""
+    box = dialog_box_for(app, 1600, 'Export all', 'Export All Notes as Markdown')
+    assert on_one_monitor(box) and box[0] >= 1600, box
+
+
+def test_X12b_a_file_dialog_of_a_note_at_the_first_monitors_right_edge_stays_on_it(app):
+    box = dialog_box_for(app, 1600 - 420, 'File', 'Link to Files')
+    assert on_one_monitor(box) and box[0] + box[2] <= 1600, box
+
+
+def test_X12c_a_file_dialog_of_a_note_across_two_monitors_is_on_one(app):
+    box = dialog_box_for(app, 1600 - 210, 'Image', 'Insert Image')
+    assert on_one_monitor(box), box

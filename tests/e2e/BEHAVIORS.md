@@ -346,6 +346,8 @@ note.
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it, which Ynote never sees
 - T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are
+- T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
+- T28 Quitting with a dialog open quits, and saves the notes
 
 ## U. Editing
 
@@ -431,7 +433,9 @@ into it (test_run.py).
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)
 - X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
 - X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME] (the first scroll after a note came up under the pointer, which GTK gives no amount, was taken the way the last went, so scrolling up after down kept going down; its way is now read from where the X server has the wheel)
-- X12 A file dialog, Export all as Markdown or Insert image, opens wholly on the note's monitor, also for a note at the edge of the second of two monitors [GNOME] (GNOME centers it on the note, which put most of it on the next monitor)
+- X12 A file dialog, Export all as Markdown, Image…, File…, or Folder…, opens wholly on the note's monitor, also for a note at the edge of the second of two monitors [GNOME] (GNOME centers it on the note, which put most of it on the next monitor)
+- X12b A note at the first monitor's right edge has its dialog on the first monitor, with GNOME set as Ubuntu sets it, attaching modal dialogs [GNOME] (an attached dialog the app cannot move, so Ynote's dialogs are not modal)
+- X12c A note across the edge of two monitors has its dialog wholly on one [GNOME]
 
 ## Y. The tray
 

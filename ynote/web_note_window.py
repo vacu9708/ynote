@@ -21,7 +21,8 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk, WebKit2
 
-from . import __version__, run
+from . import __version__, dialogs, run
+from .dialogs import file_dialog
 from .config import CONF_DIR, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
 from .files import display_name, file_uri, files_slice, is_image, path_of
 from .images import doc_image_files
@@ -473,7 +474,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         dialog.set_current_folder(documents if documents and os.path.isdir(documents)
                                   else os.path.expanduser('~'))
         dialog.set_current_name(f'Ynote notes {datetime.date.today().isoformat()}')
-        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
+        path = dialog.get_filename() if dialogs.run(dialog, self) == Gtk.ResponseType.ACCEPT else None
         dialog.destroy()
         if path:
             self.app.export_markdown(path, self)
@@ -615,7 +616,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         # which lists no folders.
         start = getattr(self.app, 'last_linked_folder', None)
         dialog.set_current_folder(start if start and os.path.isdir(start) else os.path.expanduser('~'))
-        uris = dialog.get_uris() if dialog.run() == Gtk.ResponseType.ACCEPT else []
+        uris = dialog.get_uris() if dialogs.run(dialog, self) == Gtk.ResponseType.ACCEPT else []
         dialog.destroy()
         files = [u for u in uris if path_of(u)]
         if files:
@@ -641,13 +642,13 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             run.run_in_terminal(commands)
         except run.NoTerminal:
             dialog = Gtk.MessageDialog(
-                transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
+                message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK, text='No terminal to run the commands in')
             dialog.format_secondary_text(
                 'Install a terminal, such as GNOME Terminal, or run the commands '
                 'without one from the code block\'s right-click menu.')
             dialog.connect('response', lambda d, _r: d.destroy())
-            dialog.show()
+            dialogs.show(dialog, self)
 
     def _do_choose_image(self, _message):
         dialog = file_dialog(self, 'Insert Image', Gtk.FileChooserAction.OPEN, '_Open')
@@ -655,7 +656,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         image_filter.set_name('Images')
         image_filter.add_pixbuf_formats()
         dialog.add_filter(image_filter)
-        if dialog.run() == Gtk.ResponseType.ACCEPT:
+        if dialogs.run(dialog, self) == Gtk.ResponseType.ACCEPT:
             self.insert_image_file(dialog.get_filename())
         dialog.destroy()
 
@@ -980,34 +981,6 @@ class WebNoteWindow(Gtk.ApplicationWindow):
                     font_size=self._font_size, color=self._color,
                     opacity=self._opacity, solid_in_use=self._solid_in_use,
                     collapsed=self._collapsed)
-
-
-def file_dialog(note, title, action, accept):
-    """A file dialog over the note, kept on the note's monitor: the window
-    manager centers it on the note, which put most of it on the next
-    monitor when the note was at a monitor's edge."""
-    dialog = Gtk.FileChooserDialog(title=title, transient_for=note, action=action, modal=True)
-    dialog.add_buttons('_Cancel', Gtk.ResponseType.CANCEL, accept, Gtk.ResponseType.ACCEPT)
-    dialog.set_default_response(Gtk.ResponseType.ACCEPT)
-    dialog.connect('map-event', _keep_on_monitor, note)
-    return dialog
-
-
-def _keep_on_monitor(dialog, _event, note):
-    """Move a dialog just shown into the work area of the note's monitor,
-    as little as it takes. The window manager places it anew before it is
-    shown, so it is moved once it is."""
-    window = note.get_window()
-    if window is None:
-        return False
-    area = window.get_display().get_monitor_at_window(window).get_workarea()
-    x, y = dialog.get_position()
-    w, h = dialog.get_size()
-    to_x = max(area.x, min(x, area.x + area.width - w))
-    to_y = max(area.y, min(y, area.y + area.height - h))
-    if (to_x, to_y) != (x, y):
-        dialog.move(to_x, to_y)
-    return False
 
 
 def _inside(point, box):

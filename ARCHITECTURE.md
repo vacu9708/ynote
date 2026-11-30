@@ -69,6 +69,7 @@ flowchart LR
 | `ynote/convert.py` | Turns a note of Ynote 1.x, text with ranges, into a document; a document into plain text for search; and a document's blocks into a 1.x rich state, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
+| `ynote/dialogs.py` | Dialogs over a note, kept on its monitor, and run without being modal. |
 | `ynote/files.py` | Links to files and folders: their `file://` addresses, paths, and names, and what dropped or chosen files put in a note. |
 | `ynote/export.py` | Writes every note as a Markdown file of its own, with its images, into a new folder. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
@@ -298,11 +299,16 @@ sequenceDiagram
   on the clipboard images are left out. Files are named after the title, or
   the first line, with a number for names alike in any case; a name already
   taken on disk gets a number too, so nothing is written over.
-- **File dialogs.** Export and Insert image use GTK's own file dialog
-  (`web_note_window.file_dialog()`) over the note, not the native one, so
-  the window is Ynote's to move: the window manager centers a dialog on its
-  note, which at a monitor's edge put most of it on the next monitor, so
-  once shown it is moved into the note's monitor's work area.
+- **Dialogs.** Every dialog, Export, Image…, File…, and Folder… and the
+  warnings, goes through `dialogs.py`. A file dialog is GTK's own, not the
+  native one, so the window is Ynote's to move: the window manager centers
+  a dialog on its note, which at a monitor's edge put part of it on the next
+  monitor, so once shown it is moved into the note's monitor's work area,
+  and made to fit it. A dialog is not modal: GNOME, set as Ubuntu sets it,
+  attaches a modal dialog to its window and lets no app move it.
+  `dialogs.run()` waits for the answer itself, as `Gtk.Dialog.run()` makes a
+  dialog modal; one runs at a time, a second asked for brings the open one
+  forward; and the wait ends when the dialog is destroyed, as quitting does.
 - **Images.** A paste with an image on the clipboard saves it as a PNG in
   `images/` and puts it at the cursor.
 - **Find.** A ProseMirror plugin (`find.js`) lights the matches of each block's

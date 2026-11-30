@@ -402,3 +402,34 @@ def test_T26_a_menu_closes_when_another_window_becomes_active(app, inp):
     finally:
         other.destroy()
         pump()
+
+
+def test_T27_one_dialog_at_a_time_a_second_brings_the_first_forward(app, inp):
+    from tests.e2e.driver import role
+    from tests.e2e.web import NOTE, WebNote
+    # b right of where the dialog, as large as a file dialog is, shows.
+    app.write_notes([dict(NOTE, id='a', title='a', x=40), dict(NOTE, id='b', title='b', x=1150)])
+    app.start()
+    a, b = WebNote(app, app.note('a').frame), WebNote(app, app.note('b').frame)
+    a.press('More to insert')
+    choose(app, 'File…')
+    choosers = lambda: [w for w in app.windows() if role(w) == 'file chooser']
+    wait_until(lambda: len(choosers()) == 1, what='the file dialog')
+    # Not modal, so the other note still takes the click.
+    b.press('More to insert')
+    choose(app, 'Folder…')
+    settle(0.8)
+    assert [name(w) for w in choosers()] == ['Link to Files']
+
+
+def test_T28_quitting_with_a_dialog_open_quits_and_saves(app, inp):
+    note = start(app, 'kept')
+    # Typed just before, not saved yet: quitting saves it.
+    inp.type(' too')
+    note.press('More to insert')
+    choose(app, 'Image…')
+    wait_until(lambda: any(role(w) == 'file chooser' for w in app.windows()), what='the dialog')
+    app.quit()
+    # It quit as asked, not killed when it did not.
+    assert app.proc.returncode == 0, app.proc.returncode
+    assert_saved(app, "paragraph('kept too')")

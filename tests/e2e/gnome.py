@@ -35,11 +35,27 @@ def _wait(check, timeout, what):
         time.sleep(0.05)
 
 
+# Mutter's settings as Ubuntu's desktop has them, which its own defaults
+# differ from: a modal dialog attached to its window, which an app cannot move.
+UBUNTU_SETTINGS = '[org.gnome.mutter]\nattach-modal-dialogs=true\n'
+SCHEMAS = '/usr/share/glib-2.0/schemas'
+
+
+def as_ubuntu():
+    """Set mutter as Ubuntu does, once per container, before it starts."""
+    path = os.path.join(SCHEMAS, '99_ynote-e2e-ubuntu.gschema.override')
+    if not os.path.exists(path):
+        with open(path, 'w') as f:
+            f.write(UBUNTU_SETTINGS)
+        subprocess.run(['glib-compile-schemas', SCHEMAS], check=True)
+
+
 class Gnome:
     """A headless GNOME desktop of 1600×1000 monitors side by side, one
-    unless asked for more, with a mouse and keyboard."""
+    unless asked for more, with a mouse and keyboard, set as Ubuntu's."""
 
     def __init__(self, log, monitors=1):
+        as_ubuntu()
         self.runtime = tempfile.mkdtemp(prefix='mutter-')
         os.chmod(self.runtime, 0o700)
         self.proc = subprocess.Popen(

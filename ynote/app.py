@@ -9,7 +9,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Gio
 
-from . import autostart, focus, tray, wheel
+from . import autostart, dialogs, focus, tray, wheel
 from .config import (
     APP_ID, AUTOSTART_FILE, CODE_ANCHOR, CODE_PAD_CHAR, CONF_DIR, EXPAND_END,
     ICON_PATH, IMAGES_DIR, NEW_NOTE_LABEL, NEW_NOTE_SIDE, NOTES_FILE,
@@ -756,7 +756,6 @@ class PostItApp(Gtk.Application):
     def _warn_unreadable_notes(self, kept):
         open_folder = 1
         dialog = Gtk.MessageDialog(
-            transient_for=next(iter(self.notes.values()), None), modal=True,
             message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
             text='Ynote could not read your notes')
         dialog.format_secondary_text(
@@ -766,7 +765,7 @@ class PostItApp(Gtk.Application):
         dialog.add_button('Open Folder', open_folder)
         dialog.add_button('OK', Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
-        response = dialog.run()
+        response = dialogs.run(dialog, next(iter(self.notes.values()), None))
         dialog.destroy()
         if response == open_folder:
             self.open_uri(GLib.filename_to_uri(CONF_DIR, None))
@@ -774,13 +773,12 @@ class PostItApp(Gtk.Application):
 
     def _warn_unopened_notes(self, count):
         dialog = Gtk.MessageDialog(
-            transient_for=next(iter(self.notes.values()), None), modal=True,
             message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK,
             text=f'Ynote could not open {count} of your notes')
         dialog.format_secondary_text(
             'They are kept unchanged in notes.json and will open again once '
             'the problem is fixed. Run ynote in a terminal to see the error.')
-        dialog.run()
+        dialogs.run(dialog, next(iter(self.notes.values()), None))
         dialog.destroy()
         return False
 
@@ -869,8 +867,7 @@ class PostItApp(Gtk.Application):
     def _file_problem(self, parent, text, detail, path):
         """Say what went wrong with a linked file, offering to show it in
         its folder when it is there."""
-        dialog = Gtk.MessageDialog(transient_for=parent, modal=True,
-                                   message_type=Gtk.MessageType.WARNING, text=text)
+        dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, text=text)
         dialog.format_secondary_text(detail)
         if path is not None:
             dialog.add_button('Show in Folder', 1)
@@ -882,7 +879,7 @@ class PostItApp(Gtk.Application):
             if response == 1:
                 self.show_in_folder(file_uri(path), parent)
         dialog.connect('response', answered)
-        dialog.show()
+        dialogs.show(dialog, parent)
 
     def export_markdown(self, path, parent=None):
         """Every note, hidden ones too, as a Markdown file in a new folder at
@@ -894,11 +891,10 @@ class PostItApp(Gtk.Application):
             export_notes(notes, IMAGES_DIR, folder)
         except OSError as e:
             dialog = Gtk.MessageDialog(
-                transient_for=parent, modal=True,
                 message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
                 text='Ynote could not export the notes')
             dialog.format_secondary_text(str(e))
-            dialog.run()
+            dialogs.run(dialog, parent)
             dialog.destroy()
             return
         self.open_uri(GLib.filename_to_uri(folder, None))
