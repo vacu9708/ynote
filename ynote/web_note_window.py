@@ -134,6 +134,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.note_id = data['id']
         self.title = data['title']
         self.sort_order = data['sort_order']
+        self.archived = data['archived']
         self._on_top = data['on_top']
         self._font_size = data['font_size']
         self._color = data['color']
@@ -517,7 +518,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         matches = find_matches(notes, query, case_sensitive=bool(message.get('caseSensitive')),
                                regex=bool(message.get('regex')))
         call_js(self.view, 'ynote.allResults', query, [
-            {'id': m.note_id, 'title': m.title, 'hidden': m.hidden, 'snippet': m.snippet,
+            {'id': m.note_id, 'title': m.title, 'snippet': m.snippet,
+             'tag': self.app.tag_of(m.note_id) if m.hidden else None,
              'start': m.mark[0], 'end': m.mark[1]}
             for m in matches])
 
@@ -781,7 +783,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             h = self._expanded_height
         return dict(id=self.note_id, x=x, y=y, w=w, h=h, title=self.title,
                     doc=self._doc, on_top=self._on_top,
-                    hidden=not self.get_visible(), sort_order=self.sort_order,
+                    hidden=not self.get_visible(), archived=self.archived,
+                    sort_order=self.sort_order,
                     font_size=self._font_size, color=self._color,
                     opacity=self._opacity, solid_in_use=self._solid_in_use,
                     collapsed=self._collapsed)
@@ -816,28 +819,50 @@ def _keep_on_monitor(dialog, _event, note):
 
 
 def show_hidden_list(app, anchor):
-    """A menu of the hidden notes, the latest hidden first, at anchor, a
-    rectangle on the screen: choosing one shows it, or Show all shows them
-    all."""
-    hidden = app.hidden_notes()
-    items = [{'header': 'Hidden notes', 'icon': 'hidden', 'count': len(hidden)}]
-    for note_id, window in hidden:
-        # The title alone; an untitled note goes by its first line.
-        items.append({'id': 'note:' + note_id,
-                      'label': window.title or window.first_text(40) or UNTITLED_LABEL,
-                      'colorName': window._color})
-    if not hidden:
-        items.append({'id': 'none', 'label': 'No hidden notes', 'disabled': True})
-    items += [{'sep': True},
-              {'id': 'show-all', 'icon': 'open', 'label': 'Show all', 'disabled': not hidden}]
-    popup().open(_HiddenChoice(app), {'items': items}, anchor)
+    """The hidden notes in a menu at anchor, a rectangle on the screen."""
+    HiddenList(app, anchor).show()
 
 
-class _HiddenChoice:
-    """What the hidden notes menu chose."""
+class HiddenList:
+    """The hidden notes, the latest hidden first, or their archive, the
+    latest archived first, in a menu: choosing a note shows it, and Show all
+    shows every hidden note. A card's button archives its note, or in the
+    archive puts it back among the hidden notes, and the list it is on
+    changes in place; Archive and Hidden notes, at the foot, go from one
+    list to the other."""
 
-    def __init__(self, app):
+    def __init__(self, app, anchor):
         self.app = app
+        self.anchor = anchor
+        self.archive = False
+
+    def show(self):
+        hidden, archived = self.app.hidden_notes(), self.app.archived_notes()
+        notes = archived if self.archive else hidden
+        if self.archive:
+            items = [{'header': 'Archive', 'icon': 'archive', 'count': len(archived)}]
+            action = {'id': 'unarchive', 'icon': 'unarchive', 'title': 'Unarchive'}
+        else:
+            items = [{'header': 'Hidden notes', 'icon': 'hidden', 'count': len(hidden)}]
+            action = {'id': 'archive', 'icon': 'archive', 'title': 'Archive'}
+        for note_id, window in notes:
+            # The title alone; an untitled note goes by its first line.
+            items.append({'id': 'note:' + note_id,
+                          'label': window.title or window.first_text(40) or UNTITLED_LABEL,
+                          'colorName': window._color,
+                          'action': dict(action, id=f"{action['id']}:{note_id}")})
+        if not notes:
+            items.append({'id': 'none', 'disabled': True,
+                          'label': 'No archived notes' if self.archive else 'No hidden notes'})
+        items.append({'sep': True})
+        if self.archive:
+            items.append({'id': 'to-hidden', 'icon': 'hidden', 'label': 'Hidden notes',
+                          'md': str(len(hidden)), 'stay': True})
+        else:
+            items += [{'id': 'show-all', 'icon': 'open', 'label': 'Show all', 'disabled': not hidden},
+                      {'id': 'to-archive', 'icon': 'archive', 'label': 'Archive',
+                       'md': str(len(archived)), 'stay': True}]
+        popup().open(self, {'items': items}, self.anchor)
 
     def popup_pick(self, item_id, _value=None):
         if item_id and item_id.startswith('note:'):
@@ -845,8 +870,19 @@ class _HiddenChoice:
         elif item_id == 'show-all':
             self.app.show_all()
 
-    def popup_change(self, _item_id, _value):
-        pass
+    def popup_change(self, item_id, _value):
+        """A card's button, or the foot's way to the other list: the menu
+        stays open, showing the list as it is now."""
+        kind, _, note_id = (item_id or '').partition(':')
+        if kind == 'archive':
+            self.app.archive_note(note_id)
+        elif kind == 'unarchive':
+            self.app.unarchive_note(note_id)
+        elif kind in ('to-archive', 'to-hidden'):
+            self.archive = kind == 'to-archive'
+        else:
+            return
+        self.show()
 
     def popup_closed(self):
         pass

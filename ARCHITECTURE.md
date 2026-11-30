@@ -96,7 +96,7 @@ Korean as it is (`storage.to_json()`):
     {"type": "code_block", "content": [{"type": "text", "text": "tmux new -s work"}]},
     {"type": "paragraph"}]},
   "x": 120, "y": 80, "w": 300, "h": 320,
-  "on_top": false, "hidden": false, "sort_order": 0.0, "font_size": 14,
+  "on_top": false, "hidden": false, "archived": false, "sort_order": 0.0, "font_size": 14,
   "color": "yellow", "opacity": 1.0, "solid_in_use": true, "collapsed": false,
   "stack": 0
 }
@@ -106,7 +106,7 @@ Korean as it is (`storage.to_json()`):
 | --- | --- |
 | `doc` | The note's ProseMirror document as JSON (`web/src/schema.js`). A bullet and a to-do are items of one list (`list_item.attrs.checked` is `null` for a bullet), a numbered list (`ordered_list`) holds the same items but no to-dos, an expand is a node holding a title and blocks, a table's first row holds header cells, and its cells hold any block but a table. An image names its file in `images/`. A link is a `link` mark with its address, whether typed, pasted, or made with Link…; `attrs.links` says the note's addresses are links, and a note saved without it, as by 1.x, has its addresses made links once as it opens (`convert.linkify()`). |
 | `x`, `y`, `w`, `h` | Window position and size. A maximized note saves the rectangle it had before, and a collapsed note saves its expanded height as `h`. |
-| `hidden`, `sort_order` | Whether the note is hidden, and its place among the hidden notes. |
+| `hidden`, `archived`, `sort_order` | Whether the note is hidden, whether it is archived, and its place among the hidden notes or in the archive. An archived note shown stays archived, and hidden again it goes back to the archive. |
 | `stack` | Where the note was in the stack of windows, so the next start stacks them the same; -1 when hidden. |
 | `on_top`, `font_size` | Always on top and the note's font size. |
 | `color` | A name from `styles.PALETTE`. An unknown name loads as the default, `yellow`. |
@@ -306,13 +306,18 @@ sequenceDiagram
   are kept in `settings.json` (`find`) and sent to every note.
 - **Hidden notes and the shortcuts.** Both are menus of the popup window:
   the hidden notes under a title, latest hidden first, each a card of its
-  note's colors, below the note (`web_note_window.show_hidden_list()`), and
+  note's colors, below the note (`web_note_window.HiddenList`), and
   the keyboard shortcuts, made from the actions (`menus.helpPage()`), in two
   columns with the version and where the notes are. The tray menu lists the
   open and the hidden notes in a submenu each instead, which the desktop
   draws by the icon and closes. No menu opens from outside a note: on a Wayland desktop an X
   app knows neither where the pointer is over the shell nor of a click on
   another app.
+- **The archive.** Archived notes are hidden notes kept out of the hidden
+  notes' list, count, Show all, and the tray. A card's button archives its
+  note, or in the archive unarchives it, and Archive and Hidden notes at
+  the list's foot switch lists; each sends a `change`, not a `pick`, so the
+  menu stays open and `HiddenList` shows it again as it is now.
 - **Opacity.** Everything below the title bar fades alike, text too, by
   the page (`--body-opacity`); the title bar stays solid, so a note is found
   and moved at any opacity, down to 0%. With Solid while in use

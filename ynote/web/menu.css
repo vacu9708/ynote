@@ -93,14 +93,22 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
   border-radius: 9px; padding: 1px 7px; }
 
 /* A note as a card: its paper, its title bar's color down the side, no icon
-   column, and a Show icon while pointed at. */
+   column, and its button while pointed at. */
 #menu:has(.card) { min-width: 250px; }
-.row.card { grid-template-columns: 1fr auto auto; margin: 3px 2px; padding: 8px 10px 8px 9px; border-radius: 7px;
+.row.card { grid-template-columns: 1fr auto; margin: 3px 2px; padding: 8px 10px 8px 9px; border-radius: 7px;
   border-left: 4px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); font-weight: 500; }
 .row.card .ic { display: none; }
-.row.card .show-ic { color: rgba(0, 0, 0, .45); opacity: 0; transition: opacity .1s; display: inline-flex; }
-.row.card.sel { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .12); }
-.row.card.sel .show-ic { opacity: 1; }
+/* Pointed at, a card darkens a little, under a firmer outline: clicked
+   anywhere, it shows its note. The paper is the card's own background, so
+   the shade is an inset shadow over it. */
+.row.card.sel { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22), inset 0 0 0 999px rgba(0, 0, 0, .06),
+  0 1px 3px rgba(0, 0, 0, .14); }
+/* A card's own button, as Archive, while pointed at. */
+.card-act { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  margin: -4px -4px -4px 6px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .1s; }
+.row.card.sel .card-act { opacity: 1; }
+.card-act:hover { background: rgba(0, 0, 0, .09); color: rgba(0, 0, 0, .8); }
 
 /* The emoji picker: a field to find them by name, a grid of the recent ones
    and every group, and the name of the one lit. */

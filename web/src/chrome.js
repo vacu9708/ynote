@@ -225,7 +225,7 @@ export function setupChrome(editor, post) {
     resultRows = list.map(m => {
       const row = el('div', {class: 'result', role: 'option'},
         el('b', {}, m.title || 'Untitled'), el('span', {class: 'snippet'}, mark(m.snippet, m.start, m.end)),
-        m.hidden ? el('span', {class: 'tag'}, 'hidden') : null);
+        m.tag ? el('span', {class: 'tag'}, m.tag) : null);
       row.addEventListener('mousedown', event => event.preventDefault());
       row.addEventListener('click', () => openMatch(m));
       return row;

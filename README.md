@@ -16,12 +16,13 @@ and open source (MIT)
   expands that fold away, checklists and numbered steps, headings, links,
   emoji, and pasted images
 
-![Top: find with All notes on, listing matches for restart in this note and in three hidden notes, and a note beside the Markdown it copies as. Bottom: the / menu open in a note, a note collapsed to its title bar, and a see-through note over a terminal](assets/ynote-features.png)
+![Top: find with All notes on, listing matches for restart in this note, in two hidden notes, and in an archived one, and a note beside the Markdown it copies as. Bottom: the / menu open in a note, a note collapsed to its title bar, and a see-through note over a terminal](assets/ynote-features.png)
 
 - **Type `/` to insert anything**, an emoji by its name too, or Markdown such
   as `**bold**` and `- `
-- **Find in every note**, hidden ones too, plain or as a regular expression:
-  hidden notes stay out of the way and work as runbooks
+- **Find in every note**, hidden and archived ones too, plain or as a regular
+  expression: hidden notes stay out of the way and work as runbooks, and old
+  ones rest in an archive
 - **Markdown in and out:** copy to other apps as Markdown, and code alone
   as it is, or export every note as a Markdown file; pasted Markdown keeps
   its formats

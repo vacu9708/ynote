@@ -5,6 +5,8 @@
 //
 // A menu is a list of items:
 //   {id, icon, label, md, keys: ['Ctrl', 'B'], on, check, disabled, danger}
+//   a note's card has colorName, and may have action: {id, icon, title},
+//   a button on the card; stay: chosen, the item leaves the menu open
 //   {sep: true}, {section: 'Table'}
 //   {header: 'Hidden notes', icon, count}: a menu's title, as the hidden
 //   notes' list has, so it says what it is
@@ -12,8 +14,9 @@
 //   {slider: {id, label, value, min, max, step, unit}}
 //   {stepper: {id, label, value, min, max}}
 //   {toggle: {id, label, value}}
-// Choosing an item sends {type: 'pick', id}; a swatch, slider, or stepper
-// sends {type: 'change', id, value} and leaves the menu open.
+// Choosing an item sends {type: 'pick', id}; a swatch, slider, or stepper,
+// a card's button, or an item that stays sends {type: 'change', id, value}
+// and leaves the menu open.
 //
 // {emoji: {recent}} shows the emoji picker instead: a field that finds them
 // by name, the recent ones, and every group; choosing one sends
@@ -62,7 +65,8 @@ function row(item) {
   }
   // A note, as in the hidden notes, is a little card of its own colors, as
   // Windows' Sticky Notes lists them: its paper, with its title bar's color
-  // down the side; pointed at, it offers to show the note.
+  // down the side. Clicked anywhere, it shows the note; its button, if it
+  // has one, shows while it is pointed at.
   const colors = item.colorName && (PALETTE[item.colorName] || PALETTE.yellow);
   const mark = item.icon ? strokeIcon(item.icon, 16) : null;
   const node = el('div', {class: ['row', item.on && 'on', item.danger && 'danger', item.disabled && 'off',
@@ -71,16 +75,30 @@ function row(item) {
   style: colors ? `background:${colors.paper};border-left-color:${colors.bar}` : null},
   el('span', {class: 'ic'}, mark),
   el('span', {class: 'label'}, item.label),
-  item.md ? el('span', {class: 'md'}, item.md) : el('span'),
-  colors ? el('span', {class: 'show-ic'}, strokeIcon('open', 14))
+  item.action ? cardButton(item.action) : item.md ? el('span', {class: 'md'}, item.md) : el('span'),
+  colors ? null
     : item.check !== undefined
       ? el('span', {class: 'chk' + (item.check ? ' checked' : '')}, item.check ? strokeIcon('check', 12) : null)
       : keysOf(item.keys));
   const index = rows.length;
   rows.push(node);
   node.addEventListener('mousemove', () => { if (current !== index) light(index); });
-  node.addEventListener('click', () => { if (!item.disabled) post({type: 'pick', id: item.id}); });
+  node.addEventListener('click', () => {
+    if (!item.disabled) post({type: item.stay ? 'change' : 'pick', id: item.id});
+  });
   return node;
+}
+
+// A button on a note's card, as Archive: it acts on the note, which the
+// card's own click would show.
+function cardButton(action) {
+  const button = el('button', {class: 'card-act', title: action.title, 'aria-label': action.title},
+    strokeIcon(action.icon, 16));
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    post({type: 'change', id: action.id});
+  });
+  return button;
 }
 
 function swatches(list) {

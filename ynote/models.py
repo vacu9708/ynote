@@ -15,6 +15,9 @@ DEFAULT_NOTE = {
     'h': 300,
     'on_top': False,
     'hidden': False,
+    # Kept out of the hidden notes, in their archive, and back there when
+    # hidden again after it was shown.
+    'archived': False,
     'sort_order': 0.0,
     'bold_ranges': [],
     'heading_ranges': [],
@@ -46,6 +49,7 @@ def normalize_note_data(data, note_id_factory=None):
     note['text'] = note.get('text') or ''
     note['on_top'] = bool(note.get('on_top', False))
     note['hidden'] = bool(note.get('hidden', False))
+    note['archived'] = bool(note.get('archived', False))
     note['sort_order'] = float(note.get('sort_order') or 0.0)
     note['bold_ranges'] = list(note.get('bold_ranges') or [])
     note['heading_ranges'] = list(note.get('heading_ranges') or [])

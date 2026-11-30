@@ -14,6 +14,9 @@ export const ICONS = {
   cross: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  // A box with its lid; with an arrow up out of it, out of the archive.
+  archive: ['M3 4h18v4H3z', 'M5 8v11h14V8', 'M10 12h4'],
+  unarchive: ['M3 4h18v4H3z', 'M5 8v11h14V8', 'M12 18v-6', 'M9.5 14.5L12 12l2.5 2.5'],
   hidden: ['M3 3l18 18', 'M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6a17 17 0 0 1-2.6 3.1M6.2 7.6A16 16 0 0 0 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.2-1', 'M9.9 10a3 3 0 0 0 4.1 4.1'],
   search: ['M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z', 'M20 20l-4.5-4.5'],
   bold: ['M7 5h6a3.5 3.5 0 0 1 0 7H7z', 'M7 12h7a3.5 3.5 0 0 1 0 7H7z'],

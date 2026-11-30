@@ -5,9 +5,10 @@ import subprocess
 
 import pytest
 
-from tests.e2e.driver import pixel, screenshot, settle, wait_until
-from tests.e2e.web import (WebNote, autostart_on, choose, menu_items, saved_field, saved_note,
-                           tray_click, tray_menu)
+from tests.e2e.driver import (Atspi, center, find_all, name, pixel, role, screenshot, settle,
+                              showing, wait_until)
+from tests.e2e.web import (WebNote, autostart_on, choose, menu_items, menu_open, saved_field,
+                           saved_note, tray_click, tray_menu)
 
 
 
@@ -165,6 +166,146 @@ def test_C9_show_all_in_the_tray_shows_every_hidden_note(app):
     wait_until(lambda: tray_hidden(app)[0] == 'Hidden Notes (2)', what='two hidden')
     tray_click(app, tray_hidden(app)[1][-1][0])
     wait_until(lambda: titles(app) == ['a', 'b', 'c'], what='every note shown')
+
+
+
+def first_of(app, *notes):
+    """The notes written and Ynote started; the first note, shown."""
+    app.write_notes(list(notes))
+    app.start()
+    return WebNote(app, app.note(notes[0]['title']).frame)
+
+
+def hidden_list(app, n):
+    """The note's Hidden notes, open."""
+    n.press('Note menu')
+    choose(app, 'Hidden notes')
+
+
+def cards(app):
+    """The notes the open list shows, by title, in order."""
+    return [i.get_name().split()[0] for i in menu_items(app)
+            if any(role(a) == 'push button' or role(a) == 'button' for a in find_all(i, lambda a: True))]
+
+
+def card_button(app, title, label):
+    """Point at a note's card and press its button, as Archive."""
+    item = wait_until(lambda: next((i for i in menu_items(app) if i.get_name().split()[0] == title), None),
+                      what=f'the card of {title!r}')
+    app.inp.move(*center(item))
+    settle(0.2)
+    button = next(a for a in find_all(item, lambda a: role(a) in ('push button', 'button'))
+                  if name(a) == label)
+    app.inp.click(*center(button))
+    settle(0.3)
+
+
+def test_C10_a_cards_archive_moves_its_note_to_the_archive_and_the_list_stays_open(app):
+    a, b, c = started(app, note('a', x=40, w=400), note('b', x=500, w=400), note('c', x=960, w=400))
+    b.press('Hide note')
+    c.press('Hide note')
+    hidden_list(app, a)
+    assert cards(app) == ['c', 'b']
+    card_button(app, 'b', 'Archive')
+    wait_until(lambda: cards(app) == ['c'], what='b gone from the hidden notes')
+    assert menu_open(app)
+    foot = next(i for i in menu_items(app) if i.get_name().startswith('Archive'))
+    assert '1' in foot.get_name(), foot.get_name()
+    wait_until(lambda: saved_note(app, 'b').get('archived') is True, what='b saved archived')
+    assert saved_note(app, 'b')['hidden'] is True
+
+
+def test_C11_archive_lists_the_archived_notes_latest_first_and_hidden_notes_goes_back(app):
+    a = first_of(app, note('a'),
+                   note('b', hidden=True, archived=True, sort_order=1.0, x=600),
+                   note('c', hidden=True, archived=True, sort_order=0.0, x=900),
+                   note('h', hidden=True, sort_order=0.0, x=1200))
+    hidden_list(app, a)
+    assert cards(app) == ['h']
+    choose(app, 'Archive')
+    wait_until(lambda: cards(app) == ['c', 'b'], what='the archive')
+    choose(app, 'Hidden notes')
+    wait_until(lambda: cards(app) == ['h'], what='the hidden notes again')
+    assert menu_open(app)
+
+
+def test_C12_an_archived_note_shown_goes_back_to_the_archive_when_hidden(app):
+    a = first_of(app, note('a', x=40, w=400),
+                   note('b', hidden=True, archived=True, sort_order=0.0, x=600),
+                   note('c', hidden=True, archived=True, sort_order=1.0, x=1000))
+    hidden_list(app, a)
+    choose(app, 'Archive')
+    wait_until(lambda: cards(app) == ['b', 'c'], what='the archive')
+    choose(app, 'c')
+    c = WebNote(app, app.note('c').frame)
+    assert titles(app) == ['a', 'c']
+    assert saved_note(app, 'c')['archived'] is True
+    c.press('Hide note')
+    wait_until(lambda: titles(app) == ['a'], what='c hidden')
+    hidden_list(app, a)
+    assert cards(app) == []
+    choose(app, 'Archive')
+    wait_until(lambda: cards(app) == ['c', 'b'], what='c first in the archive')
+
+
+def test_C13_unarchive_puts_the_note_first_in_the_hidden_notes(app):
+    a = first_of(app, note('a'),
+                   note('b', hidden=True, archived=True, x=600),
+                   note('h', hidden=True, x=1000))
+    hidden_list(app, a)
+    choose(app, 'Archive')
+    wait_until(lambda: cards(app) == ['b'], what='the archive')
+    card_button(app, 'b', 'Unarchive')
+    wait_until(lambda: cards(app) == [], what='b gone from the archive')
+    wait_until(lambda: saved_note(app, 'b').get('archived') is False, what='b saved unarchived')
+    choose(app, 'Hidden notes')
+    wait_until(lambda: cards(app) == ['b', 'h'], what='b first in the hidden notes')
+
+
+def test_C14_archived_notes_are_not_counted_or_listed_in_the_tray_as_hidden(app):
+    a = first_of(app, note('a'),
+                   note('h', hidden=True, x=600),
+                   note('z', hidden=True, archived=True, x=1000))
+    a.press('Note menu')
+    row = next(i for i in menu_items(app) if i.get_name().startswith('Hidden notes'))
+    assert '1' in row.get_name() and '2' not in row.get_name(), row.get_name()
+    app.inp.key('esc')
+    assert tray_hidden(app)[0] == 'Hidden Notes (1)'
+    assert [label for _i, label, _s in tray_hidden(app)[1]] == ['h', '---', 'Show All']
+
+
+def test_C15_show_all_leaves_the_archive_alone(app):
+    a = first_of(app, note('a', x=40, w=400),
+                   note('h', hidden=True, x=500, w=400),
+                   note('z', hidden=True, archived=True, x=960, w=400))
+    hidden_list(app, a)
+    choose(app, 'Show all')
+    wait_until(lambda: titles(app) == ['a', 'h'], what='the hidden note shown')
+    settle(0.5)
+    assert titles(app) == ['a', 'h']
+
+
+def test_C16_with_only_archived_notes_and_none_shown_ynote_makes_a_new_note(app):
+    app.write_notes([note('z', hidden=True, archived=True)])
+    app.start()
+    wait_until(lambda: len(app.notes()) == 1, what='a note')
+    assert titles(app) == ['Untitled']
+    assert saved_note(app, 'z')['hidden'] is True
+
+
+def test_C17_find_in_all_notes_finds_archived_notes_tagged_so(app):
+    a = first_of(app, note('a', 'here'),
+                   note('z', 'the old needle', hidden=True, archived=True, x=900))
+    a.click_text(10, 8)
+    app.inp.key('ctrl+f')
+    app.inp.key('alt+a')
+    app.inp.type('needle')
+    settle(0.6)
+    texts = [name(x) for x in find_all(a.frame, lambda x: True, limit=200) if showing(x)]
+    texts += [Atspi.Text.get_text(x, 0, -1) for x in find_all(
+        a.frame, lambda x: x.get_text_iface() is not None, limit=200)]
+    joined = ' | '.join(t for t in texts if t)
+    assert 'needle' in joined and 'archived' in joined, joined[:600]
 
 
 def tray_labels(app):

@@ -179,8 +179,9 @@ class PostItApp(Gtk.Application):
         return False
 
     def _rebuild_indicator_menu(self):
-        # Called whenever a note is hidden, shown, made, or deleted.
-        hidden = sum(1 for w in self.notes.values() if not w.get_visible())
+        # Called whenever a note is hidden, shown, made, deleted, archived,
+        # or unarchived.
+        hidden = len(self.hidden_notes())
         for w in self.notes.values():
             w.set_hidden_count(hidden)
         if self._indicator is None:
@@ -198,7 +199,7 @@ class PostItApp(Gtk.Application):
              for nid, w in self.notes.items() if w.get_visible()),
             key=lambda item: (item[0].lower(), item[1]),
         )
-        hidden_count = len(self.notes) - len(open_notes)
+        hidden_count = hidden
 
         # A short menu, the same length however many notes there are: the
         # actions first, then the notes in a submenu each, open and hidden,
@@ -423,9 +424,11 @@ class PostItApp(Gtk.Application):
         self.save_all()
 
     def searchable_notes(self, first=None):
-        # The searching note first, then visible notes, then hidden ones.
+        # The searching note first, then visible notes, then hidden ones,
+        # then archived ones.
         windows = sorted(self.notes.values(),
-                         key=lambda w: (w is not first, not w.get_visible()))
+                         key=lambda w: (w is not first, not w.get_visible(),
+                                        not w.get_visible() and w.archived))
         return [Note(w.note_id, w.title or UNTITLED_LABEL, not w.get_visible(),
                      w.buffer_text()) for w in windows]
 
@@ -562,7 +565,8 @@ class PostItApp(Gtk.Application):
         return used + [w for w in visible if w not in used]
 
     def show_all(self):
-        for w in self.notes.values():
+        """Every hidden note shown; the archive stays as it is."""
+        for _, w in self.hidden_notes():
             w.show()
             w.present()
         self._rebuild_indicator_menu()
@@ -576,15 +580,46 @@ class PostItApp(Gtk.Application):
         self._rebuild_indicator_menu()
         self.save_all()
 
-    def hidden_notes(self):
+    def hidden_notes(self, archived=False):
+        """The hidden notes, the latest hidden first, without the archived
+        ones; or with archived, the archive, the latest archived first."""
         return sorted(
-            [(nid, w) for nid, w in self.notes.items() if not w.get_visible()],
+            [(nid, w) for nid, w in self.notes.items()
+             if not w.get_visible() and w.archived == archived],
             key=lambda item: (
                 item[1].sort_order,
                 item[1].title.lower(),
                 item[0],
             ),
         )
+
+    def archived_notes(self):
+        return self.hidden_notes(archived=True)
+
+    def archive_note(self, note_id):
+        """Move a hidden note to the top of the archive."""
+        w = self.notes.get(note_id)
+        if w is None or w.archived:
+            return
+        w.archived = True
+        self.put_first_in_hidden([w])
+        self._rebuild_indicator_menu()
+        self.save_all()
+
+    def unarchive_note(self, note_id):
+        """Move a note from the archive to the top of the hidden notes."""
+        w = self.notes.get(note_id)
+        if w is None or not w.archived:
+            return
+        w.archived = False
+        self.put_first_in_hidden([w])
+        self._rebuild_indicator_menu()
+        self.save_all()
+
+    def tag_of(self, note_id):
+        """How find's All notes tags a note not on screen."""
+        w = self.notes.get(note_id)
+        return 'archived' if w is not None and w.archived else 'hidden'
 
     def move_hidden_note(self, note_id, direction):
         note = self.notes.get(note_id)
@@ -607,15 +642,18 @@ class PostItApp(Gtk.Application):
         self._rebuild_indicator_menu()
 
     def put_first_in_hidden(self, windows):
-        """Move just-hidden windows to the top of the hidden list.
+        """Move just-hidden windows to the top of the hidden list, or of the
+        archive for an archived one, as one shown from it goes back there.
 
-        The list runs from the most recently hidden note down, so a note
+        Each list runs from the most recently hidden note down, so a note
         hidden now goes first and the rest keep their order below it.
         """
-        first = {id(w) for w in windows}
-        rest = [(nid, w) for nid, w in self.hidden_notes() if id(w) not in first]
         ids = {id(w): nid for nid, w in self.notes.items()}
-        self._assign_sort_order([(ids.get(id(w)), w) for w in windows] + rest)
+        for archived in (False, True):
+            moved = [w for w in windows if w.archived == archived]
+            first = {id(w) for w in moved}
+            rest = [(nid, w) for nid, w in self.hidden_notes(archived) if id(w) not in first]
+            self._assign_sort_order([(ids.get(id(w)), w) for w in moved] + rest)
 
     def _assign_sort_order(self, notes):
         for index, (_, note) in enumerate(notes):

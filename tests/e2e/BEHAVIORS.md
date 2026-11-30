@@ -70,6 +70,14 @@ much effort for little).
 - C7 The note menu's Hidden notes tells how many notes are hidden
 - C8 The tray's Hidden Notes is a submenu of the tray menu, which the desktop draws by the icon and closes on a click elsewhere: the hidden notes, latest hidden first, then Show All; choosing one shows it (a list of Ynote's own opened far from the icon on GNOME, and stayed open after a click on another app, which Ynote never sees)
 - C9 Show All in the tray shows every hidden note
+- C10 A card's Archive, shown while it is pointed at, moves its note to the archive: the hidden notes change in place and stay open, and Archive at their foot counts it
+- C11 Archive, at the foot of the hidden notes, lists the archived notes in their place, the latest archived first; Hidden notes, at its foot, goes back
+- C12 Choosing an archived note shows it, still archived, and hidden again it goes first in the archive, not among the hidden notes
+- C13 A card's Unarchive, in the archive, puts its note first among the hidden notes
+- C14 Archived notes are not counted as hidden in the note menu, nor listed in the tray's Hidden Notes
+- C15 Show all shows the hidden notes and leaves the archive as it is
+- C16 With only archived notes and none shown, starting Ynote makes a new note, as with none at all
+- C17 Find's All notes finds archived notes too, tagged archived
 
 ## D. Arranging notes
 

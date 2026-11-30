@@ -16,7 +16,7 @@ can, since the README is mostly them:
   expands open and folded, a quote, a link, emoji, and a divider, in three
   colors, one pinned.
 - assets/ynote-features.png: in its first row, find in every note, which
-  lists matches in hidden notes too, and a note beside the Markdown it
+  lists matches in hidden and archived notes too, and a note beside the Markdown it
   copies as; in its second, the / menu open in a note, a note collapsed to
   its title bar, and a see-through note over a terminal.
 
@@ -220,7 +220,7 @@ def sample_notes():
     clear.line('See-through: the log shows behind')
     place(CLEAR_NOTE, 'Scratchpad', clear, 640, 570, 360, 200, 'pink', opacity=0.5, solid_in_use=False)
 
-    # Hidden runbooks that the search picture finds.
+    # Hidden runbooks that the search picture finds, and an archived one.
     k8s = NoteBuilder()
     k8s.line('kubectl rollout restart deploy/api', 'code_ranges')
     nginx = NoteBuilder()
@@ -236,6 +236,7 @@ def sample_notes():
         note = builder.note(note_id, title, x=0, w=340, h=200, hidden=True)
         note['sort_order'] = float(order)
         note['color'] = color
+        note['archived'] = note_id == 'deploy'
         out.append(note)
     return out
 
