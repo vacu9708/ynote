@@ -45,10 +45,6 @@ TERMINALS = [
 
 
 
-# Run again sooner than this, the same commands are a double click (seconds).
-AGAIN_AFTER = 1.0
-
-
 class NoTerminal(Exception):
     """No terminal Ynote knows how to start is installed."""
 

@@ -174,7 +174,7 @@ much effort for little).
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
-- J4 Emoji… (＋, /emoji, or Ctrl+.) finds emoji by name and puts one at the cursor; the ones used last come first. The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
+- J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys: Ctrl+. is the input method's own emoji, as ibus's, which took it before the note did. The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white, as DejaVu Sans drew 😀 [px]
 - J5b Emoji are drawn larger than the text, as in 1.x, without making their line taller [px]
 - J6 Link… (Ctrl+K, ＋, /link, a selection's or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
@@ -301,6 +301,7 @@ note.
 - T5 Esc closes a menu and nothing changes
 - T6 A color from the note menu is the note's, and saved
 - T7 Font size from the note menu is saved
+- T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, as in a browser, and is saved; it stops at the note menu's sizes, 8 to 32
 - T8 Right-click in a table cell offers rows and columns: Insert row below adds one
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
@@ -391,6 +392,7 @@ into it (test_run.py).
 - W11 What runs is not held to X11 on Wayland, as Ynote itself is: an app it starts picks its own way
 - W12 Run without a terminal stays with the block, after a restart too, as such a block is run that way each time
 - W13 Run, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile, so a double click or another click runs it once; back on it, Run runs again, in a new terminal or not
+- W14 Run from the right-click menu runs each time it is chosen: chosen there, it is meant
 
 ## X. A note among other windows
 

@@ -17,8 +17,8 @@ and open source (MIT)
 
 ![Top: find with All notes on, listing matches for restart in this note and in three hidden notes, and a note beside the Markdown it copies as. Bottom: the / menu open in a note, a note collapsed to its title bar, and a see-through note over a terminal](assets/ynote-features.png)
 
-- **Type `/` to insert anything**, or Markdown such as `**bold**` and `- `;
-  <kbd>Ctrl</kbd>+<kbd>.</kbd> finds an emoji by name
+- **Type `/` to insert anything**, an emoji by its name too, or Markdown such
+  as `**bold**` and `- `
 - **Find in every note**, hidden ones too, plain or as a regular expression:
   hidden notes stay out of the way and work as runbooks
 - **Markdown in and out:** copy to other apps as Markdown, and code alone

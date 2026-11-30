@@ -77,6 +77,22 @@ def test_T7_font_size_from_the_note_menu_is_saved(app, inp):
     saved_field(app, 'font_size', 16)
 
 
+def test_T7b_ctrl_scroll_makes_the_text_larger_or_smaller(app, inp):
+    note = start(app, 'hello')
+    x, y = note.text_point(20, 10)
+    inp.scroll(x, y, down=False, notches=2, mods=('ctrl',))
+    saved_field(app, 'font_size', 16)
+    inp.scroll(x, y, down=True, notches=1, mods=('ctrl',))
+    saved_field(app, 'font_size', 15)
+
+
+def test_T7b_ctrl_scroll_stops_at_the_largest_size(app, inp):
+    note = start(app, 'hello', font_size=31)
+    x, y = note.text_point(20, 10)
+    inp.scroll(x, y, down=False, notches=3, mods=('ctrl',))
+    saved_field(app, 'font_size', 32)
+
+
 def test_T8_right_click_in_a_table_cell_adds_a_row(app, inp):
     rows = [[{'text': 'k'}, {'text': 'v'}], [{'text': 'a'}, {'text': 'b'}]]
     note = start(app, '￼', tables=[{'offset': 0, 'rows': rows}])

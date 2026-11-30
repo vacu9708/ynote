@@ -202,3 +202,14 @@ def test_W11_an_app_started_from_a_block_is_not_held_to_x11_on_wayland(app, inp)
     note = note_of(app, code('echo "${GDK_BACKEND-unset}" > "$HOME/env.txt"'), WAYLAND_DISPLAY='wayland-test')
     press_run(app, note)
     assert home_file(app, 'env.txt') == 'unset'
+
+
+def test_W14_run_from_the_right_click_menu_runs_each_time(app, inp):
+    note = note_of(app, code('echo x >> "$HOME/count.txt"'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    for _ in range(2):
+        note.click_text(30, 10, button=3)
+        choose(app, 'Run')
+    wait_until(lambda: os.path.exists(os.path.join(app.home, 'count.txt'))
+               and open(os.path.join(app.home, 'count.txt')).read() == 'x\nx\n', what='two runs')

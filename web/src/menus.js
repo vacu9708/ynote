@@ -81,8 +81,8 @@ export function contextMenu(state, {link, hasSelection}) {
     // Without a terminal, kept with the block, for commands that start an
     // app and leave it.
     if (shell) {
-      items.push({id: 'no-terminal', icon: 'run', label: 'Run without a terminal', check: !block.node.attrs.terminal},
-        {id: 'run', icon: 'run', label: 'Run'});
+      items.push({id: 'run', icon: 'run', label: 'Run'},
+        {id: 'no-terminal', icon: 'run', label: 'Run without a terminal', check: !block.node.attrs.terminal});
     }
     items.push({id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
   }

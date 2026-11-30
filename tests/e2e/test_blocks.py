@@ -223,10 +223,12 @@ def test_K2_an_image_no_note_uses_is_cleaned_up(app):
 # ---------------------------------------------------------------- emoji
 
 
-def test_J4_ctrl_dot_finds_an_emoji_by_name_and_puts_it_at_the_cursor(app, inp):
+def test_J4_slash_emoji_finds_an_emoji_by_name_and_puts_it_at_the_cursor(app, inp):
     import json
-    note = start(app, 'go', at=(200, 10))
-    inp.key('ctrl+period')
+    note = start(app, 'go ', at=(200, 10))
+    inp.type('/emoji')
+    settle(0.3)
+    inp.key('enter')
     settle(0.8)
     # A picker of its size, a grid that scrolls, not every emoji at once.
     from tests.e2e.driver import extents, role
@@ -236,7 +238,7 @@ def test_J4_ctrl_dot_finds_an_emoji_by_name_and_puts_it_at_the_cursor(app, inp):
     inp.type('rocket')
     settle(0.3)
     inp.key('enter')
-    assert_saved(app, "paragraph('go🚀')", last_line=False)
+    assert_saved(app, "paragraph('go 🚀')", last_line=False)
     with open(os.path.join(app.conf, 'settings.json'), encoding='utf-8') as f:
         assert json.load(f)['emoji_recent'][0] == '🚀'
 

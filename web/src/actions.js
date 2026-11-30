@@ -66,7 +66,8 @@ export const ACTIONS = [
   {id: 'expand', group: 'Insert', label: 'Expand', icon: 'expand', md: '/expand', ...edit(cmd.insertExpand)},
   {id: 'image', group: 'Insert', label: 'Image…', icon: 'image', keys: ['Ctrl', 'V'],
     run: ({post}) => { post({type: 'choose-image'}); return true; }, enabled: () => true},
-  {id: 'emoji', group: 'Insert', label: 'Emoji…', icon: 'emoji', md: '/emoji', keys: ['Ctrl', '.'],
+  // No keys: Ctrl+. is the input method's own emoji, as ibus's.
+  {id: 'emoji', group: 'Insert', label: 'Emoji…', icon: 'emoji', md: '/emoji',
     run: ({chrome}) => { chrome.openEmoji(); return true; }, enabled: () => true},
   // Typed as // where a word starts, as in Confluence (editor.js).
   {id: 'link', group: 'Insert', label: 'Link…', icon: 'link', md: '[text](url)', keys: ['Ctrl', 'K'],
@@ -108,6 +109,7 @@ export const ACTIONS = [
   {id: 'autostart', group: 'Notes', label: 'Start at login', icon: 'power', window: true},
   {id: 'quit', group: 'Notes', label: 'Quit Ynote', icon: 'quit', window: true},
   {id: 'snap', group: 'Arranging notes', label: 'Snap to a half of the screen', keys: ['Alt', '← →'], page: true},
+  {id: 'zoom', group: 'Arranging notes', label: 'Larger or smaller text', keys: ['Ctrl', 'Scroll'], page: true},
   {id: 'step', group: 'Arranging notes', label: 'Step through notes', keys: ['Alt', 'Scroll'], page: true},
   {id: 'maximize', group: 'Arranging notes', label: 'Maximize, on the title bar', keys: ['Double-click'], page: true},
 ];

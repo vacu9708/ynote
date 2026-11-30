@@ -546,7 +546,6 @@ export function setupChrome(editor, post) {
     else if (ctrl && !event.shiftKey && key === 'w') id = 'hide';
     else if (ctrl && !event.shiftKey && key === 'f') id = 'find';
     else if (ctrl && event.shiftKey && key === 'm') id = 'copy-markdown';
-    else if (ctrl && !event.shiftKey && key === '.') id = 'emoji';
     else if (ctrl && !event.shiftKey && key === 'k') id = 'link';
     else if (event.key === 'Escape' && !findBar.hidden) { event.preventDefault(); closeFind(); return; }
     else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {

@@ -104,6 +104,18 @@ def add_recent_emoji(emoji):
     return recent
 
 
+# The font sizes a note takes, as the note menu's (web/src/menus.js).
+MIN_FONT_SIZE, MAX_FONT_SIZE = 8, 32
+
+# A link opened again sooner than this (seconds) is a click that came twice.
+CLICK_AGAIN_AFTER = 1.0
+
+
+def _ctrl_only(event):
+    mods = event.state & Gtk.accelerator_get_default_mod_mask()
+    return mods == Gdk.ModifierType.CONTROL_MASK
+
+
 def _alt_only(event):
     mods = event.state & Gtk.accelerator_get_default_mod_mask()
     return mods == Gdk.ModifierType.MOD1_MASK
@@ -317,7 +329,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             self._send(bodyOpacity=value)
 
     def _do_set_font_size(self, message):
-        self._font_size = min(32, max(8, int(message.get('size', 14))))
+        self._font_size = min(MAX_FONT_SIZE, max(MIN_FONT_SIZE, int(message.get('size', 14))))
         self._queue_save()
 
     def _do_new_note(self, _message):
@@ -406,7 +418,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         now = time.monotonic()
         last = getattr(self, '_last_link', None)
         self._last_link = (url, now)
-        if last and last[0] == url and now - last[1] < run.AGAIN_AFTER:
+        if last and last[0] == url and now - last[1] < CLICK_AGAIN_AFTER:
             return
         self.app.open_uri(url)
 
@@ -414,15 +426,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         commands = run.commands_of(message.get('commands') or '')
         if commands is None:
             return
-        terminal = message.get('terminal', True) is not False
-        # The same commands again within a moment are a double click, not
-        # a second run; later, Run runs them again.
-        now = time.monotonic()
-        last = getattr(self, '_last_run', None)
-        self._last_run = ((commands, terminal), now)
-        if last and last[0] == (commands, terminal) and now - last[1] < run.AGAIN_AFTER:
-            return
-        if not terminal:
+        # A double click on Run runs once by the button, which stays pressed
+        # (views.js); from the right-click menu, each Run is meant.
+        if message.get('terminal', True) is False:
             run.run_detached(commands)
             return
         try:
@@ -557,6 +563,19 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             print(f'ynote: scroll {event.direction} delta {dx},{dy} state {int(event.state)} '
                   f'stop {getattr(event, "is_stop", None)} time {event.time} in {self.title!r} '
                   f'active {self.is_active()}', file=sys.stderr, flush=True)
+        # Ctrl + scroll makes the text larger or smaller, as in a browser: a
+        # step for each notch, a touchpad's small amounts adding up to one.
+        if _ctrl_only(event):
+            self._zoom_amount = getattr(self, '_zoom_amount', 0.0) + self.app.scroll_amount(event)
+            steps = int(self._zoom_amount)
+            if steps:
+                self._zoom_amount -= steps
+                size = min(MAX_FONT_SIZE, max(MIN_FONT_SIZE, self._font_size - steps))
+                if size != self._font_size:
+                    self._font_size = size
+                    self._send(fontSize=size)
+                    self._queue_save()
+            return True
         # Alt + scroll steps through the notes (PostItApp.scroll_notes()).
         if not _alt_only(event):
             return False
