@@ -155,7 +155,10 @@ def write_terminal_image(path):
 def sample_notes():
     debug = NoteBuilder()
     debug.line('Repro', 'heading_ranges')
-    debug.language('bash').line('curl -i $STAGING/api/orders', 'code_ranges')
+    # Shell commands, in colors: a comment, a string with a variable, a
+    # pipe, and a common command.
+    debug.language('bash').line('# reproduce on staging', 'code_ranges')
+    debug.line('curl -i "$STAGING/api/orders" | grep -i retry', 'code_ranges')
     debug.line('kubectl logs deploy/api --since=10m', 'code_ranges')
     debug.image(TERMINAL_IMAGE)
     debug.line('Cause', 'heading_ranges')
@@ -387,11 +390,16 @@ getSelection().addRange(range);
 SELECT_COMMAND = """{
 const pre = document.querySelector('pre code') || document.querySelector('pre');
 document.querySelector('.ProseMirror').focus();
-const text = pre.firstChild;
-const at = text.data.indexOf('kubectl logs');
+// The block's text is in pieces, as shell commands are drawn in colors: the
+// one where the command starts, to the end of the block's last.
+const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+const texts = [];
+while (walker.nextNode()) texts.push(walker.currentNode);
+const text = texts.find(t => t.data.includes('kubectl logs'));
+const last = texts[texts.length - 1];
 const range = document.createRange();
-range.setStart(text, at);
-range.setEnd(text, text.data.length);
+range.setStart(text, text.data.indexOf('kubectl logs'));
+range.setEnd(last, last.data.length);
 getSelection().removeAllRanges();
 getSelection().addRange(range);
 document.querySelector('.code-copy').style.opacity = 1;

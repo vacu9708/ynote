@@ -10,14 +10,15 @@ and open source (MIT)
 
 ![Ynote at work: a note is written from the start, its heading, checklist, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; a note collapsed to its title bar opens; Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; an expand opens and folds; and a hidden note is found from another note and shows again](assets/ynote-demo.gif)
 
-- **Commands a click away:** copy a code block, or one command by
-  double-clicking its line, or run it in your terminal and shell
+- **Commands a click away**, in colors as Ubuntu shows a script: copy a code
+  block, or one command by double-clicking its line, or run it in your
+  terminal and shell, or without one, to stop when it hangs
 - **Everything a note needs:** tables whose cells hold lists and code,
   expands that fold away, checklists and numbered steps, headings, links,
   emoji, pasted images, and links to files and folders, dropped in from your
   file manager, that open with a click
 
-![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block with one command selected and its Run and Copy buttons, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, a quote, and links to a folder and a file; and a blue to-do list with a link](assets/ynote-screenshot.png)
+![Three Ynote notes: a pinned yellow note debugging a 502 error with a heading, a code block of shell commands in colors with one command selected and its Run and Copy buttons, a log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of services, an open expand holding a checklist, a folded expand, a quote, and links to a folder and a file; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
 - **Type `/` to insert anything**, an emoji by its name too, or Markdown such
   as `**bold**` and `- `
