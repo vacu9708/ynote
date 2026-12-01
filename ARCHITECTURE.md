@@ -264,8 +264,9 @@ sequenceDiagram
   for Delete and Backspace: they move the cursor over it, never anything
   into or out of the expand, nor select it whole, nor change its folded
   lines, which are not seen (`editor.js`).
-- **Following Confluence.** Where Ynote 1.x and Confluence differ, the
-  editor does as Confluence does: Enter on an empty line of an expand or of
+- **Confluence as the reference.** Where Ynote 1.x and Confluence differ,
+  the editor mostly does as Confluence does, and otherwise where that
+  works better (BEHAVIORS.md says why): Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,
   Right at the very end of a table or a code block puts the cursor after it,
   and Left at the very start of one, or of an expand, before it, where

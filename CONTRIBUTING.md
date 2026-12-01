@@ -108,8 +108,9 @@ end-to-end test leaves a screenshot and the app's log in `tests/e2e/out/`.
   A simple feature with little room for edge cases, or whose failure hardly
   matters, is left out until it matters, as opacity and two monitors are;
   weigh that before building test machinery for it.
-- **When what should happen is unclear**, do as Confluence does, and note any
-  exception and why in BEHAVIORS.md.
+- **When what should happen is unclear**, look at what Confluence does, and
+  other editors people know, then do what works best for the person
+  writing; note in BEHAVIORS.md where Ynote does otherwise and why.
 
 To look at the real window yourself, render it under
 `xvfb-run -a dbus-run-session -- python3 …`, with a throwaway `HOME`, never
@@ -166,7 +167,8 @@ project page, `docs/index.html`, show the same pictures.
   bold labels.
 - Every command keeps the cursor in view (`scrollIntoView()` on its
   transaction).
-- Where Ynote 1.x and Confluence differ, do as Confluence does.
+- The goal is the best editing experience. Confluence is the first
+  reference, not a rule: where it surprises or loses work, do better.
 - Code, comments, docs, commit messages, and test data are in English, but
   for Korean text that tests how Korean is handled.
 
