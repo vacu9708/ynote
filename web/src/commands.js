@@ -23,6 +23,31 @@ export function ancestor(state, type) {
   return null;
 }
 
+// Whether the selection is all in one expand's title: a line of text,
+// which takes no blocks, so the block commands and inserts are off there
+// (their buttons and / items too), as Confluence's title is plain text.
+export function inTitle(state) {
+  const {$from, $to} = state.selection;
+  return $from.parent.type === expand_title && $from.sameParent($to);
+}
+
+// A selection from before an expand that ends at the very start of its
+// title, as Shift+Down or a drag past the line above ends it, holds none of
+// that expand: what is copied, cut, deleted, or typed over ends before it.
+// Taken as it was, the title's text joined the line above, or an empty
+// expand went along. Starting at another expand's title start, before the
+// one it ends at, that expand goes whole (whole). Null for any other.
+export function rangeBeforeTitle(state) {
+  const {selection} = state;
+  const {$from, $to} = selection;
+  if (!(selection instanceof TextSelection) || $to.parentOffset || $to.parent.type !== expand_title
+      || $from.pos >= $to.start()) return null;
+  const to = $to.before(-1);
+  const whole = !$from.parentOffset && $from.parent.type === expand_title && $from.after(-1) <= to;
+  const from = whole ? $from.before(-1) : $from.pos;
+  return from < to ? {from, to, whole} : null;
+}
+
 // A list of either kind.
 export function isList(type) {
   return type === bullet_list || type === ordered_list;
@@ -33,6 +58,7 @@ export function headingActive(state) {
 }
 
 export function toggleHeading(state, dispatch) {
+  if (inTitle(state)) return false;
   if (headingActive(state)) return setBlockType(paragraph)(state, dispatch);
   // A list item or a line of code is never made a heading, as in 1.x.
   if (ancestor(state, list_item) || state.selection.$from.parent.type === code_block) return false;
@@ -84,7 +110,14 @@ function markdownLines(doc, from, to) {
 }
 
 export function toggleCodeBlock(state, dispatch) {
-  const {$from, $to, from, to} = state.selection;
+  if (inTitle(state)) return false;
+  let {$from, $to, from, to} = state.selection;
+  // From an expand's title on, the lines after it: the title stays.
+  if ($from.parent.type === expand_title) {
+    from = $from.after() + 1;
+    if (from > to) return false;
+    $from = state.doc.resolve(from);
+  }
   // A block of code made plain again: a line for each of its lines, the
   // Markdown in them kept as text.
   if ($from.parent.type === code_block && $from.sameParent($to)) {
@@ -99,7 +132,11 @@ export function toggleCodeBlock(state, dispatch) {
     return true;
   }
   // Within one line: that line becomes code.
-  if ($from.parent.isTextblock && $from.sameParent($to)) return setBlockType(code_block)(state, dispatch);
+  if ($from.parent.isTextblock && $from.sameParent($to)) {
+    if ($from === state.selection.$from) return setBlockType(code_block)(state, dispatch);
+    if (dispatch) dispatch(state.tr.setBlockType(from, to, code_block).scrollIntoView());
+    return true;
+  }
   // Lines selected over several blocks become one block of code, a line
   // each, their formats as Markdown, as in 1.x. Not over an image, which
   // code cannot hold: it would be lost.
@@ -200,6 +237,7 @@ export function setListType(tr, pos, type) {
 // this kind back into lines.
 function toggleList(checked, type = bullet_list) {
   return (state, dispatch) => {
+    if (inTitle(state)) return false;
     const items = selectedItems(state);
     if (items.length) {
       const list = listOf(state);
@@ -233,6 +271,7 @@ export const toggleChecklist = toggleList(false);
 export const toggleNumbered = toggleList(null, ordered_list);
 
 export function toggleQuote(state, dispatch) {
+  if (inTitle(state)) return false;
   if (ancestor(state, blockquote)) return lift(state, dispatch);
   return wrapIn(blockquote)(state, dispatch);
 }
@@ -272,7 +311,7 @@ export function toggleExpandAtTitle(state, dispatch) {
 // line is empty, below it when the cursor ends it, else splitting the line
 // there. The cursor goes on below it, on a line made when there is none.
 export function insertDivider(state, dispatch) {
-  if (state.selection.$from.parent.type === code_block) return false;
+  if (state.selection.$from.parent.type === code_block || inTitle(state)) return false;
   if (dispatch) {
     const tr = state.tr.deleteSelection();
     const $pos = tr.selection.$from;
@@ -299,6 +338,7 @@ export function insertDivider(state, dispatch) {
 
 // An expand, holding the selected lines when there are some, as in 1.x.
 export function insertExpand(state, dispatch) {
+  if (inTitle(state)) return false;
   const {$from, $to, empty} = state.selection;
   const range = $from.blockRange($to);
   if (!range) return false;
@@ -332,7 +372,7 @@ export function insertExpand(state, dispatch) {
 const TABLE_ROWS = 3, TABLE_COLS = 3;
 export function insertTable(state, dispatch) {
   const rows = TABLE_ROWS, cols = TABLE_COLS;
-  if (isInTable(state)) return false;
+  if (isInTable(state) || inTitle(state)) return false;
   if (dispatch) {
     const row = type => table_row.create(null,
       Array.from({length: cols}, () => type.createAndFill()));

@@ -8,6 +8,7 @@ import {Slice, Fragment} from 'prosemirror-model';
 import {CellSelection, TableMap, isInTable, selectionCell,
   __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
+import {rangeBeforeTitle} from './commands.js';
 import {TextSelection} from 'prosemirror-state';
 
 function post(message) {
@@ -72,7 +73,11 @@ window.ynote = {
 
   // The clipboard, which the app keeps (web_note_window.py).
   cut() {
-    editor.run((state, dispatch) => { dispatch(state.tr.deleteSelection().scrollIntoView()); return true; });
+    editor.run((state, dispatch) => {
+      const range = rangeBeforeTitle(state);
+      dispatch((range ? state.tr.delete(range.from, range.to) : state.tr.deleteSelection()).scrollIntoView());
+      return true;
+    });
   },
   // Files dropped, pasted, or chosen (web_note_window.insert_files()): links
   // and images, put in as a paste is. at, (x, y) in the page, is where they
@@ -153,6 +158,13 @@ window.ynote = {
         dispatch(state.tr.insertText(text).scrollIntoView().setMeta('uiEvent', 'paste'));
         return true;
       }
+      // An expand's title is one line: the lines go in on it, a space
+      // between them, as Ctrl+V puts them there.
+      const {$from, $to} = state.selection;
+      if ($from.parent.type === schema.nodes.expand_title && $from.sameParent($to)) {
+        dispatch(state.tr.insertText(text.replace(/\s+/g, ' ').trim()).scrollIntoView().setMeta('uiEvent', 'paste'));
+        return true;
+      }
       const lines = text.split('\n').map(line =>
         schema.nodes.paragraph.create(null, line ? schema.text(line) : null));
       dispatch(state.tr.replaceSelection(new Slice(Fragment.from(lines), 1, 1)).scrollIntoView().setMeta('uiEvent', 'paste'));
@@ -190,21 +202,20 @@ function pasteCells(state, dispatch, cells) {
 // is the editor's own, as on any line: the cursor goes to the end, and a
 // drag selects up from there.
 
-// A selection that ends at the very start of an expand's title, as one
-// dragged or Shift+Down past the end of what is above it, holds none of
-// that expand: what goes on the clipboard ends before it, and holds a whole
-// expand when it starts at its title's start. Taken as it was, an empty
-// expand went along, out as an empty <details> and back in as one. A cut
-// still deletes the selection as it is.
+// What a copy takes: a selection that ends at an expand's title start ends
+// before that expand (rangeBeforeTitle()); one from the end of an expand's
+// title into its lines takes those lines alone, not an expand with no title.
 function copied(state) {
   const {selection, doc} = state;
+  const range = rangeBeforeTitle(state);
+  if (range) return doc.slice(range.from, range.to);
   const {$from, $to} = selection;
-  const title = schema.nodes.expand_title;
-  if (!(selection instanceof TextSelection) || $to.parentOffset || $to.parent.type !== title
-      || $from.pos >= $to.start()) return selection.content();
-  const end = $to.before(-1);
-  const from = !$from.parentOffset && $from.parent.type === title ? $from.before(-1) : $from.pos;
-  return from < end ? doc.slice(from, end) : selection.content();
+  if (selection instanceof TextSelection && $from.parent.type === schema.nodes.expand_title
+      && $from.parentOffset === $from.parent.content.size && $to.pos > $from.after()
+      && $to.pos < $from.after(-1)) {
+    return doc.slice($from.after(), $to.pos);
+  }
+  return selection.content();
 }
 
 // What is selected goes with a copy or a cut; a cut then deletes it.

@@ -258,6 +258,11 @@ sequenceDiagram
   note, so the cursor can go below anything. Typing in an empty header cell
   starts bold; a double click in code selects a line, a triple the block;
   short inline code stays on one line.
+- **Expands.** A title is one line of text: the block commands are off in
+  it (`commands.inTitle()`), so their buttons and / items are too, and
+  blocks pasted in it go in as their text. Delete and Backspace at an
+  expand's edges never select it whole nor change its folded lines, which
+  are not seen (`editor.js`).
 - **Following Confluence.** Where Ynote 1.x and Confluence differ, the
   editor does as Confluence does: Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,
@@ -280,7 +285,10 @@ sequenceDiagram
   X, V, and Shift+V in its keymap, in turn with the keys before them, and
   posts `clipboard` with what is selected, as a ProseMirror slice; one
   ending at the very start of an expand's title stops before that expand
-  (`copied()` in `note.js`). The window
+  (`commands.rangeBeforeTitle()`, which typing, deleting, and cutting over
+  such a selection keep to as well, Korean composing included), and one
+  from a title's end into its lines takes those lines (`copied()` in
+  `note.js`). The window
   turns it into a 1.x rich state (`convert.state_of()`), puts its Markdown on
   the clipboard (`markdown.to_markdown()`), or its text when it is all code,
   and keeps the slice, which a paste into a note uses while Ynote still owns

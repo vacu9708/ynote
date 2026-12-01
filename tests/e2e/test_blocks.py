@@ -15,6 +15,7 @@ from tests.e2e.web import WebNote, assert_saved, choose, fake_browser, start
 B = '• '
 ANCHOR = '￼'
 OPEN, END = '▾ ', '⁤'
+FOLDED = '▸ '
 # Two expands, one right below the other.
 TWO = OPEN + 'A\na\n' + END + '\n' + OPEN + 'B\nb\n' + END
 
@@ -179,6 +180,38 @@ CASES = {
     'M5 Delete at its last line end takes the line after into it, as in Confluence': (
         (OPEN + 'T\nbody\n' + END + '\nz',), {}, ['^down', '^end', '^delete', 'Y'],
         "expand(expand_title('T') paragraph('bodyY') paragraph('z'))"),
+    'M12 Delete at the end of a title leaves a first line with text': (
+        (OPEN + 'T\nbody\n' + END,), {}, ['^delete', 'X'], "expand(expand_title('TX') paragraph('body'))"),
+    'M12 Delete at the end of a title takes an empty first line away': (
+        (OPEN + 'T\n\nbody\n' + END,), {}, ['^delete', 'X'], "expand(expand_title('TX') paragraph('body'))"),
+    'M12 Delete at the end of a folded title leaves its lines': (
+        (FOLDED + 'T\nbody\n' + END,), {}, ['^delete', 'X'], "expand[closed](expand_title('TX') paragraph('body'))"),
+    'M13 Delete at the end of the line above an expand goes to its title': (
+        ('a\n' + OPEN + 'T\nbody\n' + END,), {}, ['^delete', 'X'],
+        "paragraph('a') expand(expand_title('XT') paragraph('body'))"),
+    'M13 the same above a folded expand': (
+        ('a\n' + FOLDED + 'T\nbody\n' + END,), {}, ['^delete', 'X'],
+        "paragraph('a') expand[closed](expand_title('XT') paragraph('body'))"),
+    'M13 Delete on an empty line above an expand takes the line away': (
+        ('a\n\n' + OPEN + 'T\nbody\n' + END,), {}, ['^down', '^delete', 'X'],
+        "paragraph('a') expand(expand_title('XT') paragraph('body'))"),
+    'M14 Backspace at the start of the line after a folded expand goes to its title': (
+        (FOLDED + 'T\nbody\n' + END + '\nz',), {}, ['^ctrl+end', '^home', '^backspace', 'X'],
+        "expand[closed](expand_title('TX') paragraph('body')) paragraph('z')"),
+    'M14 Backspace on an empty line after a folded expand takes the line away': (
+        (FOLDED + 'T\nbody\n' + END + '\n\nz',), {}, ['^ctrl+end', '^up', '^backspace', 'X'],
+        "expand[closed](expand_title('TX') paragraph('body')) paragraph('z')"),
+    'M15 typing over a selection from the line above to a title start leaves the title': (
+        ('a\n' + OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', 'Q'],
+        "paragraph('aQ') expand(expand_title('T') paragraph('body'))"),
+    'M15 Backspace over it leaves the title too': (
+        ('a\n' + OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', '^backspace', 'X'],
+        "paragraph('aX') expand(expand_title('T') paragraph('body'))"),
+    'M16 Code block over a title and its lines makes the lines code and keeps the title': (
+        (OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', '^ctrl+shift+c'],
+        "expand(expand_title('T') code_block('body'))"),
+    'M17 a block typed as / in a title is not offered: /table and Enter fold it': (
+        (OPEN + 'T\nbody\n' + END,), {}, [' /table', '^enter'], "expand[closed](expand_title('T /table') paragraph('body'))"),
     'M6 Backspace at the title start keeps what it holds': (
         (OPEN + 'T\nbody\n' + END,), {}, ['^home', '^backspace'], "paragraph('T') paragraph('body')"),
 }

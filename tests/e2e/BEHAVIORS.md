@@ -253,6 +253,12 @@ much effort for little).
 - M9 An expand copies as `<details>` and pastes back as an expand (V8)
 - M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away (it went back and forth between the title and the line)
 - M11 An expand's right-click menu deletes it with all it holds, as a table's does; Ctrl+Z brings it back
+- M12 Delete at the end of a title takes an empty first line below it away, as Backspace there does (M10); else it does nothing, open or folded (it selected the first line, which typing replaced, unseen when folded)
+- M13 Delete at the end of the line right above an expand goes to the start of its title, taking an empty line away (it selected the whole expand, unseen, which typing replaced; Confluence does so for English, while Korean went into the expand)
+- M14 Backspace at the start of the line right after a folded expand goes to the end of its title, taking an empty line away (it took the line into the hidden lines)
+- M15 A selection from before an expand that ends at the very start of its title, as Shift+Down from the line above makes, holds none of it: typing, Korean too, Backspace, Delete, a cut, or a copy stop before the expand (the title's text joined the line above, and Korean took the expand's lines out of it)
+- M16 Code block over a title and the lines after it makes those lines code and keeps the title (the title's text went into the code)
+- M17 A title is one line of text: Heading, lists, Quote, Code block, Table, Divider, and Expand are off there, in the toolbar and the / menu (a table went after the expand, an expand into it); Markdown typed in it stays as typed
 
 ## N. Clipboard
 
@@ -406,8 +412,9 @@ Markdown on the clipboard; the right-click menu does the same.
 - V13 Lines copied from inside an expand go out as those lines, and paste so (the expand's first line became the title of an expand around them)
 - V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it (it went as `<details>` titled by the code)
 - V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole (an empty `<details>` went along, and pasted as an empty folded expand)
-- V16 An expand's title is one line of text, as in Confluence: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats (blocks split the title, and the expand in two, or made a new expand around them)
+- V16 An expand's title is one line of text, as in Confluence: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats, and Ctrl+Shift+V's lines go in on it too (blocks split the title, and the expand in two, or made a new expand around them)
 - V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image (other apps got no picture)
+- V18 Lines copied from the end of an expand's title into its lines go out as those lines (an expand with an empty title went)
 
 ## W. Running commands
 

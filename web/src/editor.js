@@ -291,6 +291,124 @@ function unwrapExpand(state, dispatch) {
   return true;
 }
 
+// Backspace or Delete over a selection that ends at an expand's title
+// start deletes what comes before the expand (rangeBeforeTitle()).
+function deleteBeforeTitle(state, dispatch) {
+  const range = cmd.rangeBeforeTitle(state);
+  if (!range) return false;
+  if (dispatch) {
+    const tr = state.tr.delete(range.from, range.to);
+    tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map(range.from, -1)), -1));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
+}
+
+// Typing over such a selection puts the text before the expand. Korean,
+// composed by the input method, goes past handleTextInput: the selection is
+// taken away as composing starts, so it is composed where the cursor is
+// left, rather than over the title, which it pulled out of the expand.
+function clearBeforeTitle(view) {
+  const {state} = view;
+  const range = cmd.rangeBeforeTitle(state);
+  if (!range) return;
+  const tr = state.tr;
+  if (range.whole) {
+    tr.replaceWith(range.from, range.to, paragraph.create());
+    tr.setSelection(TextSelection.create(tr.doc, range.from + 1));
+  } else {
+    tr.delete(range.from, range.to);
+    tr.setSelection(TextSelection.create(tr.doc, range.from));
+  }
+  view.dispatch(tr);
+}
+
+const typingBeforeTitle = new Plugin({props: {
+  handleDOMEvents: {
+    keydown(view, event) {
+      if (event.keyCode === 229 || event.key === 'Process') clearBeforeTitle(view);
+      return false;
+    },
+    compositionstart(view) { clearBeforeTitle(view); return false; },
+    beforeinput(view, event) {
+      if (event.inputType === 'insertCompositionText') clearBeforeTitle(view);
+      return false;
+    },
+  },
+  handleTextInput(view, from, to, text) {
+  const {state} = view;
+  const range = cmd.rangeBeforeTitle(state);
+  if (!range || from !== state.selection.from || to !== state.selection.to) return false;
+  const tr = state.tr;
+  if (range.whole) {
+    tr.replaceWith(range.from, range.to, paragraph.create(null, schema.text(text)));
+    tr.setSelection(TextSelection.create(tr.doc, range.from + 1 + text.length));
+  } else {
+    tr.insertText(text, range.from, range.to);
+    tr.setSelection(TextSelection.create(tr.doc, range.from + text.length));
+  }
+  view.dispatch(tr.scrollIntoView());
+  return true;
+}}});
+
+// Delete at the end of an expand's title takes away an empty first line
+// below it, as Backspace there does (backspaceAtExpandStart()); else it
+// does nothing: it selected the first line, which typing then replaced,
+// unseen when the expand is folded.
+function deleteAtTitleEnd(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parent.type !== expand_title
+      || $cursor.parentOffset !== $cursor.parent.content.size) return false;
+  const box = $cursor.node(-1);
+  const first = box.child(1);
+  if (box.attrs.open && box.childCount > 2 && first.type === paragraph && !first.content.size && dispatch) {
+    const at = $cursor.after();
+    dispatch(state.tr.delete(at, at + first.nodeSize).scrollIntoView());
+  }
+  return true;
+}
+
+// Delete at the end of the line right above an expand goes to the start of
+// its title, taking an empty line away. It selected the whole expand,
+// unseen, which typing then replaced, all it holds with it (Confluence
+// does so for English, while Korean went into the expand).
+function deleteBeforeExpand(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parentOffset !== $cursor.parent.content.size || $cursor.depth < 1) return false;
+  let $after = state.doc.resolve($cursor.after());
+  while (!$after.nodeAfter && $after.depth > 0) $after = state.doc.resolve($after.after());
+  const next = $after.nodeAfter;
+  if (!next || next.type !== expand) return false;
+  if (dispatch) {
+    const tr = state.tr;
+    const empty = $cursor.parent.type === paragraph && !$cursor.parent.content.size
+      && $cursor.node(-1).childCount > 1 && $after.pos === $cursor.after();
+    if (empty) tr.delete($cursor.before(), $cursor.after());
+    tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map($after.pos) + 2));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
+}
+
+// Backspace at the start of the line right after a folded expand goes to
+// the end of its title, taking an empty line away; it took the line into
+// the expand's hidden lines.
+function backspaceAfterFolded(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parentOffset || $cursor.depth < 1) return false;
+  const line = $cursor.before();
+  const before = state.doc.resolve(line).nodeBefore;
+  if (!before || before.type !== expand || before.attrs.open) return false;
+  if (dispatch) {
+    const tr = state.tr;
+    if ($cursor.parent.type === paragraph && !$cursor.parent.content.size) tr.delete(line, $cursor.after());
+    const box = line - before.nodeSize;
+    tr.setSelection(TextSelection.create(tr.doc, box + 2 + before.child(0).content.size));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
+}
+
 function insertTab(state, dispatch) {
   if (dispatch) dispatch(state.tr.insertText('\t').scrollIntoView());
   return true;
@@ -314,9 +432,9 @@ const keys = keymap({
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
   'ArrowLeft': leftOutOfBlock,
   'ArrowUp': outOfCode('up'),
-  'Backspace': chainCommands(cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
+  'Backspace': chainCommands(deleteBeforeTitle, backspaceAfterFolded, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, cmd.backspaceAfterList, cmd.backspaceAfterTable),
-  'Delete': cmd.deleteInItem,
+  'Delete': chainCommands(deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteBeforeExpand),
 });
 
 // --- The view --------------------------------------------------------------
@@ -365,7 +483,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     }),
   });
   const plugins = [
-    slashPlugin(key => onSlashKey(key)), clipboardKeys, openingMarks, rules, keys, keymap(baseKeymap),
+    slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin,

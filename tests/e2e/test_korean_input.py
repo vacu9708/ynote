@@ -156,3 +156,15 @@ def test_S8_the_same_syllable_typed_twice_stays_twice(app, inp):
     inp.click(x + 16, y + FIRST_LINE[1])
     inp.hangul()
     assert_saved(app, "paragraph('하하')")
+
+
+def test_S6b_korean_over_a_selection_to_an_expands_title_start_leaves_the_title(app, inp):
+    x, y = start(app, f'a\n{EXPAND_OPEN}T\nx\n{EXPAND_END}')
+    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.key('end')
+    inp.key('shift+down')
+    inp.key('shift+home')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글
+    inp.hangul()
+    assert_saved(app, "paragraph('a한글') expand(expand_title('T') paragraph('x')) paragraph()")

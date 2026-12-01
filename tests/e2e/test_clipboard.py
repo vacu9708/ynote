@@ -307,3 +307,19 @@ def test_V17_an_image_copied_alone_goes_to_other_apps_as_the_image(app, inp):
     assert_saved(app, "paragraph('see ' image() image())", last_line=False)
     files = [n['attrs']['file'] for n in saved_note(app)['doc']['content'][0]['content'] if n['type'] == 'image']
     assert files == ['pic.png', 'pic.png'], files
+
+
+def test_V16_plain_lines_pasted_in_an_expands_title_go_in_on_its_line(app, inp):
+    start(app, LINUX, at=(200, 10))
+    set_clipboard('a\nb')
+    in_title(inp)
+    inp.key('ctrl+shift+v')
+    assert_saved(app, "expand(expand_title('Lina bux') paragraph('x'))", last_line=False)
+
+
+def test_V18_lines_copied_from_a_titles_end_go_out_without_the_title(app, inp):
+    start(app, '\n'.join([EXPAND_OPEN + 'Title', 'one', 'two', EXPAND_END]), at=(200, 10))
+    inp.key('shift+down')
+    inp.key('shift+down')
+    inp.key('shift+end')
+    assert copied(app, inp) == 'one\ntwo'
