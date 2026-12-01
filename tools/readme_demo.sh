@@ -13,8 +13,7 @@ FROM ynote-e2e:26.04
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends xterm ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 END
-# Named as the prompt the demo shows, you@laptop, which $HOSTNAME prints.
-docker run --rm --init --hostname laptop -v "$ROOT":/src -w /src ynote-demo bash -c '
+docker run --rm --init -v "$ROOT":/src -w /src ynote-demo bash -c '
     export XDG_RUNTIME_DIR="$(mktemp -d)" PYTHONDONTWRITEBYTECODE=1
     dbus-run-session -- bash -c "
         Xvfb :99 -screen 0 1024x720x24 -nolisten tcp >/dev/null 2>&1 &

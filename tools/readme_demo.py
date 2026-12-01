@@ -9,13 +9,15 @@ opens sample notes with a throwaway HOME and is driven with real pointer and
 key input, as the end-to-end tests drive it (tests/e2e/driver.py), while
 ffmpeg records the screen.
 
-It shows what the pictures cannot: what Ynote does as it is used. In order,
-it writes a note from the start with its formats typed as Markdown and a
-screenshot pasted, checks a to-do off, opens a note collapsed to its title
-bar, runs a code block in a terminal, copies one command with a double click
-and pastes it there, opens and folds an expand, and hides a note and finds
-it from another note, which shows it again. Rerun it after a visible change
-to what it shows.
+It shows what the pictures cannot, what Ynote does as it is used, and
+stands on its own where it is shared alone, so its notes hold what a note
+holds most, inline code and links to a folder and a file too. In order, it
+writes a note from the start with its formats typed as Markdown and a
+screenshot pasted, checks a to-do off, runs a code block in a terminal,
+copies one command with a double click and pastes it there, opens and folds
+an expand, hides a note and finds it from another note, which shows it
+again, and collapses a note to its title bar. Rerun it after a visible
+change to what it shows.
 """
 import os
 import subprocess
@@ -30,6 +32,7 @@ from tests.e2e.driver import (  # noqa: E402
     App, Input, center, find_all, name, quiet, role, settle, showing, wait_until)
 from tests.e2e.web import WebNote, saved_blocks  # noqa: E402
 from ynote.config import EXPAND_CLOSED, EXPAND_END, TABLE_MARKER  # noqa: E402
+from ynote.convert import state_blocks  # noqa: E402
 
 OUTPUT = os.path.join(ROOT, 'assets', 'ynote-demo.gif')
 WIDTH, HEIGHT = 1024, 720
@@ -37,20 +40,29 @@ FPS = 12
 # The GIF plays this much faster than the app was driven.
 SPEED = 1.25
 BACKGROUND = 0xd9dee5
+# A size up from a note's own, so the demo reads where it is shown small.
+FONT_SIZE = 15
 # Where the terminal a Run opens shows, and how it looks (X resources).
 TERMINAL = """\
 *faceName: DejaVu Sans Mono
-*faceSize: 9
+*faceSize: 10
 *background: #1e2127
 *foreground: #dcdfe4
 *cursorColor: #dcdfe4
 *internalBorder: 10
 *scrollBar: false
-*geometry: 64x11+440+480
+*geometry: 60x11+450+488
 *VT100.translations: #override Ctrl Shift <Key>V: insert-selection(CLIPBOARD)
 """
-# The prompt of the shell the terminal opens.
-PROMPT = r"PS1='\[\e[1;32m\]you@laptop\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]$ '"
+# The code block Run runs.
+COMMANDS = ('# cameras and the GMSL2 links', 'v4l2-ctl --list-devices',
+            "dmesg | grep -iE 'max96712|imx390'")
+# The shell the terminal opens: its prompt, and what the commands print on a
+# Jetson with GMSL2 cameras, which the container has none of.
+BASHRC = r"""PS1='\[\e[1;32m\]you@jetson\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]$ '
+v4l2-ctl() { printf 'vi-output, imx390 30-001a (platform:tegra-capture-vi:0):\n\t/dev/video0\n'; }
+dmesg() { printf '[    8.214] max96712 30-0029: link A locked\n[    8.230] imx390 30-001a: probed on link A\n'; }
+"""
 
 
 class Note:
@@ -62,47 +74,63 @@ class Note:
         self.ranges = {'heading_ranges': [], 'code_ranges': [], 'backtick_ranges': [],
                        'bold_ranges': []}
         self.languages = []
+        self.links = []
 
-    def line(self, text='', kind=None, language=None):
+    def add(self, text, kind=None):
         start = len(self.text)
-        if language:
-            self.languages.append([start, language])
         self.text += text
         if kind:
             self.ranges[kind].append([start, len(self.text)])
-        self.text += '\n'
         return self
 
+    def line(self, text='', kind=None, language=None):
+        if language:
+            self.languages.append([len(self.text), language])
+        return self.add(text, kind).add('\n')
+
+    def link(self, text, href):
+        """Text that links to href, as to a file or a folder."""
+        start = len(self.text)
+        self.links.append([start, start + len(text), href])
+        return self.add(text)
+
     def saved(self, note_id, title, x, y, w, h, color='yellow', **fields):
-        return dict(id=note_id, title=title, text=self.text.rstrip('\n'), x=x, y=y, w=w, h=h,
+        note = dict(id=note_id, title=title, text=self.text.rstrip('\n'), x=x, y=y, w=w, h=h,
                     color=color, code_languages=self.languages, images=[], **self.ranges,
                     **fields)
+        if self.links:
+            # Saved as Ynote saves a note, which keeps links.
+            state = {'text': note['text'], 'bold': self.ranges['bold_ranges'],
+                     'heading': self.ranges['heading_ranges'], 'code': self.ranges['code_ranges'],
+                     'backtick': self.ranges['backtick_ranges'], 'images': [],
+                     'languages': self.languages, 'links': self.links}
+            note['doc'] = {'type': 'doc', 'attrs': {'links': 1}, 'content': state_blocks(state)}
+        return note
 
 
 def sample_notes():
-    # Shell commands, in colors: a comment, the shell's own and common
-    # commands, a pipe, and a string with a variable and a $( ).
-    health = Note().line('Health check', 'heading_ranges')
-    commands = ('# kernel, disk, and cores', 'uname -r', 'df -h / | tail -1', 'echo "$HOSTNAME: $(nproc) cores"')
-    for command in commands:
-        health.line(command, 'code_ranges', language='bash' if command == commands[0] else None)
-    health.line('• Disk over 80%: clear the sstate cache')
-
-    rollout = Note().line('Sensors', 'heading_ranges')
-    rollout.line(TABLE_MARKER + 'Sensor\tStatus')
-    rollout.line(TABLE_MARKER + 'imx390\t✅ streaming')
-    rollout.line(TABLE_MARKER + 'ar0234\t🔥 no frames')
-    rollout.line(EXPAND_CLOSED + 'Rebuild the image')
-    rollout.line('bitbake core-image-minimal', 'code_ranges')
-    rollout.line(EXPAND_END)
-    rollout.line('▍ BSP release on Friday')
+    # Shell commands, in colors: a comment, commands with options, a pipe,
+    # and a quoted pattern.
+    bringup = Note().line('Camera bring-up', 'heading_ranges')
+    for command in COMMANDS:
+        bringup.line(command, 'code_ranges', language='bash' if command == COMMANDS[0] else None)
+    bringup.add('• No ').add('/dev/video1', 'backtick_ranges').line('? Check the link lock first')
+    bringup.line(TABLE_MARKER + 'Sensor\tStatus')
+    bringup.line(TABLE_MARKER + 'imx390\t✅ streaming')
+    bringup.line(TABLE_MARKER + 'ar0234\t🔥 no frames')
+    bringup.line(EXPAND_CLOSED + 'Rebuild the image')
+    bringup.line('bitbake core-image-minimal', 'code_ranges')
+    bringup.line(EXPAND_END)
+    bringup.line('▍ BSP release on Friday')
+    # A folder and a file on this computer, which a click opens.
+    bringup.link('bring-up', 'file:///home/kim/bring-up/').add('   ')
+    bringup.link('gmsl2-link-setup.pdf', 'file:///home/kim/bring-up/gmsl2-link-setup.pdf').line()
 
     serdes = Note().line('i2cdetect -y -r 3', 'code_ranges')
     gst = Note().line('gst-launch-1.0 v4l2src ! fakesink', 'code_ranges')
     return [
-        health.saved('health', 'Build host', 24, 24, 360, 270),
-        rollout.saved('rollout', 'Bring-up', 24, 318, 360, 300, color='green', collapsed=True),
-        Note().saved('release', 'Release', 408, 24, 400, 440, color='blue'),
+        bringup.saved('bringup', 'Jetson', 24, 24, 390, 472, font_size=FONT_SIZE),
+        Note().saved('release', 'Release', 438, 24, 420, 456, color='blue', font_size=FONT_SIZE),
         serdes.saved('serdes', 'GMSL2', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
         gst.saved('gst', 'GStreamer', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
     ]
@@ -198,12 +226,12 @@ def main():
     app.env.update({'XENVIRONMENT': resources, 'SHELL': '/bin/bash'})
     app.write_notes(sample_notes())
     with open(os.path.join(home, '.bashrc'), 'w') as f:
-        f.write(PROMPT + '\n')
+        f.write(BASHRC)
     with open(os.path.join(app.conf, 'settings.json'), 'w') as f:
         f.write('{"autostart_done": true, "emoji_recent": ["🚀", "✅", "🔥", "👍"]}')
     app.start()
     hand = Hand(inp)
-    server = app.note('Build host')
+    jetson = app.note('Jetson')
     settle(1.0)
 
     video = os.path.join(home, 'demo.mkv')
@@ -214,7 +242,7 @@ def main():
         stdin=subprocess.PIPE)
     try:
         settle(0.3)
-        scenes(app, hand, server)
+        scenes(app, hand, jetson)
         settle(1.2)
     finally:
         recorder.communicate(b'q', timeout=30)
@@ -223,7 +251,7 @@ def main():
     print(OUTPUT)
 
 
-def scenes(app, hand, server):
+def scenes(app, hand, jetson):
     # A note written from the start, its formats typed as Markdown, quickly:
     # a pause where what was typed turns into a format.
     release = app.note('Release')
@@ -233,7 +261,10 @@ def scenes(app, hand, server):
     settle(turn)
     hand.type('BSP 3.2\n[ ] ', fast)
     settle(turn)
-    hand.type('Tag the release\nRun the capture tests\n\n- ', fast)
+    hand.type('Tag the release\nRun ', fast)
+    hand.type('`capture-test.sh`', fast)
+    settle(turn)
+    hand.type('\n\n- ', fast)
     settle(turn)
     hand.type('Freeze on **Friday**', fast)
     settle(turn)
@@ -242,7 +273,7 @@ def scenes(app, hand, server):
     hand.type('\n\n/table', fast)
     settle(turn)
     hand.key('enter', turn)
-    cells = ('Sensor', 'Status', 'Owner', 'imx390', '✅ 4 links', 'Kim', 'ar0234', '🔥 no frames', 'Lee')
+    cells = ('Board', 'Result', 'Owner', 'V920 EVB', '✅ 4 links', 'Kim', 'Orin AGX', '🔥 no frames', 'Lee')
     for i, cell in enumerate(cells):
         if i:
             hand.key('tab', 0.05)
@@ -256,25 +287,20 @@ def scenes(app, hand, server):
     # The image is in a line of its own: the code block starts on the next.
     hand.type('\n```', fast)
     settle(turn)
-    hand.type('bitbake core-image-minimal', fast)
+    hand.type('./capture-test.sh --links A-D --minutes 60', fast)
     settle(0.6)
     x, y, w, h = text_box(release.frame, 'Tag the release')
     hand.click(x - 12, y + h / 2)
     settle(0.8)
 
-    # A note collapsed to its title bar, opened.
-    rollout = WebNote(app, app.note('Bring-up').frame)
-    hand.click(*center(rollout.button('Expand')))
-    settle(0.8)
-
     # Run: the code block's commands, in the user's terminal and shell.
-    run = wait_until(lambda: (buttons(server.frame, 'Run') or [None])[0], what='Run')
+    run = wait_until(lambda: (buttons(jetson.frame, 'Run') or [None])[0], what='Run')
     hand.click(*center(run))
     settle(1.8)
 
     # One command selected with a double click on its line, copied, and
     # pasted there.
-    x, y, w, h = text_box(server.frame, 'uname -r')
+    x, y, w, h = text_box(jetson.frame, 'v4l2-ctl')
     hand.click(x + 8, y + h / 2, count=2)
     hand.key('ctrl+c', 0.4)
     hand.click(760, 670)
@@ -282,7 +308,7 @@ def scenes(app, hand, server):
     hand.key('enter', 1.2)
 
     # An expand opened and folded again.
-    x, y, w, h = text_box(rollout.frame, 'Rebuild the image')
+    x, y, w, h = text_box(jetson.frame, 'Rebuild the image')
     hand.click(x - 12, y + h / 2)
     settle(1.2)
     hand.click(x - 12, y + h / 2)
@@ -291,13 +317,17 @@ def scenes(app, hand, server):
     # A note hidden, found from another note, and shown again.
     hand.click(*center(WebNote(app, release.frame).button('Hide note')))
     settle(0.8)
-    x, y, w, h = text_box(server.frame, 'Disk over')
+    x, y, w, h = text_box(jetson.frame, 'link lock first')
     hand.click(x + w + 20, y + h / 2)
     hand.key('ctrl+f', 0.2)
     hand.key('alt+a', 0.2)
     hand.type('capture', 0.05)
     settle(1.2)
     hand.key('enter', 1.5)
+
+    # The note collapsed to its title bar.
+    hand.click(*center(WebNote(app, jetson.frame).button('Collapse')))
+    settle(1.0)
 
 
 def put_log_image():
