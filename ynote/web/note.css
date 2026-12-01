@@ -242,6 +242,18 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   color: rgba(0, 0, 0, .38);
 }
 .ProseMirror pre code { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+/* Shell commands in colors (shell.js), as Ubuntu's text editor draws them
+   in its Yaru scheme: its colors, bold ones as they are, which read for
+   being bold, darkened, they read as black; a string's orange darkened as
+   far as needed to be read on yellow, where Yaru's could not. A subshell
+   first, so what is in it keeps its own color. */
+.ProseMirror pre .sh-subshell { color: #000; font-weight: 700; }
+.ProseMirror pre .sh-keyword { color: #0E8420; font-weight: 700; }
+.ProseMirror pre .sh-function { color: #77216F; font-weight: 700; }
+.ProseMirror pre .sh-string { color: #9F6004; font-weight: 400; }
+.ProseMirror pre .sh-variable { color: #007AA6; font-weight: 700; }
+/* A comment a little heavier than the code: thin strokes slanted read light. */
+.ProseMirror pre .sh-comment { color: #924D8B; font-style: italic; font-weight: 600; }
 
 .ProseMirror hr { border: 0; border-top: 2px solid rgba(0, 0, 0, .16); margin: 10px 0; }
 .ProseMirror hr.ProseMirror-selectednode, .ProseMirror hr.in-selection { border-top-color: var(--accent); }

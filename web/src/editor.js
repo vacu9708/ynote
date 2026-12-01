@@ -20,6 +20,7 @@ import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlu
   emojiPlugin, normalize} from './structure.js';
 import {slashPlugin} from './slash.js';
 import {runsPlugin} from './runs.js';
+import {shellPlugin} from './shell.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
   ordered_list, list_item, expand, expand_title} = schema.nodes;
@@ -616,7 +617,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
-    shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin,
+    shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin, shellPlugin,
     changes,
   ];
   const view = new EditorView(place, {

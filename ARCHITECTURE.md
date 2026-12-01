@@ -65,7 +65,7 @@ flowchart LR
 | `ynote/web_popup.py` | `WebPopup`, the one popup window that shows every note's menus, so a menu may reach past its note. |
 | `ynote/web_view.py` | Makes the web views: one web process for all, a content manager each, nothing navigating away. |
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
-| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
+| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
 | `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
@@ -429,6 +429,13 @@ sequenceDiagram
   window not Ynote's. The terminal gets one argument, a launcher script, never the commands,
   which every terminal parses its own way. Markdown keeps the language as
   the fence's (```` ```bash ````), through the rich state's `languages`.
+- **Shell commands in colors.** `shell.js` reads a shell block's text into
+  spans as Ubuntu's text editor does (GtkSourceView's `sh.lang`: keyword,
+  variable, string, comment, subshell, function) and draws them as inline
+  decorations in its Yaru colors (`note.css`); a change reads again only the blocks it
+  touched and replaces only the spans that differ. A block of more than
+  `MAX_SPANS` stays one color: it is one text node, which the view draws
+  again whole, every span, at each key.
 - **Runs without a terminal.** The page gives each a name and follows its
   block through edits (`runs.js`); `run.Runs` starts it in a process group
   of its own, its output in a file under `~/.cache/ynote/runs/`, and tells

@@ -507,3 +507,117 @@ def test_W21_a_terminal_comes_up_over_a_note_on_top_which_is_on_top_again_once_b
     note.click_text(380, 300)                 # back to the note, where the terminal is not
     wait_until(lambda: above(inp, 'test'), what='the note on top again')
     assert saved_block(app) is not None and app.saved_note('test')['on_top'] is True
+
+
+# ---------------------------------------------------------------- shell commands in colors
+
+SHELL_TEXT = ('# mount the share\nsudo mount -t cifs //h/w ~/w -o uid=$(id -u) # as me\n'
+              'for f in *.log; do echo "$HOME x" | grep -v y > out 2>&1; done\nNAME=1 make -j"$(nproc)"\n'
+              'build() { cd /tmp; }\nexport CC=gcc; echo CC=1')
+
+# As Ubuntu's text editor draws them, in its Yaru scheme (note.css).
+COLORS = {'keyword': '14,132,32', 'variable': '0,122,166', 'string': '159,96,4', 'comment': '146,77,139',
+          'subshell': '0,0,0', 'function': '119,33,111', 'plain': None}
+
+
+def color(note, block, needle, at=0):
+    """The color of needle's character at at, as shown, in the code block
+    whose text is block. WebKit answers some offsets with the run before
+    them, so the run asked for is the one that holds the character."""
+    from tests.e2e.driver import Atspi
+
+    def found():
+        for a in find_all(note.frame, lambda a: a.get_text_iface() is not None):
+            try:
+                if Atspi.Text.get_text(a, 0, Atspi.Text.get_character_count(a)) == block:
+                    return a
+            except Exception:
+                pass
+        return None
+    acc = wait_until(found, what="the block's text")
+    k = block.index(needle) + at
+    for offset in (k, k + 1, k - 1):
+        attrs, start, end = Atspi.Text.get_attribute_run(acc, offset, False)
+        if start <= k < end:
+            return attrs.get('fg-color')
+    return None
+
+
+def test_W22_shell_commands_are_drawn_in_colors(app, inp):
+    note = note_of(app, code(SHELL_TEXT))
+    settle(0.5)
+    want = {('# mount', 0): 'comment', ('# as me', 3): 'comment', ('sudo', 0): 'keyword', ('mount -t', 0): 'plain',
+            ('-t cifs', 0): 'plain', ('//h/w', 0): 'keyword', ('//h/w', 3): 'keyword', ('h/w', 0): 'plain',
+            ('$(id', 0): 'subshell', ('id -u)', 0): 'subshell', ('for f', 0): 'keyword', ('in *', 0): 'keyword',
+            ('do echo', 0): 'keyword', ('echo "', 0): 'keyword', ('"$HOME', 0): 'string', ('"$HOME', 1): 'variable',
+            ('$HOME x', 6): 'string', ('| grep', 0): 'keyword', ('grep', 0): 'keyword', ('2>&1', 0): 'keyword',
+            ('NAME=', 0): 'variable', ('make', 0): 'keyword', ('"$(nproc)"', 0): 'string',
+            ('"$(nproc)"', 3): 'subshell', ('build()', 0): 'function', ('cd /tmp', 0): 'keyword',
+            ('export', 0): 'keyword', ('CC=gcc', 0): 'variable', ('CC=1', 0): 'plain'}
+    got = {k: color(note, SHELL_TEXT, *k) for k in want}
+    expected = {k: COLORS[v] for k, v in want.items()}
+    plain = {k for k, v in want.items() if v == 'plain'}
+    assert {k: v for k, v in got.items() if k not in plain} == {k: v for k, v in expected.items() if k not in plain}, got
+    # Commands and options are left as they are, the code's own color.
+    assert all(got[k] not in COLORS.values() or got[k] is None for k in plain), {k: got[k] for k in plain}
+
+
+def test_W22_other_code_is_one_color_and_a_block_made_shell_is_colored(app, inp):
+    note = note_of(app, code('echo ls', language=None))
+    settle(0.5)
+    assert color(note, 'echo ls', 'echo') != COLORS['keyword']
+    note.click_text(30, 10, button=3)
+    choose(app, 'Shell commands')
+    wait_until(lambda: color(note, 'echo ls', 'echo') == COLORS['keyword'], what='the colors')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Shell commands')
+    wait_until(lambda: color(note, 'echo ls', 'echo') != COLORS['keyword'], what='the colors gone')
+
+
+def test_W22_what_is_typed_is_colored_as_it_is_typed(app, inp):
+    note = note_of(app, code('ls'))
+    note.click_text(30, 10)
+    inp.key('end')
+    inp.type(' | echo "$HOME"')
+    wait_until(lambda: color(note, 'ls | echo "$HOME"', '|') == COLORS['keyword']
+               and color(note, 'ls | echo "$HOME"', '$HOME') == COLORS['variable'],
+               what='the typing colored')
+
+
+def test_W22_a_long_block_of_shell_commands_types_fast_in_one_color(app, inp):
+    import time
+    from tests.e2e.web import saved_note
+    lines = '\n'.join(f'sudo echo "line {i}" --flag $HOME | grep -v x > out 2>&1' for i in range(3000))
+    note = note_of(app, code(lines))
+    note.click_text(30, 10)
+    inp.key('end')
+    began = time.monotonic()
+    inp.type('typed fast')
+
+    def saved():
+        try:
+            return 'typed fast' in saved_note(app)['doc']['content'][0]['content'][0]['text'][:200]
+        except (OSError, ValueError, KeyError, IndexError):
+            return False
+    wait_until(saved, timeout=10, what='the typing saved')
+    assert time.monotonic() - began < 5
+
+
+def test_W22_a_block_of_some_hundred_shell_lines_is_colored_and_types_fast(app, inp):
+    import time
+    from tests.e2e.web import saved_note
+    lines = '\n'.join(f'cd "src {i}" && echo $HOME/dst' for i in range(100))
+    note = note_of(app, code(lines))
+    wait_until(lambda: color(note, lines, 'cd') == COLORS['keyword'], what='the colors')
+    note.click_text(30, 10)
+    inp.key('end')
+    began = time.monotonic()
+    inp.type(' --verbose')
+
+    def saved():
+        try:
+            return '--verbose' in saved_note(app)['doc']['content'][0]['content'][0]['text'][:100]
+        except (OSError, ValueError, KeyError, IndexError):
+            return False
+    wait_until(saved, timeout=10, what='the typing saved')
+    assert time.monotonic() - began < 3
