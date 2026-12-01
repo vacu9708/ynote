@@ -8,6 +8,7 @@
 #     tests/e2e/run.sh debian-12                        # Debian 12, not in all
 #     tests/e2e/run.sh 26.04 tests/e2e/test_tables.py -k L21
 #     PACKAGE=snap tests/e2e/run.sh all                 # the snap, not the .deb
+#     E2E_WM=openbox tests/e2e/run.sh                   # on openbox, not GNOME's
 #
 # The tests are shared evenly among containers that run at once (JOBS, by
 # default one per processor); naming test files or other pytest arguments
@@ -50,7 +51,7 @@ run() {  # release, log name, shard, pytest arguments...
     local release="$1" log="$2" shard="$3"
     shift 3
     docker run --rm --init -v "$ROOT":/src:ro -v "$OUT":/out "${MOUNTS[@]}" \
-        -e YNOTE_E2E=1 -e SHARD="$shard" "ynote-e2e:$release" \
+        -e YNOTE_E2E=1 -e E2E_WM="${E2E_WM:-mutter}" -e SHARD="$shard" "ynote-e2e:$release" \
         /src/tests/e2e/in_container.sh -W ignore::DeprecationWarning "$@" \
         > "$OUT/$log.txt" 2>&1
 }

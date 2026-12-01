@@ -21,15 +21,37 @@ else
     dpkg -i "/src/dist/ynote_${VERSION}.deb" >/dev/null
 fi
 export XDG_RUNTIME_DIR="$(mktemp -d)"
+# The desktop: GNOME's window manager, mutter, headless with Xwayland, as
+# Ubuntu's; or, with E2E_WM=openbox, openbox on Xvfb.
+export E2E_WM="${E2E_WM:-mutter}"
 export PYTHONDONTWRITEBYTECODE=1
 exec dbus-run-session -- bash -c '
-    Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/dev/null 2>&1 &
-    export DISPLAY=:99
-    for _ in $(seq 50); do
-        python3 -c "from Xlib import display; display.Display()" 2>/dev/null && break
-        sleep 0.1
-    done
-    openbox --config-file /src/tests/e2e/openbox-rc.xml >/dev/null 2>&1 &
+    if [ "$E2E_WM" = mutter ]; then
+        python3 -c "import sys; sys.path.insert(0, \"/src/tests/e2e\"); import gnome; gnome.as_ubuntu()"
+        # Where Xwayland makes its socket, which mutter 42 (22.04) wants made.
+        mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+        mutter --headless --wayland --virtual-monitor 1600x1000 \
+            --wayland-display wayland-e2e >/tmp/mutter.log 2>&1 &
+        for _ in $(seq 150); do
+            number="$(sed -n "s/.*public X11 display :\([0-9]*\).*/\1/p" /tmp/mutter.log | head -1)"
+            auth="$(ls "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth* 2>/dev/null | head -1)"
+            [ -n "$number" ] && [ -n "$auth" ] && break
+            sleep 0.1
+        done
+        export DISPLAY=":$number" XAUTHORITY="$auth"
+        for _ in $(seq 100); do
+            xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q window && break
+            sleep 0.1
+        done
+    else
+        Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/dev/null 2>&1 &
+        export DISPLAY=:99
+        for _ in $(seq 50); do
+            python3 -c "from Xlib import display; display.Display()" 2>/dev/null && break
+            sleep 0.1
+        done
+        openbox --config-file /src/tests/e2e/openbox-rc.xml >/dev/null 2>&1 &
+    fi
     # An input method with the Korean engine, as a Korean desktop has. Apps
     # take keys as before ibus was here, with the input of GTK itself, but in
     # the tests that type Korean through it (driver.App(ime=True)).

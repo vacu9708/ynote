@@ -1,6 +1,8 @@
-"""GNOME's window manager, mutter, run headless with Xwayland, for what only
-it does: openbox, which the other tests run, focuses and stacks windows
-otherwise, and XTEST input does not reach an app the way GNOME's does.
+"""A desktop of GNOME's window manager, mutter, run headless with Xwayland,
+of its own, for a test that needs one: two monitors, or GNOME's ways on
+any desktop the other tests run on, which may be openbox (E2E_WM=openbox):
+openbox focuses and stacks windows otherwise, and XTEST input does not
+reach an app the way GNOME's does.
 
 Input goes in as GNOME's own remote desktop does (the RemoteDesktop D-Bus
 service): to the compositor, which hands it to Xwayland as from a real
@@ -38,6 +40,9 @@ def _wait(check, timeout, what):
 # Mutter's settings as Ubuntu's desktop has them, which its own defaults
 # differ from: a modal dialog attached to its window, which an app cannot move.
 UBUNTU_SETTINGS = '[org.gnome.mutter]\nattach-modal-dialogs=true\n'
+# No key repeat: the tests press and let go of a key at once, and a busy
+# machine, between the two, took the key held long enough to repeat.
+TEST_SETTINGS = '[org.gnome.desktop.peripherals.keyboard]\nrepeat=false\n'
 SCHEMAS = '/usr/share/glib-2.0/schemas'
 
 
@@ -46,7 +51,7 @@ def as_ubuntu():
     path = os.path.join(SCHEMAS, '99_ynote-e2e-ubuntu.gschema.override')
     if not os.path.exists(path):
         with open(path, 'w') as f:
-            f.write(UBUNTU_SETTINGS)
+            f.write(UBUNTU_SETTINGS + TEST_SETTINGS)
         subprocess.run(['glib-compile-schemas', SCHEMAS], check=True)
 
 
@@ -58,10 +63,16 @@ class Gnome:
         as_ubuntu()
         self.runtime = tempfile.mkdtemp(prefix='mutter-')
         os.chmod(self.runtime, 0o700)
+        # A session bus of its own, as the desktop the other tests run on
+        # may be a mutter too, which has the remote desktop's name taken.
+        out = subprocess.run(['dbus-daemon', '--session', '--fork', '--print-address=1',
+                              '--print-pid=1'], capture_output=True, text=True, check=True)
+        address, pid = out.stdout.split()[:2]
+        self.bus_pid = int(pid)
         self.proc = subprocess.Popen(
             ['mutter', '--headless', '--wayland', *['--virtual-monitor', '1600x1000'] * monitors,
              '--wayland-display', 'wayland-ynote'],
-            env=dict(os.environ, XDG_RUNTIME_DIR=self.runtime),
+            env=dict(os.environ, XDG_RUNTIME_DIR=self.runtime, DBUS_SESSION_BUS_ADDRESS=address),
             stdout=open(log, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
         # The display apps connect to, as it says: it keeps another for itself.
         number = _wait(lambda: re.findall(r'public X11 display :(\d+)', open(log).read()),
@@ -71,7 +82,9 @@ class Gnome:
         self.env = {'DISPLAY': f':{number}', 'XAUTHORITY': os.path.join(self.runtime, auth[0]),
                     'XDG_RUNTIME_DIR': self.runtime}
         _wait(lambda: self._xprop('-root', '_NET_SUPPORTING_WM_CHECK'), 15, 'the window manager')
-        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.bus = Gio.DBusConnection.new_for_address_sync(
+            address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT
+            | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, None)
         self.session = _wait(lambda: self._call('/org/gnome/Mutter/RemoteDesktop', 'CreateSession'),
                              15, 'a remote desktop session')
         self._call(self.session, 'Start')
@@ -177,6 +190,10 @@ class Gnome:
             self.proc.wait(5)
         except Exception:
             os.killpg(self.proc.pid, signal.SIGKILL)
+        try:
+            os.kill(self.bus_pid, signal.SIGTERM)
+        except OSError:
+            pass
 
 
 def started(app, gnome, notes):

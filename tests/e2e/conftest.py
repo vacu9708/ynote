@@ -10,7 +10,7 @@ import pytest
 if not os.environ.get('YNOTE_E2E'):
     collect_ignore_glob = ['*']
 else:
-    from tests.e2e.driver import App, Input, screenshot
+    from tests.e2e.driver import App, Input, MutterInput, screenshot
 
     OUT = os.environ.get('YNOTE_E2E_OUT', '/out')
     # The installed app; YNOTE_COMMAND runs another, such as a checkout.
@@ -19,7 +19,7 @@ else:
 
     @pytest.fixture(scope='session')
     def inp():
-        return Input()
+        return MutterInput() if os.environ.get('E2E_WM') == 'mutter' else Input()
 
     @pytest.fixture
     def home():

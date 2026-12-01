@@ -1,4 +1,4 @@
-"""X. Alt+scroll on GNOME's window manager, which stacks and focuses notes
+"""X. Alt+scroll on a GNOME desktop of its own, which stacks and focuses notes
 otherwise than openbox, and gives a scroll after a note comes up under the
 pointer no amount; a plain scroll there; and where it puts a note's dialog.
 See BEHAVIORS.md."""

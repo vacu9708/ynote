@@ -3,13 +3,13 @@
 The list the end-to-end tests are written from, kept up to date as tests are
 added or changed. One item is one test, named after its id; an item that
 names others in parentheses is proven by them. Each is checked in the real
-app, on Ubuntu 26.04 and 22.04: real mouse and key input (XTEST), and
-results read from notes.json, the clipboard, the accessibility tree
-(AT-SPI), or pixels.
+app, on Ubuntu 26.04 and 22.04, on GNOME's window manager, mutter, headless
+with Xwayland, as Ubuntu's desktop: real mouse and key input, as GNOME's
+remote desktop gives it, and results read from notes.json, the clipboard,
+the accessibility tree (AT-SPI), or pixels.
 
-Marks: **[WM]** needs a window manager (the test desktop runs openbox) ·
-**[GNOME]** runs on GNOME's window manager, mutter, headless with Xwayland
-and its own input (`gnome.py`) · **[px]** checked by pixels
+Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME desktop
+of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checked by pixels
 
 When what should happen is unclear, Confluence is the first reference, and
 the best experience for the person writing decides. Where Ynote does
@@ -463,7 +463,7 @@ into it (test_run.py).
 - X3 Scrolling back while Alt is held retraces the steps [WM]
 - X4 A quick second scroll is one step
 - X5 A hidden note shows again where it was
-- X6 Alt+scroll brings up stacked notes one after another [WM] (right after a start, with another app focused, GNOME left the note behind when presented at the scroll's time; it is now presented at the X server's time, which openbox, which the tests run, does not need)
+- X6 Alt+scroll brings up stacked notes one after another [WM] (right after a start, with another app focused, GNOME left the note behind when presented at the scroll's time; it is now presented at the X server's time, which openbox does not need)
 - X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does: GNOME brings a note forward while Alt is held but keeps the focus where it was (openbox focuses it at once, so the test does not catch that)
 - X8 The first Alt+scroll after a start steps too: GTK on X11 gives the first smooth scroll no amount, which counts as a notch the way the last one went, down at first (tested on GNOME, X9: Xvfb gives the amount)
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)

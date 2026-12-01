@@ -308,12 +308,7 @@ def test_T21_a_collapsed_note_is_its_title_bar(app, inp):
 
 
 def test_T22_a_click_outside_closes_the_shortcuts(app, inp):
-    start(app, 'hello')
-    inp.key('F1')
-    settle(0.8)
-    inp.click(1500, 900)              # the desktop, past every window
-    settle(0.5)
-    from tests.e2e.driver import Atspi
+    from tests.e2e.driver import Atspi, another_window
 
     def shortcuts_shown():
         for window in app.windows():
@@ -323,7 +318,18 @@ def test_T22_a_click_outside_closes_the_shortcuts(app, inp):
                 if 'Bold' in Atspi.Text.get_text(acc, 0, Atspi.Text.get_character_count(acc)):
                     return True
         return False
-    wait_until(lambda: not shortcuts_shown(), what='the shortcuts to close')
+    # Another app's window where the click goes, as the desktop is one on
+    # Ubuntu, there before the note, which a new window would take the
+    # focus from.
+    other = another_window(1300, 750)
+    try:
+        start(app, 'hello')
+        inp.key('F1')
+        wait_until(shortcuts_shown, what='the shortcuts')
+        inp.click(1400, 850)
+        wait_until(lambda: not shortcuts_shown(), what='the shortcuts to close')
+    finally:
+        other.destroy()
     app.note('test')
 
 

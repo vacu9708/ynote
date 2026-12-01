@@ -1,6 +1,8 @@
 """Drive the installed Ynote as a person would, and read what it shows.
 
-Input is real X input (XTEST): pointer moves, clicks, and keys. What the app
+Input is real input: pointer moves, clicks, and keys, given to GNOME's window
+manager as its remote desktop gives them (MutterInput), or, on openbox, to
+the X server (XTEST). What the app
 shows is read from outside it: its accessibility tree (AT-SPI) for windows,
 text, the cursor, the selection and focus; the clipboard; the files it saves;
 and the screen's pixels. Nothing here imports Ynote, so the tests hold for
@@ -275,6 +277,200 @@ class Input:
                 # The spare key code is mapped to the next character only
                 # once the app has read this one with its mapping.
                 quiet()
+
+
+class MutterInput(Input):
+    """Real input as GNOME's own remote desktop gives it, to the window
+    manager, mutter, which hands it to Xwayland as from a real mouse and
+    keyboard: a click there focuses and raises a window as on Ubuntu's
+    desktop, which XTEST, inside Xwayland, does not. A character the
+    keyboard has no key for goes in through XTEST's spare key code."""
+
+    BUTTONS = {1: 0x110, 2: 0x112, 3: 0x111}
+
+    def __init__(self):
+        super().__init__()
+        from gi.repository import Gio, GLib
+        self._GLib = GLib
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.session = wait_until(lambda: self._call(
+            '/org/gnome/Mutter/RemoteDesktop', 'CreateSession'), 15, 'a remote desktop session')
+        self._call(self.session, 'Start')
+        self._pos = None
+        # The session's first key and pointer moves are lost while it is
+        # set up.
+        self._keysym_event(XK.XK_Shift_L, True)
+        self._keysym_event(XK.XK_Shift_L, False)
+        self._call(self.session, 'NotifyPointerMotionRelative', -10000.0, -10000.0)
+        time.sleep(0.3)
+
+    SIGNATURES = {'NotifyPointerMotionRelative': '(dd)', 'NotifyKeyboardKeysym': '(ub)',
+                  'NotifyPointerAxisDiscrete': '(ui)', 'NotifyPointerButton': '(ib)'}
+
+    def _call(self, path, method, *args):
+        iface = 'org.gnome.Mutter.RemoteDesktop' + ('.Session' if '/Session/' in path else '')
+        GLib = self._GLib
+        try:
+            result = self.bus.call_sync(
+                'org.gnome.Mutter.RemoteDesktop', path, iface, method,
+                GLib.Variant(self.SIGNATURES[method], args) if args else None,
+                None, 0, -1, None)
+        except GLib.Error:
+            if method == 'CreateSession':
+                return None
+            raise
+        return result.unpack()[0] if result and result.n_children() else True
+
+    def _where(self):
+        p = self.d.screen().root.query_pointer()
+        return p.root_x, p.root_y
+
+    def move(self, x, y):
+        """Put the pointer at x, y: by the way from where it is, or, when it
+        was not known or did not get there, from the top left corner."""
+        x, y = int(x), int(y)
+        if self._pos is None:
+            self._call(self.session, 'NotifyPointerMotionRelative', -10000.0, -10000.0)
+            self._pos = (0, 0)
+        self._call(self.session, 'NotifyPointerMotionRelative',
+                   float(x - self._pos[0]), float(y - self._pos[1]))
+        self._pos = (x, y)
+        acted()
+
+    # The wheel, which X gives as buttons: a notch up, down, left, right.
+    WHEEL = {4: (0, -1), 5: (0, 1), 6: (1, -1), 7: (1, 1)}
+
+    def press(self, button=1):
+        if button in self.WHEEL:
+            self._call(self.session, 'NotifyPointerAxisDiscrete', *self.WHEEL[button])
+        else:
+            self._call(self.session, 'NotifyPointerButton', self.BUTTONS[button], True)
+            self._await_focus()
+        acted()
+
+    def _await_focus(self, timeout=1.0):
+        """Wait for the window pressed on to have the focus, which mutter
+        gives it through X while keys come in through Wayland: a key at
+        once, as no hand is that quick, reached the window before."""
+        root = self.d.screen().root
+        target = root.query_pointer().child
+        try:
+            if not target or target.get_attributes().override_redirect:
+                return
+        except Exception:
+            return
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            window = self.d.get_input_focus().focus
+            while window and not isinstance(window, int) and window.id != root.id:
+                if window.id == target.id:
+                    return
+                try:
+                    window = window.query_tree().parent
+                except Exception:
+                    break
+            time.sleep(0.01)
+
+    def release(self, button=1):
+        if button not in self.WHEEL:
+            self._call(self.session, 'NotifyPointerButton', self.BUTTONS[button], False)
+        acted()
+
+    def drag(self, start, end, steps=8, until=None):
+        """As Input.drag(), but with until the pointer goes on the same way
+        a little at a time: mutter moves a window from where the pointer was
+        as the app asked for the move, after a move or two, so the window
+        trails the pointer by those."""
+        self.move(*start)
+        self.press()
+        settle(0.03)
+        for i in range(1, steps + 1):
+            self.move(start[0] + (end[0] - start[0]) * i / steps,
+                      start[1] + (end[1] - start[1]) * i / steps)
+            settle(0.01)
+        if until is not None:
+            length = max(1.0, ((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2) ** 0.5)
+            way = ((end[0] - start[0]) / length, (end[1] - start[1]) / length)
+            deadline = time.monotonic() + TIMEOUT
+            further = 0
+            while not until():
+                if time.monotonic() > deadline:
+                    self.release()
+                    raise TestError('timed out waiting for the drag to take')
+                further += 4
+                self.move(end[0] + way[0] * further, end[1] + way[1] * further)
+                settle(0.1)
+        self.release()
+        # The window takes its last place a moment after the button is let
+        # go, as mutter ends the move.
+        quiet(still=0.2)
+        self._last_click = (time.monotonic(), end[0], end[1])
+
+    def scroll(self, x, y, down=True, notches=1, mods=()):
+        self.move(x, y)
+        self._mods(mods, True)
+        for _ in range(notches):
+            self._call(self.session, 'NotifyPointerAxisDiscrete', 0, 1 if down else -1)
+            settle(0.05)
+        self._mods(mods, False)
+
+    def _keysym_event(self, keysym, down):
+        self._call(self.session, 'NotifyKeyboardKeysym', keysym, down)
+
+    def _mods(self, mods, down):
+        for m in (mods if down else reversed(mods)):
+            self._keysym_event(XK.string_to_keysym(self.MODIFIERS[m]), down)
+        acted()
+
+    def _on_keyboard(self, keysym):
+        return bool(self.d.keysym_to_keycode(keysym))
+
+    def _tap(self, keysym):
+        """Press and let go of the key for keysym: through mutter when the
+        keyboard has one, else through XTEST's spare key code."""
+        if self._on_keyboard(keysym):
+            self._keysym_event(keysym, True)
+            self._keysym_event(keysym, False)
+            acted()
+            return
+        code, _spare = self._code(keysym)
+        xtest.fake_input(self.d, X.KeyPress, code)
+        xtest.fake_input(self.d, X.KeyRelease, code)
+        self.d.sync()
+        acted()
+        quiet()
+
+    def chord(self, mods, keys):
+        keysyms = [self._keysym(k) for k in keys]
+        self._mods(mods, True)
+        for keysym in keysyms:
+            self._keysym_event(keysym, True)
+            settle(0.05)
+        for keysym in reversed(keysyms):
+            self._keysym_event(keysym, False)
+        self._mods(mods, False)
+
+    def key(self, combo):
+        *mods, name = combo.split('+') if combo != '+' else ['+']
+        mods = [m.lower() for m in mods]
+        self._mods(mods, True)
+        self._tap(self._keysym(name))
+        self._mods(mods, False)
+
+    def hangul(self):
+        self._tap(XK.string_to_keysym('Hangul') or 0xff31)
+        quiet()
+
+    def type(self, text):
+        for ch in text:
+            if ch == '\n':
+                self.key('enter')
+                continue
+            if ch.isascii() and ch.isprintable():
+                keysym = ord(ch) if ch != ' ' else XK.XK_space
+            else:
+                keysym = 0x01000000 + ord(ch)
+            self._tap(keysym)
 
 
 # ---------------------------------------------------------------- reading
@@ -717,6 +913,21 @@ class App:
             timeout, 'a dialog')
 
 
+# ---------------------------------------------------------------- other apps
+
+def another_window(x, y, w=240, h=160):
+    """A window of another app at x, y, as the desktop on Ubuntu is one,
+    which a click outside the notes lands on; this process draws it while
+    the tests pump events. Destroy it when done."""
+    window = Gtk.Window(title='another app')
+    window.set_default_size(w, h)
+    window.move(x, y)
+    window.show_all()
+    wait_until(lambda: window.get_mapped(), what='the other window')
+    settle(0.3)
+    return window
+
+
 # ---------------------------------------------------------------- clipboard
 
 def clipboard_text():
@@ -741,9 +952,53 @@ def screenshot(path, box=None):
     root = Gdk.get_default_root_window()
     if box is None:
         box = (0, 0, root.get_width(), root.get_height())
-    pb = Gdk.pixbuf_get_from_window(root, *[int(v) for v in box])
+    box = [int(v) for v in box]
+    if os.environ.get('E2E_WM') == 'mutter':
+        pb = _composited(box)
+    else:
+        pb = Gdk.pixbuf_get_from_window(root, *box)
     pb.savev(path, 'png', [], [])
     return pb
+
+
+def _composited(box):
+    """The box as the screen shows it under Xwayland, whose root window
+    holds nothing: every shown window drawn over those below it, from the
+    bottom, as the compositor draws them. Each is read from X itself: GDK
+    keeps a window of another app by its number, which X gives the next
+    app's window again, and drew the first one's size and contents."""
+    import cairo
+    x0, y0, w, h = box
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+    cr = cairo.Context(surface)
+    cr.set_source_rgb(0, 0, 0)
+    cr.paint()
+    d = xdisplay.Display()
+    for child in d.screen().root.query_tree().children:
+        try:
+            attrs = child.get_attributes()
+            if attrs.map_state != X.IsViewable or attrs.win_class != X.InputOutput:
+                continue
+            geo = child.get_geometry()
+            # Only the part in the box.
+            left, top = max(geo.x, x0), max(geo.y, y0)
+            right = min(geo.x + geo.width, x0 + w)
+            bottom = min(geo.y + geo.height, y0 + h)
+            if right <= left or bottom <= top:
+                continue
+            image = child.get_image(left - geo.x, top - geo.y, right - left, bottom - top,
+                                    X.ZPixmap, 0xffffffff)
+        except Exception:
+            continue
+        kind = cairo.FORMAT_ARGB32 if geo.depth == 32 else cairo.FORMAT_RGB24
+        data = bytearray(image.data)
+        stride = len(data) // (bottom - top)
+        part = cairo.ImageSurface.create_for_data(data, kind, right - left, bottom - top, stride)
+        cr.set_source_surface(part, left - x0, top - y0)
+        cr.paint()
+    d.close()
+    surface.flush()
+    return Gdk.pixbuf_get_from_surface(surface, 0, 0, w, h)
 
 
 def pixel(pb, x, y):
