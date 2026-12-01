@@ -16,6 +16,22 @@
   unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
 }
 
+/* Code in Ubuntu's own monospace, as its text editor shows a script, which
+   Ynote brings, as Ubuntu 22.04 does not have it: of every weight, so code
+   is a little heavier than regular, as the default DejaVu Sans Mono and
+   Ubuntu's regular read thin on a note's color. */
+@font-face {
+  font-family: 'Ynote Mono';
+  src: url('../fonts/UbuntuSansMono.ttf');
+  font-weight: 100 800;
+}
+@font-face {
+  font-family: 'Ynote Mono';
+  src: url('../fonts/UbuntuSansMono-Italic.ttf');
+  font-weight: 100 800;
+  font-style: italic;
+}
+
 /* Emoji in color: the color emoji font for their code points alone, ahead
    of the text fonts, as DejaVu Sans draws some, as 😀, in black and white. */
 @font-face {
@@ -39,7 +55,7 @@
   --radius: 10px;
   --bar-h: 34px;
   --body: 'Ynote Emoji', Ubuntu, Cantarell, 'DejaVu Sans', 'Noto Sans CJK KR', sans-serif;
-  --mono: 'Ynote Emoji', 'DejaVu Sans Mono', 'Noto Sans Mono', 'Ubuntu Mono', monospace;
+  --mono: 'Ynote Emoji', 'Ynote Mono', 'DejaVu Sans Mono', 'Noto Sans Mono', monospace;
   --heading: 'Ynote Emoji', 'Ynote Heading', 'Noto Serif', serif;
 }
 /* Without a compositing window manager, corners would show black. */
@@ -184,13 +200,14 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 
 /* Inline code: its own box on each row it wraps to. */
 .ProseMirror code {
-  font: .93em var(--mono); color: var(--code-ink);
+  font: 500 1em var(--mono); color: var(--code-ink);
   background: rgba(255, 255, 255, .55); border: 1px solid rgba(0, 0, 0, .12); border-radius: 4px;
   padding: 0 .28em; margin: 0 .08em;
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
-/* Bold inline code, as font above set its weight back to normal. */
-.ProseMirror strong code { font-weight: 700; }
+/* Bold inline code, as font above set its weight: the heaviest of its
+   font, as code is a little heavier than regular, near bold. */
+.ProseMirror strong code { font-weight: 800; }
 /* A code block and its Copy button share one grid cell: the button over the
    block's top right, without positioning (see views.js CodeBlockView). */
 .code-block { display: grid; margin: 5px 0; }
@@ -198,7 +215,7 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 /* Lines of code do not wrap, as in Confluence: the block scrolls
    sideways, so a long command reads as one line. */
 .ProseMirror pre {
-  font: .93em/1.5 var(--mono); color: #1E1E1E;
+  font: 500 calc(1.05em - 1px)/1.5 var(--mono); color: #1E1E1E;
   background: rgba(255, 255, 255, .6); border: 1px solid rgba(0, 0, 0, .12); border-radius: 7px;
   padding: 6px 10px; margin: 0; min-width: 0; box-sizing: border-box;
   white-space: pre; overflow-x: auto;

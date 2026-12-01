@@ -850,3 +850,24 @@ def test_U30_shift_down_over_a_code_block_leaves_its_sideways_scroll(app, inp):
     inp.key('shift+down')                   # on past the divider below
     settle(0.5)
     assert left() >= note.box[0], (left(), note.box)
+
+
+
+def test_I16_code_is_a_little_heavier_than_regular_near_ubuntus_size(app, inp):
+    from tests.e2e.driver import Atspi, find_all
+    note = sel_note(app, False)
+    settle(0.5)
+
+    def text_of(a):
+        try:
+            return Atspi.Text.get_text(a, 0, Atspi.Text.get_character_count(a))
+        except Exception:
+            return None
+    acc = wait_until(lambda: next((a for a in find_all(note.frame, lambda a: a.get_text_iface() is not None)
+                                   if text_of(a) == SEL_CODE), None), what="the block's text")
+    # WebKit answers some offsets with the run before them.
+    attrs = next(r[0] for r in (Atspi.Text.get_attribute_run(acc, o, True) for o in (1, 2)) if r[1] <= 1 < r[2])
+    assert int(attrs.get('weight', 400)) == 500, attrs
+    # Near the size Ubuntu's text editor shows a script. Which font draws
+    # it, AT-SPI does not tell, naming the first of the list.
+    assert attrs.get('size') == '10pt', attrs

@@ -314,7 +314,9 @@ def test_E25_bold_inline_code_is_drawn_bold(app, inp):
         return sum((data[y * stride + x * n] + data[y * stride + x * n + 1] + data[y * stride + x * n + 2]) / 3 < 160
                    for y in range(pb.get_height()) for x in range(pb.get_width()))
     plain, bold = dark(at), dark(at + 7)
-    assert bold > plain * 1.15, (plain, bold)
+    # Code is medium (500) and bold code the heaviest (800): less apart
+    # than regular and bold, as bold in a heading is (U3).
+    assert bold > plain * 1.08, (plain, bold)
 
 
 def test_G4c_a_first_item_indented_is_drawn_a_level_in(app, inp):

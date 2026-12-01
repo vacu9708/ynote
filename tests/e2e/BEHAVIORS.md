@@ -190,6 +190,7 @@ much effort for little).
 - I13 A code block's right-click menu deletes it, as a table's does; the text cursor goes to the line after it, and Ctrl+Z brings it back
 - I14 Backspace held in a code block empties it, at the end of a note or between lines: the last letter does not stay in the note while gone from the screen, to come back or leave an undrawn block
 - I15 A code block that scrolls sideways has a thin scrollbar of its own below its last line, 1px from it, along the block's bottom; WebKit's drew over the last line
+- I16 Code, in a block or inline, is in Ubuntu Sans Mono, which Ynote brings, a little heavier than regular (where WebKit takes the font's weights, as on 26.04; 22.04's draws it regular), and bold code the heaviest, a block's near the size Ubuntu's text editor shows a script: DejaVu Sans Mono, smaller, read thin on a note's color
 
 ## J. Dividers, links, emoji
 

@@ -83,7 +83,7 @@ flowchart LR
 | `ynote/autostart.py` | The per-user login autostart entry. |
 | `ynote/config.py` | Paths and constants, among them the characters the old format kept in a note's text. |
 | `ynote/styles.py` | The names of the note colors. |
-| `ynote/fonts/` | The Black weight of Noto Serif and Noto Serif KR, for bold in a heading, which most systems lack, with their SIL Open Font License. The page loads them by `@font-face`. |
+| `ynote/fonts/` | The Black weight of Noto Serif and Noto Serif KR, for bold in a heading, which most systems lack, with their SIL Open Font License; and Ubuntu Sans Mono, of every weight, for code, which Ubuntu 22.04 lacks, with the Ubuntu Font Licence. The page loads them by `@font-face`. |
 
 ## Note data model
 
