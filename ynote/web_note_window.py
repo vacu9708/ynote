@@ -699,7 +699,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         # A double click on Run runs once by the button, which stays pressed
         # (views.js); from the right-click menu, each Run is meant.
         if message.get('terminal', True) is False:
-            run.run_detached(commands)
+            self.app.runs.start(commands, self.note_id, str(message.get('run') or ''), self.title)
             return
         try:
             run.run_in_terminal(commands)
@@ -712,6 +712,21 @@ class WebNoteWindow(Gtk.ApplicationWindow):
                 'without one from the code block\'s right-click menu.')
             dialog.connect('response', lambda d, _r: d.destroy())
             dialogs.show(dialog, self)
+
+    def _do_run_stop(self, message):
+        for r in self.app.runs.find(self.note_id, message.get('runs') or []):
+            self.app.runs.stop(r)
+
+    def _do_run_output(self, message):
+        found = self.app.runs.find(self.note_id, [message.get('run')])
+        if found:
+            self.app.show_run_output(found[-1], self)
+
+    def set_run_state(self, page_id, state):
+        """A run of a code block of this note changed: running, stopping,
+        unresponsive, or done (run.Run)."""
+        if self._ready:
+            call_js(self.view, 'ynote.runState', page_id, state)
 
     def _do_choose_image(self, _message):
         dialog = file_dialog(self, 'Insert Image', Gtk.FileChooserAction.OPEN, '_Open')

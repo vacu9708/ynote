@@ -6,7 +6,7 @@ put in ~/typed, as a person would once the commands have run."""
 import os
 
 from tests.e2e.driver import center, find_all, name, role, set_clipboard, settle, wait_until
-from tests.e2e.web import WebNote, choose, quiet
+from tests.e2e.web import WebNote, choose, menu_items, quiet
 
 FAKE_TERMINAL = """#!/bin/sh
 echo "$@" > "$HOME/terminal-args"
@@ -262,3 +262,108 @@ def test_W15_ctrl_z_stops_what_runs_and_bg_and_disown_take_it_on(app, inp):
 
 def test_W15_the_same_in_zsh(app, inp):
     ctrl_z_then_bg_and_disown(app, SHELL='/usr/bin/zsh')
+
+
+
+# ---------------------------------------------------------------- runs without a terminal
+
+def button(note, label):
+    return wait_until(lambda: next((b for b in find_all(note.frame, lambda a: role(a) in ('button', 'push button'))
+                                    if name(b) == label), None), what=label)
+
+
+def detached(app, inp, text, terminal=True):
+    """A block of text run without a terminal; its pid in ~/pid."""
+    note = note_of(app, code('echo $$ > "$HOME/pid"; ' + text), terminal=terminal)
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    return note, home_file(app, 'pid')
+
+
+def gone(pid):
+    return not os.path.exists(f'/proc/{pid}')
+
+
+def leave(inp, note):
+    """The pointer off the buttons, which stay pressed while on them."""
+    x, y, _w, _h = note.box
+    inp.move(x + 40, y + 200)
+    settle(0.3)
+
+
+def test_W16_a_run_without_a_terminal_shows_stop_and_stop_ends_it(app, inp):
+    note, pid = detached(app, inp, 'sleep 60')
+    leave(inp, note)
+    inp.click(*center(button(note, 'Stop')))
+    wait_until(lambda: gone(pid), what='the run to end')
+    leave(inp, note)
+    button(note, 'Run')                     # back, once it ended
+
+
+def test_W16_a_run_that_ends_by_itself_gives_run_back(app, inp):
+    note, _pid = detached(app, inp, 'sleep 1')
+    leave(inp, note)
+    button(note, 'Stop')
+    button(note, 'Run')
+
+
+def test_W17_stop_never_ends_a_run_unasked_and_force_stop_ends_one_that_goes_on(app, inp):
+    note, pid = detached(app, inp, "trap '' TERM; sleep 60 & wait; sleep 60")
+    leave(inp, note)
+    inp.click(*center(button(note, 'Stop')))
+    leave(inp, note)
+    settle(3)
+    assert not gone(pid)                    # asked, and left to go on
+    inp.click(*center(button(note, 'Force stop')))
+    wait_until(lambda: gone(pid), what='the run to end')
+
+
+def test_W17_stop_ends_an_app_the_block_started_and_left(app, inp):
+    note = note_of(app, code('sleep 60 & echo $! > "$HOME/pid"; disown'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    leave(inp, note)
+    inp.click(*center(button(note, 'Stop')))
+    wait_until(lambda: gone(pid), what='the app to end')
+
+
+def test_W18_show_output_follows_the_output_in_a_terminal(app, inp):
+    note, _pid = detached(app, inp, 'echo from-the-run')
+    leave(inp, note)
+    button(note, 'Run')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Show output')
+    out = wait_until(lambda: 'from-the-run' in (open(os.path.join(app.home, 'terminal-out')).read()
+                                               if os.path.exists(os.path.join(app.home, 'terminal-out')) else '')
+                     and open(os.path.join(app.home, 'terminal-out')).read(), what='the output shown')
+    assert 'ended, status 0' in out
+
+
+def test_W19_a_run_whose_block_is_gone_is_stopped_from_the_tray(app, inp):
+    from tests.e2e.web import tray_click, tray_menu
+    note, pid = detached(app, inp, 'sleep 60')
+    leave(inp, note)
+    note.click_text(30, 10, button=3)
+    choose(app, 'Delete code block')
+
+    def running():
+        return next((item for item in tray_menu(app) if item[1].startswith('Running')), None)
+    item = wait_until(running, what='Running in the tray')
+    assert item[1] == 'Running (1)'
+    run_item = item[2][0]
+    assert run_item[1].startswith('echo $$') and run_item[1].endswith('test')
+    stop = next(i for i in run_item[2] if i[1] == 'Stop')
+    tray_click(app, stop[0])
+    wait_until(lambda: gone(pid), what='the run to end')
+    wait_until(lambda: running() is None, what='Running gone')
+
+
+def test_W19_a_run_in_a_terminal_shows_no_stop(app, inp):
+    note = note_of(app, code('sleep 5'))
+    press_run(app, note)
+    leave(inp, note)
+    settle(1)
+    assert not [b for b in find_all(note.frame, lambda a: role(a) in ('button', 'push button')) if name(b) == 'Stop']

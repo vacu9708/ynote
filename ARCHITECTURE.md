@@ -422,10 +422,23 @@ sequenceDiagram
   it, to the window (`run` message), and `run.py` writes them, after the
   user's own startup file, into a startup file of the user's shell, bash or
   zsh, which the first terminal found starts: the shell stays as itself
-  afterwards, aliases and PATH as in any terminal, and Ctrl+C leaves it.
-  The terminal gets one argument, a launcher script, never the commands,
+  afterwards, aliases and PATH as in any terminal, and Ctrl+C leaves it;
+  job control is turned on before the commands, so Ctrl+Z stops one for bg
+  and disown. The terminal gets one argument, a launcher script, never the commands,
   which every terminal parses its own way. Markdown keeps the language as
   the fence's (```` ```bash ````), through the rich state's `languages`.
+- **Runs without a terminal.** The page gives each a name and follows its
+  block through edits (`runs.js`); `run.Runs` starts it in a process group
+  of its own, its output in a file under `~/.cache/ynote/runs/`, and tells
+  the page and the tray as its state changes: running while anything in
+  the group runs, an app it started and left included; Stop sends SIGTERM
+  to the group, and only once it is still going after `STOPPING_SECONDS`
+  does the button become Force stop, SIGKILL, never sent unasked, as a
+  build may take long. The block's Run button is Stop meanwhile, and its
+  right-click menu has Stop and Show output, which follows the file in a
+  terminal (`tail -f`); the tray's Running lists them, also once their
+  block or note is gone. They go on after Ynote quits; their files are
+  cleared at its next start.
 - **Alt+scroll.** The note it steps to is brought forward at the X
   server's time, as from the tray, and gets the focus when Alt is let go
   (`end_note_switch()`): GNOME keeps the focus where it was while Alt is

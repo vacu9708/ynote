@@ -10,8 +10,11 @@ bg and disown then take on, as in any terminal. The commands are put in the
 shell's history, so Up brings them back.
 
 Without a terminal: the commands run in bash, from home, apart from Ynote,
-their output nowhere; for a command that starts something and leaves it, as
-an app.
+for a command that starts something and leaves it, as an app, or one that
+needs no watching (Runs). They run until all they started has ended, an app
+started and left included; their output goes to a file, which Show output
+follows in a terminal, and Stop asks them to end. Nothing is ended unasked:
+a build may take long, and only the user knows it is stuck.
 
 The commands go to the shell in a file, never through the terminal's own
 arguments, which every terminal parses its own way. The file is in a folder
@@ -20,8 +23,11 @@ only the user can read, and the shell deletes it as it starts.
 import os
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
+import uuid
 
 from gi.repository import GLib
 
@@ -174,9 +180,130 @@ def run_in_terminal(commands):
     _start([*start, launcher])
 
 
-def run_detached(commands):
-    """Run the commands without a terminal, as the module says."""
-    _start(['bash', '-c', commands])
+# The output of runs without a terminal, a file each, kept until Ynote
+# starts again: on disk, not in the runtime folder, as a build's output can
+# be long.
+RUNS_DIR = os.path.join(GLib.get_user_cache_dir(), 'ynote', 'runs')
+# How long after Stop a run still going shows Force stop.
+STOPPING_SECONDS = 2
+
+
+def show_output(log):
+    """Follow a run's output in a terminal, from its start; with no
+    terminal, open the file in the app that opens text. Raises NoTerminal
+    when neither can."""
+    start = terminal()
+    if start is None:
+        from gi.repository import Gio
+        if not Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(log, None), None):
+            raise NoTerminal()
+        return
+    folder = _folder()
+    launcher = os.path.join(folder, 'output')
+    with open(launcher, 'w', encoding='utf-8') as f:
+        f.write(f'#!/bin/sh\nrm -rf -- {shlex.quote(folder)}\nexec tail -n +1 -f -- {shlex.quote(log)}\n')
+    os.chmod(launcher, 0o700)
+    _start([*start, launcher])
+
+
+class Run:
+    """One run of commands without a terminal. state is running, stopping
+    (asked to end, a moment ago), unresponsive (asked, and still going), or
+    done."""
+
+    def __init__(self, note_id, page_id, title, commands, log, proc):
+        self.key = uuid.uuid4().hex
+        self.note_id, self.page_id, self.title = note_id, page_id, title
+        self.commands, self.log, self.proc = commands, log, proc
+        self.state = 'running'
+        self.asked = None
+        self.status = None
+
+    def alive(self):
+        """Whether anything the run started still runs: its process group,
+        the commands' shell and what it started, as an app left running."""
+        try:
+            os.killpg(self.proc.pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    def signal(self, sig):
+        try:
+            os.killpg(self.proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
+class Runs:
+    """The runs without a terminal of this session. changed(run) is called
+    as a run's state changes."""
+
+    def __init__(self, changed):
+        self.changed = changed
+        self.runs = []
+        self._timer = None
+        shutil.rmtree(RUNS_DIR, ignore_errors=True)
+
+    def start(self, commands, note_id='', page_id='', title=''):
+        os.makedirs(RUNS_DIR, mode=0o700, exist_ok=True)
+        log = os.path.join(RUNS_DIR, f'{uuid.uuid4().hex}.log')
+        with open(log, 'wb') as out:
+            out.write(f'$ {commands}\n'.encode())
+            out.flush()
+            proc = subprocess.Popen(
+                ['bash', '-c', commands], cwd=os.path.expanduser('~'), env=child_env(),
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                start_new_session=True)
+        run = Run(note_id, page_id, title, commands, log, proc)
+        self.runs.append(run)
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, lambda *_: self._ended(run))
+        if self._timer is None:
+            self._timer = GLib.timeout_add(500, self._tick)
+        self.changed(run)
+        return run
+
+    def _ended(self, run):
+        run.status = run.proc.wait()
+        with open(run.log, 'a', encoding='utf-8') as out:
+            out.write(f'\n[the commands ended, status {run.status}]\n')
+        self._tick()
+
+    def _tick(self):
+        now = time.monotonic()
+        for run in self.active():
+            state = run.state
+            if not run.alive():
+                state = 'done'
+            elif state == 'stopping' and now - run.asked >= STOPPING_SECONDS:
+                state = 'unresponsive'
+            if state != run.state:
+                run.state = state
+                self.changed(run)
+        if self.active():
+            return True
+        self._timer = None
+        return False
+
+    def active(self):
+        return [r for r in self.runs if r.state != 'done']
+
+    def find(self, note_id, page_ids):
+        return [r for r in self.runs if r.note_id == note_id and r.page_id in page_ids]
+
+    def stop(self, run):
+        """Stop: ask the run to end; still going after that, end it. Nothing
+        happens while it is being asked, so a second click is not a kill."""
+        if run.state == 'running':
+            run.signal(signal.SIGTERM)
+            run.asked = time.monotonic()
+            run.state = 'stopping'
+            self.changed(run)
+        elif run.state == 'unresponsive':
+            run.signal(signal.SIGKILL)
+
 
 
 def commands_of(text):

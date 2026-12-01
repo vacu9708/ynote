@@ -2,7 +2,8 @@
 // beside the text it belongs to.
 import {Plugin} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
-import {setExpandOpen, commandsToRun} from './commands.js';
+import {setExpandOpen} from './commands.js';
+import {stopState} from './runs.js';
 import {isShell} from './schema.js';
 import {strokeIcon} from './icons.js';
 
@@ -165,8 +166,9 @@ export class ListItemView {
 // The button sits over the block by a grid, not by positioning: in a
 // positioned box WebKit puts what Korean input composes on a line of its own.
 export class CodeBlockView {
-  constructor(node, view, getPos, onCopy, onRun) {
+  constructor(node, view, getPos, onCopy, onRun, onStop, decorations) {
     this.node = node;
+    this.runs = [];
     this.dom = document.createElement('div');
     this.dom.className = 'code-block';
     // The pre itself holds the text: with a code element inside it, WebKit
@@ -182,11 +184,16 @@ export class CodeBlockView {
     this.copy.title = 'Copy';
     this.copy.setAttribute('aria-label', 'Copy');
     // Run, on a block of shell commands: the line or lines selected in it,
-    // else all of it, in a terminal (run.py).
-    this.run = doneButton('code-run', () => onRun(commandsToRun(view.state, getPos()), this.node.attrs.terminal));
-    this.run.append(strokeIcon('run', 15));
-    this.run.setAttribute('aria-label', 'Run');
+    // else all of it, in a terminal (run.py). While a run without one goes
+    // on, the button is Stop, shown, until it ends (runs.js); pressed, it
+    // stays so until the pointer leaves, so a double click on Run never
+    // stops what it started.
+    this.run = doneButton('code-run', () => (stopState(this.runs) ? onStop(getPos()) : onRun(getPos())));
+    this.runIcon = strokeIcon('run', 15);
+    this.stopIcon = strokeIcon('stop', 15);
+    this.run.append(this.runIcon, this.stopIcon);
     this.dom.append(pre, this.run, this.copy);
+    this.setRuns(decorations);
     this.render();
     // Whether it scrolls sideways is measured once it is laid out, as its
     // text or the note's width changes.
@@ -200,12 +207,26 @@ export class CodeBlockView {
     this.dom.classList.toggle('scrolls', pre.scrollWidth > pre.clientWidth);
   }
   render() {
-    this.run.hidden = !isShell(this.node);
-    this.run.title = this.node.attrs.terminal ? 'Run in a terminal' : 'Run without a terminal';
+    const stop = stopState(this.runs);
+    this.run.hidden = !isShell(this.node) && !stop;
+    this.runIcon.style.display = stop ? 'none' : '';
+    this.stopIcon.style.display = stop ? '' : 'none';
+    this.run.classList.toggle('running', !!stop);
+    this.run.classList.toggle('waiting', stop === 'wait');
+    this.run.classList.toggle('force', stop === 'force');
+    const label = {stop: 'Stop', wait: 'Stopping…', force: 'Force stop'}[stop]
+      || (this.node.attrs.terminal ? 'Run in a terminal' : 'Run without a terminal');
+    this.run.title = label;
+    this.run.setAttribute('aria-label', stop ? label.replace('…', '') : 'Run');
   }
-  update(node) {
+  setRuns(decorations) {
+    const deco = (decorations || []).find(d => d.spec.runs);
+    this.runs = deco ? deco.spec.runs : [];
+  }
+  update(node, decorations) {
     if (node.type !== this.node.type) return false;
     this.node = node;
+    this.setRuns(decorations);
     this.render();
     requestAnimationFrame(() => this.fit());
     return true;

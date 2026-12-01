@@ -10,7 +10,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio
 
-from . import autostart, dialogs, focus, tray, wheel
+from . import autostart, dialogs, focus, run, tray, wheel
 from .config import (
     APP_ID, AUTOSTART_FILE, CODE_ANCHOR, CODE_PAD_CHAR, CONF_DIR, EXPAND_END,
     ICON_PATH, IMAGES_DIR, NEW_NOTE_LABEL, NEW_NOTE_SIDE, NOTES_FILE,
@@ -80,11 +80,14 @@ class PostItApp(Gtk.Application):
         # Notes read from notes.json that could not be opened. They are saved
         # back as they were read, so a bug in opening one never loses it.
         self._unopened_notes = []
+        # Code blocks run without a terminal this session (run.Runs).
+        self.runs = None
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
         os.makedirs(CONF_DIR, exist_ok=True)
         os.makedirs(IMAGES_DIR, exist_ok=True)
+        self.runs = run.Runs(self._run_changed)
 
         # Autostart runs the `ynote` command, so it only makes sense when the
         # package is installed, not for a bare source checkout.
@@ -186,6 +189,23 @@ class PostItApp(Gtk.Application):
         self._rebuild_indicator_menu()
         return False
 
+    def _run_changed(self, r):
+        w = self.notes.get(r.note_id)
+        if w is not None:
+            w.set_run_state(r.page_id, r.state)
+        self._rebuild_indicator_menu()
+
+    def show_run_output(self, r, parent=None):
+        try:
+            run.show_output(r.log)
+        except run.NoTerminal:
+            dialog = Gtk.MessageDialog(
+                message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK,
+                text='No terminal or text app to show the output in')
+            dialog.format_secondary_text(f'The output is in {display_path(r.log)}.')
+            dialog.connect('response', lambda d, _r: d.destroy())
+            dialogs.show(dialog, parent)
+
     def _rebuild_indicator_menu(self):
         # Called whenever a note is hidden, shown, made, deleted, archived,
         # or unarchived.
@@ -250,6 +270,27 @@ class PostItApp(Gtk.Application):
                 label=tray.hidden_notes_label(hidden_count))
             restore_item.set_submenu(hidden_menu)
             menu.append(restore_item)
+
+        # The code blocks running without a terminal, to follow or stop,
+        # also once their note or block is gone.
+        active = self.runs.active() if self.runs else []
+        if active:
+            runs_menu = Gtk.Menu()
+            for r in active:
+                actions = Gtk.Menu()
+                output = Gtk.MenuItem(label='Show output')
+                output.connect('activate', lambda _evt, r=r: self.show_run_output(r))
+                actions.append(output)
+                stop = Gtk.MenuItem(label='Force stop' if r.state == 'unresponsive' else 'Stop')
+                stop.set_sensitive(r.state != 'stopping')
+                stop.connect('activate', lambda _evt, r=r: self.runs.stop(r))
+                actions.append(stop)
+                item = Gtk.MenuItem(label=tray.run_label(r.commands, r.title))
+                item.set_submenu(actions)
+                runs_menu.append(item)
+            runs_item = Gtk.MenuItem(label=tray.running_label(len(active)))
+            runs_item.set_submenu(runs_menu)
+            menu.append(runs_item)
 
         menu.append(Gtk.SeparatorMenuItem())
         quit_item = Gtk.MenuItem(label='Quit')

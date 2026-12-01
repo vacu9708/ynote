@@ -39,6 +39,9 @@ export const ICONS = {
   copy: ['M9 9h10v11H9z', 'M5 15V4h10'],
   // A play triangle: run; a prompt in a window: shell commands.
   run: 'M8 5.5v13l10.5-6.5z',
+  // A square: stop what runs; lines of text: its output.
+  stop: 'M7 7h10v10H7z',
+  output: ['M4 5h16v14H4z', 'M7 9h10', 'M7 12h10', 'M7 15h6'],
   terminal: ['M4 5h16v14H4z', 'M7.5 9.5l3 2.5-3 2.5', 'M12.5 15h4'],
   undo: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
   redo: ['M15 14l5-5-5-5', 'M20 9H9.5a5.5 5.5 0 0 0 0 11H13'],

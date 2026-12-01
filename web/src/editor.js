@@ -19,6 +19,7 @@ import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
   emojiPlugin, normalize} from './structure.js';
 import {slashPlugin} from './slash.js';
+import {runsPlugin} from './runs.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
   ordered_list, list_item, expand, expand_title} = schema.nodes;
@@ -507,7 +508,7 @@ function dropRecommit(dom) {
 let locked = false;
 const lockPlugin = new Plugin({filterTransaction: tr => !(locked && tr.docChanged)});
 
-export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onSlashKey, onClipboard}) {
+export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onStop, onSlashKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
   // right after Ctrl+A copies what it selected.
@@ -528,7 +529,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
-    shortCodePlugin, emojiPlugin, numbersPlugin,
+    shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin,
     changes,
   ];
   const view = new EditorView(place, {
@@ -540,7 +541,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     nodeViews: {
       expand: (node, v, getPos) => new ExpandView(node, v, getPos),
       list_item: (node, v, getPos, decorations) => new ListItemView(node, v, getPos, decorations),
-      code_block: (node, v, getPos) => new CodeBlockView(node, v, getPos, onCopy, onRun),
+      code_block: (node, v, getPos, decorations) => new CodeBlockView(node, v, getPos, onCopy, onRun, onStop, decorations),
     },
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},
   });

@@ -3,6 +3,7 @@
 // the toolbar, ＋ for the rest, and find. The find bar opens below the title
 // bar. Menus show in the app's popup window (ynote/web_popup.py); what only
 // the window can do is asked of the app with post().
+import {runBlock, stopBlock, showOutput} from './runs.js';
 import {el, strokeIcon} from './icons.js';
 import {PALETTE, DEFAULT_COLOR} from './palette.js';
 import {ACTION, ACTIONS, TOOLBAR, SLASH, perform, enabled, menuRow} from './actions.js';
@@ -580,12 +581,10 @@ export function setupChrome(editor, post) {
       if (['link', 'expand', 'undo', 'redo'].includes(id)) run(id);
       else if (id === 'shell') editor.run(cmd.toggleShell);
       else if (id === 'no-terminal') editor.run(cmd.toggleTerminal);
-      else if (id === 'run') {
+      else if (id === 'run' || id === 'run-stop' || id === 'run-output') {
         const block = cmd.ancestor(editor.view.state, schema.nodes.code_block);
-        if (block) {
-          post({type: 'run', commands: cmd.commandsToRun(editor.view.state, block.pos),
-            terminal: block.node.attrs.terminal});
-        }
+        const act = {run: runBlock, 'run-stop': stopBlock, 'run-output': showOutput}[id];
+        if (block) act(editor.view, post, block.pos);
       }
       else if (id === 'edit-link') openLink(menu.linkRun);
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});

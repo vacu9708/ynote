@@ -9,6 +9,7 @@ import {CellSelection, TableMap, isInTable, selectionCell,
   __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
 import {rangeBeforeTitle} from './commands.js';
+import {runBlock, stopBlock, setRunState} from './runs.js';
 import {TextSelection} from 'prosemirror-state';
 
 function post(message) {
@@ -22,7 +23,8 @@ const editor = createEditor(document.getElementById('editor'), {
   onChange: doc => { if (!loading) post({type: 'changed', doc: doc.toJSON()}); },
   onOpenLink: url => post({type: 'open-link', url}),
   onCopy: text => post({type: 'copy-text', text}),
-  onRun: (commands, terminal) => post({type: 'run', commands, terminal}),
+  onRun: pos => runBlock(editor.view, post, pos),
+  onStop: pos => stopBlock(editor.view, post, pos),
   onSlashKey: key => chrome.slashKey(key),
   onClipboard: command => clipboard(command),
 });
@@ -73,6 +75,8 @@ window.ynote = {
     painted();
   },
   set(props) { chrome.set(props); },
+  // A run without a terminal changed (runs.js).
+  runState(id, state) { setRunState(editor.view, id, state); },
   // The window was shown while kept clear: say when the page is drawn.
   shown(wait) { paintWait = wait; painted(); },
   // The popup window's answers about the menu this note opened.

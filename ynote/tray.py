@@ -66,6 +66,19 @@ def note_label(title, text):
     return label
 
 
+def run_label(commands, title):
+    """How a run without a terminal appears in Running: its first command,
+    cut to fit, and the note it is from."""
+    first = next((' '.join(line.split()) for line in commands.splitlines() if line.strip()), '')
+    if len(first) > MENU_LABEL_CHARS:
+        first = first[:MENU_LABEL_CHARS - 1].rstrip() + '\u2026'
+    return f'{first}  \u2014  {note_label(title, "")}' if title else first
+
+
+def running_label(count):
+    return f'Running ({count})'
+
+
 def open_notes_label(count):
     return f'Open Notes ({count})'
 

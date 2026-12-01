@@ -1,6 +1,7 @@
 // What the note's menus hold, as the popup window shows them (menu.js).
 // Rows come from the actions (actions.js), so they show the same name,
 // icon, Markdown, and keys as everywhere else.
+import {runsAt, stopState} from './runs.js';
 import {isInTable, addRowAfter, addColumnAfter, selectedRect,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
@@ -111,6 +112,14 @@ function blockSections(state) {
       rows.push({id: 'run', icon: 'run', label: 'Run'},
         {id: 'no-terminal', icon: 'run', label: 'Run without a terminal', check: !block.node.attrs.terminal});
     }
+    // A run without a terminal: stop it, while it goes on, and follow its
+    // output, also once it is done (runs.js).
+    const runs = runsAt(state, block.pos);
+    const stop = stopState(runs);
+    if (stop) {
+      rows.push({id: 'run-stop', icon: 'stop', label: stop === 'force' ? 'Force stop' : 'Stop', disabled: stop === 'wait'});
+    }
+    if (runs.length) rows.push({id: 'run-output', icon: 'output', label: 'Show output'});
     rows.push({id: 'delete-code-block', icon: 'trash', label: 'Delete code block', danger: true});
     sections.push({depth: block.depth, rows});
   }
