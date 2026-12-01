@@ -123,7 +123,10 @@ structure kept as characters in it (`config.py`). It opens converted
 Other files under `~/.config/ynote/`:
 
 - `images/` holds a copy of every inserted image, named by a UUID, so a note
-  keeps working after the original file moves.
+  keeps working after the original file moves. An image is deleted once no
+  note uses it, nor any copy of the notes kept to go back to: `notes.json.bak`,
+  `backups/`, `notes-old.json`, and a file set aside as damaged. If one of
+  them cannot be read, no image is deleted.
 - `settings.json` records app-wide state: whether login autostart was set up
   once, find's Match case, regular expression, and All notes, and the emoji
   used last.
@@ -201,8 +204,8 @@ sequenceDiagram
    `notes-old.json` first, and saved in today's format once open. If
    `notes.json` exists but cannot be read, it is renamed to
    `notes.json.broken-<time>` instead of being overwritten, the user is
-   warned, and image cleanup is skipped for that run so the kept notes'
-   images survive. A note whose window fails to open is kept as it was read
+   warned, and no image is cleaned up while that file cannot be read, so the
+   kept notes' images survive. A note whose window fails to open is kept as it was read
    and saved back unchanged, with image cleanup skipped and a warning, so a
    bug in opening notes never deletes them.
 4. `do_activate()`, which also runs when Ynote is started while it runs,

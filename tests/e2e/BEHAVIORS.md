@@ -30,7 +30,7 @@ much effort for little).
 - A5 Each start copies notes.json to notes.json.bak
 - A5b Notes saved by Ynote 1 open converted and are saved in today's format, their old file kept as notes-old.json
 - A6 An empty notes.json does not replace a good .bak
-- A7 An unreadable notes.json is renamed notes.json.broken-<time>, a dialog says so, and image cleanup is skipped
+- A7 An unreadable notes.json is renamed notes.json.broken-<time>, a dialog says so, and no image is cleaned up while that file is there, the next starts too
 - A8 A note that fails to open is saved back unchanged, with a warning, and image cleanup is skipped
 - A9 Notes open stacked as they were when Ynote quit [WM]
 - A10 notes.json keeps Korean as it is and each range on one line, read and written as UTF-8
@@ -210,6 +210,7 @@ much effort for little).
 - K2 Image files are saved in images/, and one no note uses is cleaned up
 - K3 An image taken out of a note is kept while undo can bring it back
 - K4 An image in a table cell counts as in use
+- K5 An image a kept copy of the notes uses (notes.json.bak, one in backups/) is not cleaned up, so going back to that copy brings it back
 
 ## L. Tables
 

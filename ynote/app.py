@@ -30,7 +30,8 @@ from .web_note_window import WebNoteWindow as NoteWindow, save_setting
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
 from .storage import (
-    UnreadableNotesError, back_up, back_up_daily, load_notes, save_notes, set_aside,
+    UnreadableNotesError, back_up, back_up_daily, kept_copies, load_notes,
+    save_notes, set_aside,
 )
 
 # How long Alt + scroll waits after bringing a note forward before the next.
@@ -75,7 +76,8 @@ class PostItApp(Gtk.Application):
         self._rich_clipboard_owned = False
         self._ignore_next_clipboard_owner_change = False
         # Set when notes.json could not be read. Its images must survive until
-        # the user restores the file, so cleanup is skipped for this run.
+        # the user restores the file, so cleanup is skipped for this run, and
+        # later runs, while the file set aside cannot be read.
         self._keep_all_images = False
         # Notes read from notes.json that could not be opened. They are saved
         # back as they were read, so a bug in opening one never loses it.
@@ -1021,13 +1023,17 @@ class PostItApp(Gtk.Application):
         if self._keep_all_images:
             return
         referenced = self._referenced_image_files(data, include_history=include_history)
-        # The notes of Ynote 1 kept beside (config.OLD_NOTES_FILE) keep their
-        # images too. If that file cannot be read, nothing is deleted.
-        try:
-            other = load_notes(OLD_NOTES_FILE) or []
-        except UnreadableNotesError:
+        if not os.path.isdir(IMAGES_DIR) or set(os.listdir(IMAGES_DIR)) <= referenced:
             return
-        referenced |= referenced_image_files(other)
+        # The copies of the notes kept to go back to keep their images too,
+        # so that going back to one brings them back: notes.json.bak, the
+        # copies in backups/, a damaged file set aside, and the notes of
+        # Ynote 1 kept beside. If one cannot be read, nothing is deleted.
+        for path in kept_copies(NOTES_FILE, BACKUPS_DIR) + [OLD_NOTES_FILE]:
+            try:
+                referenced |= referenced_image_files(load_notes(path) or [])
+            except UnreadableNotesError:
+                return
         cleanup_orphaned_images(IMAGES_DIR, referenced)
 
     def save_all(self, include_history=True):

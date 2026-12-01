@@ -223,6 +223,23 @@ def test_K4_an_image_in_a_table_cell_counts_as_in_use(app):
     assert os.path.exists(os.path.join(images, 'cell.png'))
 
 
+def test_K5_an_image_a_kept_copy_of_the_notes_uses_is_not_cleaned_up(app):
+    images = os.path.join(app.conf, 'images')
+    os.makedirs(images)
+    for n in ('kept.png', 'unused.png'):
+        with open(os.path.join(images, n), 'wb') as f:
+            f.write(b'\x89PNG\r\n\x1a\n')
+    image = {'type': 'image', 'attrs': {'file': 'kept.png', 'name': 'kept.png'}}
+    backups = os.path.join(app.conf, 'backups')
+    os.makedirs(backups)
+    with open(os.path.join(backups, 'notes-2026-01-01.json'), 'w') as f:
+        json.dump([{'id': 'gone', 'title': 'gone', 'x': 100, 'y': 80, 'w': 400, 'h': 300,
+                    'doc': {'type': 'doc', 'content': [{'type': 'paragraph', 'content': [image]}]}}], f)
+    start(app, 'x', at=(200, 10))
+    wait_until(lambda: not os.path.exists(os.path.join(images, 'unused.png')), what='the unused image to go')
+    assert os.path.exists(os.path.join(images, 'kept.png'))
+
+
 # ---------------------------------------------------------------- L
 
 

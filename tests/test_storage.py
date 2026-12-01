@@ -4,7 +4,8 @@ import json
 import pytest
 
 from ynote.storage import (
-    UnreadableNotesError, back_up_daily, load_notes, save_notes, set_aside,
+    UnreadableNotesError, back_up_daily, kept_copies, load_notes, save_notes,
+    set_aside,
 )
 
 
@@ -99,3 +100,19 @@ def test_back_up_daily_keeps_one_copy_a_day_and_the_newest_seven(tmp_path):
     names = sorted(p.name for p in folder.iterdir())
     assert names == [f'notes-2026-12-{d:02}.json' for d in range(4, 11)]
     assert (folder / 'notes-2026-12-10.json').read_text() == '[10]'
+
+
+def test_kept_copies_are_the_bak_the_files_set_aside_and_the_backups(tmp_path):
+    notes = tmp_path / 'notes.json'
+    folder = tmp_path / 'backups'
+    folder.mkdir()
+    for name in ('notes.json', 'notes.json.bak', 'notes.json.broken-20261117-153012',
+                 'backups/notes-2026-12-01.json', 'backups/notes-format-1.json',
+                 'backups/notes-2026-12-02.json.tmp'):
+        (tmp_path / name).write_text('[]')
+
+    assert kept_copies(notes, folder) == [
+        str(tmp_path / n) for n in ('notes.json.bak', 'notes.json.broken-20261117-153012',
+                                    'backups/notes-2026-12-01.json', 'backups/notes-format-1.json')]
+    assert kept_copies(notes, tmp_path / 'missing') == [
+        str(tmp_path / n) for n in ('notes.json.bak', 'notes.json.broken-20261117-153012')]

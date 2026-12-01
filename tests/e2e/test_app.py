@@ -104,6 +104,10 @@ def test_A6_an_empty_notes_file_does_not_replace_a_good_backup(app):
 
 
 def test_A7_an_unreadable_notes_file_is_kept_aside_with_a_warning(app):
+    images = os.path.join(app.conf, 'images')
+    os.makedirs(images)
+    with open(os.path.join(images, 'a.png'), 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n')
     write(app, '{ not json')
     app.start()
     dialog = app.dialog()
@@ -112,6 +116,14 @@ def test_A7_an_unreadable_notes_file_is_kept_aside_with_a_warning(app):
     assert len(broken) == 1
     with open(broken[0]) as f:
         assert f.read() == '{ not json'
+    # Started again, with the new note saved, the file set aside may still
+    # use the image: it stays.
+    app.quit()
+    assert len(app.saved()) == 1
+    app.start()
+    app.notes()
+    settle(1)
+    assert os.path.exists(os.path.join(images, 'a.png'))
 
 
 def test_A8_a_note_that_fails_to_open_is_saved_back_unchanged(app):

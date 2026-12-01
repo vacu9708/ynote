@@ -1,4 +1,5 @@
 import datetime
+import glob
 import json
 import os
 import re
@@ -96,6 +97,17 @@ def back_up_daily(path, folder, kept, today=None):
     for name in dated[:-kept] if kept else dated:
         os.remove(os.path.join(folder, name))
     return made
+
+
+def kept_copies(path, folder):
+    """The copies of the notes file at path kept to go back to: its .bak,
+    the damaged files set aside beside it, and the copies in folder."""
+    path = os.fspath(path)
+    found = [path + '.bak'] + sorted(glob.glob(glob.escape(path) + '.broken-*'))
+    if os.path.isdir(folder):
+        found += sorted(os.path.join(folder, n) for n in os.listdir(folder)
+                        if n.endswith('.json'))
+    return [p for p in found if os.path.isfile(p)]
 
 
 def set_aside(path, now=None):
