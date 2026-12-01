@@ -550,6 +550,12 @@ class _StateBuilder:
         elif kind == 'expand':
             is_open = (node.get('attrs') or {}).get('open', True)
             title, *body = content or [{}]
+            if content and title.get('type') != 'expand_title':
+                # Lines copied from inside its body, without its title: they
+                # go as those lines, not as an expand titled by the first.
+                for child in content:
+                    self.block(child, level, quote)
+                return
             self.line(EXPAND_OPEN if is_open else EXPAND_CLOSED, title.get('content'))
             for child in body:
                 self.block(child)

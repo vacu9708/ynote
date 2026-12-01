@@ -158,3 +158,16 @@ def test_V11_a_table_copied_in_a_note_pastes_into_code_as_markdown(app, inp):
 def test_V10_copy_as_markdown_copies_the_whole_note(app, inp):
     start(app, 'Title\nbody', heading_ranges=[[0, 5]])
     assert copied(app, inp, 'ctrl+shift+m') == '# Title\nbody'
+
+
+def test_V13_lines_copied_from_inside_an_expand_go_out_as_those_lines(app, inp):
+    start(app, '\n'.join([EXPAND_OPEN + 'Title', 'one', 'two', EXPAND_END, 'after']), at=(200, 10))
+    inp.key('down')
+    inp.key('home')
+    inp.key('shift+down')
+    inp.key('shift+end')
+    assert copied(app, inp) == 'one\ntwo'
+    inp.key('ctrl+end')
+    inp.key('ctrl+v')
+    assert_saved(app, "expand(expand_title('Title') paragraph('one') paragraph('two')) "
+                      "paragraph('afterone') paragraph('two')", last_line=False)
