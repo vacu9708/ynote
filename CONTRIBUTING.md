@@ -155,6 +155,8 @@ also what the keyboard shortcuts (F1) and `ynote --version` show.
   feature into an existing line rather than adding a bullet; leave out what
   the UI shows (menus, tooltips) and what the keyboard shortcuts list. The
   one hidden thing it keeps is the way to them: F1.
+- **The project page,** `docs/index.html`, says what README.md says: change
+  both together. It shows the README's pictures from `main`.
 - **The keyboard shortcuts** (F1, `menus.helpPage()`) are made from the
   actions (`web/src/actions.js`): every action with keys or Markdown.
 - Update ARCHITECTURE.md when a mechanism changes.
