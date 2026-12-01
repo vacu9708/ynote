@@ -5,7 +5,8 @@ In a terminal: the user's terminal opens a shell, bash or zsh as the user
 logs in with, that reads the user's own startup file, so aliases, functions,
 and PATH are as in any terminal; goes home; shows the commands; runs them;
 and stays open as that shell, in the directory they left it in. Ctrl+C
-stops the commands and leaves the shell. The commands are put in the
+stops the commands and leaves the shell; Ctrl+Z stops the one running, which
+bg and disown then take on, as in any terminal. The commands are put in the
 shell's history, so Up brings them back.
 
 Without a terminal: the commands run in bash, from home, apart from Ynote,
@@ -109,6 +110,10 @@ def _bash_files(folder, commands):
             '[ -f ~/.bashrc ] && . ~/.bashrc\n'
             'cd ~\n'
             f'history -s -- {shlex.quote(commands)}\n'
+            # Job control, which bash turns on only once its startup file is
+            # read: without it, Ctrl+Z hung the shell instead of stopping
+            # the command for bg and disown.
+            'set -m\n'
             + _shown(commands) + commands + '\n')
     return f'exec bash --rcfile {shlex.quote(rc)} -i\n'
 

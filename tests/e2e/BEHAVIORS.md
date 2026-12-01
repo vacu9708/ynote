@@ -444,6 +444,7 @@ into it (test_run.py).
 - W12 Run without a terminal stays with the block, after a restart too, as such a block is run that way each time
 - W13 Run, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile, so a double click or another click runs it once; back on it, Run runs again, in a new terminal or not
 - W14 Run from the right-click menu runs each time it is chosen: chosen there, it is meant
+- W15 In the terminal, Ctrl+Z stops the command running, and bg and disown take it on, past the terminal's closing, in bash and zsh (bash hung: its job control is off until its startup file is read)
 
 ## X. A note among other windows
 

@@ -15,6 +15,33 @@ cat "$HOME/typed" 2>/dev/null | "$@" > "$HOME/terminal-out" 2>&1
 """
 
 
+# A terminal with keys: the program runs in a pseudo-terminal, as in a real
+# one, and each line of ~/typed is typed into it a moment apart, ^Z as
+# Ctrl+Z; what it shows is written to ~/terminal-out.
+PTY_TERMINAL = """#!/usr/bin/env python3
+import os, pty, select, sys, time
+home = os.environ['HOME']
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(sys.argv[2], sys.argv[2:])
+out = b''
+def read(seconds):
+    global out
+    end = time.time() + seconds
+    while time.time() < end:
+        if select.select([fd], [], [], 0.1)[0]:
+            try:
+                out += os.read(fd, 4096)
+            except OSError:
+                return
+read(2)
+for line in open(os.path.join(home, 'typed')).read().splitlines():
+    os.write(fd, b'\\x1a' if line == '^Z' else (line + '\\n').encode())
+    read(1.5)
+open(os.path.join(home, 'terminal-out'), 'wb').write(out)
+"""
+
+
 def code(text, language='bash'):
     block = {'type': 'code_block', 'content': [{'type': 'text', 'text': text}]}
     if language:
@@ -24,13 +51,13 @@ def code(text, language='bash'):
 
 def note_of(app, *blocks, terminal=True, **env):
     """A note of these blocks, a line after them, with the fake terminal on
-    PATH unless terminal is False."""
+    PATH unless terminal is False, or the one with keys if it is 'pty'."""
     bin_dir = os.path.join(app.home, 'bin')
     os.makedirs(bin_dir, exist_ok=True)
     if terminal:
         path = os.path.join(bin_dir, 'x-terminal-emulator')
         with open(path, 'w') as f:
-            f.write(FAKE_TERMINAL)
+            f.write(PTY_TERMINAL if terminal == 'pty' else FAKE_TERMINAL)
         os.chmod(path, 0o755)
     app.env.update({'PATH': bin_dir + ':' + os.environ['PATH'], **env})
     doc = {'type': 'doc', 'content': [*blocks, {'type': 'paragraph'}]}
@@ -213,3 +240,25 @@ def test_W14_run_from_the_right_click_menu_runs_each_time(app, inp):
         choose(app, 'Run')
     wait_until(lambda: os.path.exists(os.path.join(app.home, 'count.txt'))
                and open(os.path.join(app.home, 'count.txt')).read() == 'x\nx\n', what='two runs')
+
+
+def ctrl_z_then_bg_and_disown(app, **env):
+    typed(app, '^Z\nbg && disown\necho "$(jobs | wc -l) jobs" > "$HOME/jobs.txt"\n'
+               'ps -o stat= -p "$(cat "$HOME/pid")" > "$HOME/state.txt"\n')
+    note = note_of(app, code('sh -c \'echo $$ > "$HOME/pid"; exec sleep 60\''), terminal='pty', **env)
+    press_run(app, note)
+    # Stopped by Ctrl+Z, then running again in the background, its own.
+    assert home_file(app, 'jobs.txt', timeout=20) == '0 jobs'
+    assert home_file(app, 'state.txt', timeout=20).startswith('S')
+    # Disowned, it goes on once the terminal is closed.
+    home_file(app, 'terminal-out', timeout=20)
+    settle(1)
+    assert os.path.exists(f"/proc/{home_file(app, 'pid')}")
+
+
+def test_W15_ctrl_z_stops_what_runs_and_bg_and_disown_take_it_on(app, inp):
+    ctrl_z_then_bg_and_disown(app)
+
+
+def test_W15_the_same_in_zsh(app, inp):
+    ctrl_z_then_bg_and_disown(app, SHELL='/usr/bin/zsh')
