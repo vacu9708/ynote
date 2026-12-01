@@ -80,9 +80,12 @@ class Note:
 
 
 def sample_notes():
+    # Shell commands, in colors: a comment, the shell's own and common
+    # commands, a pipe, and a string with a variable and a $( ).
     health = Note().line('Health check', 'heading_ranges')
-    for command in ('uptime', 'df -h /', 'nproc'):
-        health.line(command, 'code_ranges', language='bash' if command == 'uptime' else None)
+    commands = ('# load, disk, and cores', 'uptime', 'df -h / | tail -1', 'echo "$HOSTNAME: $(nproc) cores"')
+    for command in commands:
+        health.line(command, 'code_ranges', language='bash' if command == commands[0] else None)
     health.line('• Disk over 80%: prune the old images')
 
     rollout = Note().line('Services', 'heading_ranges')
@@ -97,8 +100,8 @@ def sample_notes():
     k8s = Note().line('kubectl rollout restart deploy/api', 'code_ranges')
     nginx = Note().line('sudo systemctl restart nginx', 'code_ranges')
     return [
-        health.saved('health', 'Server', 24, 24, 360, 250),
-        rollout.saved('rollout', 'Rollout', 24, 300, 360, 300, color='green', collapsed=True),
+        health.saved('health', 'Server', 24, 24, 360, 270),
+        rollout.saved('rollout', 'Rollout', 24, 318, 360, 300, color='green', collapsed=True),
         Note().saved('release', 'Release', 408, 24, 400, 440, color='blue'),
         k8s.saved('k8s', 'k8s', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
         nginx.saved('nginx', 'nginx', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
