@@ -387,3 +387,52 @@ def test_W18_show_output_shows_the_last_run_alone(app, inp):
                      what='the output shown')
     assert 'run-2' in out and 'run-1' not in out
 
+
+
+
+def runs_files(app):
+    folder = os.path.join(app.home, '.cache', 'ynote', 'runs')
+    return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+
+
+def test_W18_a_block_run_again_leaves_its_last_runs_output_alone(app, inp):
+    note = note_of(app, code('echo x'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    for _ in range(3):
+        press_run(app, note)
+        leave(inp, note)
+        button(note, 'Run')
+        settle(0.5)
+    assert len(runs_files(app)) == 1, runs_files(app)
+
+
+def run_button_tip(note):
+    b = button(note, 'Run')
+    return b.get_description() or ''
+
+
+def test_W20_a_run_that_ends_in_an_error_shows_so_on_run_until_run_again(app, inp):
+    note = note_of(app, code('exit 3'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    leave(inp, note)
+    wait_until(lambda: 'status 3' in run_button_tip(note), what='the error shown')
+    # Fixed, and run again: the mark goes.
+    x, y = note.text_point(30, 10)
+    inp.click(x, y, count=3)                # the block's text, all of it
+    inp.type('true')
+    press_run(app, note)
+    leave(inp, note)
+    wait_until(lambda: 'status' not in run_button_tip(note), what='the mark gone')
+
+
+def test_W20_a_run_ended_by_stop_shows_no_error(app, inp):
+    note, pid = detached(app, inp, 'sleep 60')
+    leave(inp, note)
+    inp.click(*center(button(note, 'Stop')))
+    wait_until(lambda: gone(pid), what='the run to end')
+    leave(inp, note)
+    settle(1)
+    assert 'status' not in run_button_tip(note)

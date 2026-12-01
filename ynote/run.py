@@ -218,6 +218,14 @@ class Run:
         self.state = 'running'
         self.asked = None
         self.status = None
+        # Run again from its block: its file goes once it is done.
+        self.superseded = False
+
+    @property
+    def failed(self):
+        """Whether it ended in an error: its commands' status, not 0, unless
+        Stop ended it."""
+        return self.state == 'done' and self.status not in (0, None) and self.asked is None
 
     def alive(self):
         """Whether anything the run started still runs: its process group,
@@ -247,7 +255,13 @@ class Runs:
         self._timer = None
         shutil.rmtree(RUNS_DIR, ignore_errors=True)
 
-    def start(self, commands, note_id='', page_id='', title=''):
+    def start(self, commands, note_id='', page_id='', title='', replaces=()):
+        """Start a run; replaces, the page's names of the block's runs
+        before it, whose output is not kept: once done, they go."""
+        for old in self.find(note_id, replaces):
+            old.superseded = True
+            if old.state == 'done':
+                self._forget(old)
         os.makedirs(RUNS_DIR, mode=0o700, exist_ok=True)
         log = os.path.join(RUNS_DIR, f'{uuid.uuid4().hex}.log')
         with open(log, 'wb') as out:
@@ -259,14 +273,17 @@ class Runs:
                 start_new_session=True)
         run = Run(note_id, page_id, title, commands, log, proc)
         self.runs.append(run)
-        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, lambda *_: self._ended(run))
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, lambda _pid, status: self._ended(run, status))
         if self._timer is None:
             self._timer = GLib.timeout_add(500, self._tick)
         self.changed(run)
         return run
 
-    def _ended(self, run):
-        run.status = run.proc.wait()
+    def _ended(self, run, status):
+        # GLib has reaped the shell: its status is the one given here, as
+        # Popen.wait() would then find none and say 0.
+        run.status = os.waitstatus_to_exitcode(status)
+        run.proc.returncode = run.status
         with open(run.log, 'a', encoding='utf-8') as out:
             out.write(f'\n[the commands ended, status {run.status}]\n')
         self._tick()
@@ -282,10 +299,20 @@ class Runs:
             if state != run.state:
                 run.state = state
                 self.changed(run)
+                if state == 'done' and run.superseded:
+                    self._forget(run)
         if self.active():
             return True
         self._timer = None
         return False
+
+    def _forget(self, run):
+        try:
+            os.remove(run.log)
+        except OSError:
+            pass
+        if run in self.runs:
+            self.runs.remove(run)
 
     def active(self):
         return [r for r in self.runs if r.state != 'done']

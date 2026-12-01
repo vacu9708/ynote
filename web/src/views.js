@@ -3,7 +3,7 @@
 import {Plugin} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {setExpandOpen} from './commands.js';
-import {stopState} from './runs.js';
+import {stopState, failedStatus} from './runs.js';
 import {isShell} from './schema.js';
 import {strokeIcon} from './icons.js';
 
@@ -214,9 +214,15 @@ export class CodeBlockView {
     this.run.classList.toggle('running', !!stop);
     this.run.classList.toggle('waiting', stop === 'wait');
     this.run.classList.toggle('force', stop === 'force');
+    // The last run without a terminal ended in an error: shown, until run
+    // again, so it is seen without opening its output.
+    const failed = failedStatus(this.runs);
+    this.run.classList.toggle('failed', failed !== null);
     const label = {stop: 'Stop', wait: 'Stopping…', force: 'Force stop'}[stop]
       || (this.node.attrs.terminal ? 'Run in a terminal' : 'Run without a terminal');
-    this.run.title = label;
+    this.run.title = failed !== null
+      ? `Ended with status ${failed}: Show output, in the right-click menu, tells why. Click to run again`
+      : label;
     this.run.setAttribute('aria-label', stop ? label.replace('…', '') : 'Run');
   }
   setRuns(decorations) {

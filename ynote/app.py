@@ -192,7 +192,7 @@ class PostItApp(Gtk.Application):
     def _run_changed(self, r):
         w = self.notes.get(r.note_id)
         if w is not None:
-            w.set_run_state(r.page_id, r.state)
+            w.set_run_state(r.page_id, r.state, r.status if r.failed else None)
         self._rebuild_indicator_menu()
 
     def show_run_output(self, r, parent=None):

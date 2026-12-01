@@ -224,6 +224,9 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
    only on hover, so it is seen that something runs. */
 .code-block > .code-run.running { opacity: 1; color: var(--danger); border-color: rgba(196, 43, 50, .45); }
 .code-block > .code-run.waiting { color: #9AA0A8; border-color: rgba(0, 0, 0, .14); cursor: default; }
+/* The last run without a terminal ended in an error: Run, shown, red on a
+   red tint, until run again. Not a positioned mark: see .code-block. */
+.code-block > .code-run.failed { opacity: 1; color: var(--danger); background: #FCE8E8; border-color: rgba(196, 43, 50, .45); }
 /* Asked to end and still going: Force stop, filled, as it ends it at once. */
 .code-block > .code-run.force { color: #fff; background: var(--danger); border-color: var(--danger); }
 .code-block > .code-run.force:hover { background: #A8232A; }

@@ -76,7 +76,7 @@ window.ynote = {
   },
   set(props) { chrome.set(props); },
   // A run without a terminal changed (runs.js).
-  runState(id, state) { setRunState(editor.view, id, state); },
+  runState(id, state, failed) { setRunState(editor.view, id, state, failed); },
   // The window was shown while kept clear: say when the page is drawn.
   shown(wait) { paintWait = wait; painted(); },
   // The popup window's answers about the menu this note opened.

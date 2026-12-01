@@ -447,8 +447,9 @@ into it (test_run.py).
 - W15 In the terminal, Ctrl+Z stops the command running, and bg and disown take it on, past the terminal's closing, in bash and zsh (bash hung: its job control is off until its startup file is read)
 - W16 A block run without a terminal shows Stop in place of Run, red and shown, not only on hover, until all it started ends; Stop asks it to end, and Run comes back once it has, or once it ends by itself
 - W17 Stop never ends a run unasked: one still going after it shows Force stop, which ends it at once, as a build may take long and only the user knows it is stuck; Stop ends an app the block started and left too
-- W18 Show output, in the block's right-click menu while it runs or after, follows its output in a terminal from the commands on, with the status they ended with; with no terminal, the file opens in the app for text; each run has a file of its own, and Show output shows the last run's alone
+- W18 Show output, in the block's right-click menu while it runs or after, follows its output in a terminal from the commands on, with the status they ended with; with no terminal, the file opens in the app for text; a block's last run's output alone is kept, the one before going as the block runs again, or once it is done
 - W19 Running in the tray lists the runs without a terminal, also once their block or note is gone, each with Show output and Stop; a run in a terminal, which Ctrl+C stops, shows no Stop
+- W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status and that Show output tells why, until the block runs again; one Stop ended is no error (every status read 0: the shell's status went to GLib, which reaped it first)
 
 ## X. A note among other windows
 

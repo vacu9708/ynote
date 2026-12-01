@@ -23,7 +23,10 @@ export const runsPlugin = new Plugin({
       }
       const meta = tr.getMeta(key);
       if (meta && meta.add) out = [...out, meta.add];
-      if (meta && meta.state) out = out.map(r => (r.id === meta.state.id ? {...r, state: meta.state.state} : r));
+      if (meta && meta.state) {
+        const {id, state, failed} = meta.state;
+        out = out.map(r => (r.id === id ? {...r, state, failed} : r));
+      }
       // Of the runs done, a block keeps its last, whose output it shows.
       return out.filter((r, i) => r.state !== 'done'
         || !out.slice(i + 1).some(o => o.pos === r.pos));
@@ -67,8 +70,10 @@ export function runBlock(view, post, pos) {
   const commands = commandsToRun(view.state, pos);
   if (node.attrs.terminal) { post({type: 'run', commands, terminal: true}); return; }
   const id = `run-${++next}`;
+  // The block's runs before, whose output goes once they are done.
+  const replaces = runsAt(view.state, pos).map(r => r.id);
   view.dispatch(view.state.tr.setMeta(key, {add: {id, pos, state: 'running'}}));
-  post({type: 'run', commands, terminal: false, run: id});
+  post({type: 'run', commands, terminal: false, run: id, replaces});
 }
 
 // Stop the block's runs: ask them to end, or, those that did not, end them.
@@ -82,6 +87,14 @@ export function showOutput(view, post, pos) {
   if (runs.length) post({type: 'run-output', run: runs[runs.length - 1].id});
 }
 
-export function setRunState(view, id, state) {
-  view.dispatch(view.state.tr.setMeta(key, {state: {id, state}}));
+// failed: the status a run done ended with in an error, else null.
+export function setRunState(view, id, state, failed = null) {
+  view.dispatch(view.state.tr.setMeta(key, {state: {id, state, failed}}));
+}
+
+// The status the block's last run ended with in an error, once it is done
+// and none runs, else null.
+export function failedStatus(runs) {
+  const last = runs[runs.length - 1];
+  return !stopState(runs) && last && last.state === 'done' && last.failed != null ? last.failed : null;
 }
