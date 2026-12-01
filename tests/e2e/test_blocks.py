@@ -196,6 +196,38 @@ def test_blocks(app, inp, case):
     assert_saved(app, expected.removesuffix(' paragraph()'), last_line=False)
 
 
+def test_I15_a_code_blocks_scrollbar_lies_below_its_last_line(app, inp):
+    from tests.e2e.driver import Atspi, screenshot
+    from tests.e2e.web import text_holding
+    long = 'echo ' + 'x' * 120
+    note = start(app, long + '\nlast\nbelow', at=(200, 10), code_ranges=[[0, len(long) + 5]])
+    inp.key('ctrl+home')
+    acc, i = text_holding(note, 'last')
+    box = Atspi.Text.get_range_extents(acc, i, i + 4, Atspi.CoordType.SCREEN)
+    text_bottom = box.y + box.height
+    # The pointer on the scrollbar, where WebKit's own grew over the text.
+    inp.move(box.x + 30, text_bottom + 3)
+    settle(0.6)
+    top = box.y
+    # Under the line's text, which starts past the thumb's rounded end.
+    pb = screenshot('/tmp/e2e-scrollbar.png', (box.x + 6, top, 24, box.height + 16))
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+
+    def lum(x, y):
+        k = y * stride + x * n
+        return (data[k] + data[k + 1] + data[k + 2]) / 3
+    paper = lum(0, 0)       # the block, above the letters
+    # Rows the thumb spans: every pixel of the row darker than the block,
+    # yet not as dark as text.
+    rows = [y for y in range(pb.get_height())
+            if all(110 < lum(x, y) < paper - 25 for x in range(pb.get_width()))]
+    assert rows, 'no scrollbar below the last line'
+    assert rows == list(range(rows[0], rows[-1] + 1)), rows
+    thumb_top = top + rows[0]
+    assert text_bottom <= thumb_top <= text_bottom + 5, (text_bottom, thumb_top)
+    assert len(rows) <= 7, rows
+
+
 # ---------------------------------------------------------------- menus
 
 

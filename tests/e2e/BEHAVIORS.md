@@ -178,6 +178,7 @@ much effort for little).
 - I12 Backspace in an empty code block makes it an empty line: the divider or expand title before it stays, and the text cursor with it
 - I13 A code block's right-click menu deletes it, as a table's does; the text cursor goes to the line after it, and Ctrl+Z brings it back
 - I14 Backspace held in a code block empties it, at the end of a note or between lines: the last letter does not stay in the note while gone from the screen, to come back or leave an undrawn block
+- I15 A code block that scrolls sideways has a thin scrollbar of its own below its last line, 1px from it, along the block's bottom; WebKit's drew over the last line
 
 ## J. Dividers, links, emoji
 

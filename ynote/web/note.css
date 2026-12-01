@@ -201,6 +201,14 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   padding: 6px 10px; margin: 0; min-width: 0; box-sizing: border-box;
   white-space: pre; overflow-x: auto;
 }
+/* Its scrollbar, thin, takes room below the last line, 1px from it, and
+   lies along the block's bottom, clear of the rounded corners; WebKit's own
+   was drawn over the last line. */
+.code-block.scrolls > pre { padding-bottom: 1px; }
+.ProseMirror pre::-webkit-scrollbar { height: 6px; }
+.ProseMirror pre::-webkit-scrollbar-track { margin: 0 6px; }
+.ProseMirror pre::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .2); border-radius: 3px; }
+.ProseMirror pre::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, .34); }
 .code-copy, .code-run {
   justify-self: end; align-self: start; margin: 4px; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;

@@ -184,6 +184,16 @@ export class CodeBlockView {
     this.run.setAttribute('aria-label', 'Run');
     this.dom.append(pre, this.run, this.copy);
     this.render();
+    // Whether it scrolls sideways is measured once it is laid out, as its
+    // text or the note's width changes.
+    this.resized = new ResizeObserver(() => this.fit());
+    this.resized.observe(pre);
+  }
+  // A block that scrolls sideways has its scrollbar right below its last
+  // line, not over it (note.css .code-block.scrolls).
+  fit() {
+    const pre = this.contentDOM;
+    this.dom.classList.toggle('scrolls', pre.scrollWidth > pre.clientWidth);
   }
   render() {
     this.run.hidden = !isShell(this.node);
@@ -193,8 +203,10 @@ export class CodeBlockView {
     if (node.type !== this.node.type) return false;
     this.node = node;
     this.render();
+    requestAnimationFrame(() => this.fit());
     return true;
   }
+  destroy() { this.resized.disconnect(); }
   // The buttons change by themselves; anything else taken from the block,
   // as its text was, is read again.
   ignoreMutation(mutation) {
