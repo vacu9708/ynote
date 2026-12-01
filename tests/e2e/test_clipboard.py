@@ -223,3 +223,58 @@ def test_V15_a_cut_so_takes_the_expand_and_pastes_it_back_whole(app, inp):
     inp.key('ctrl+v')
     assert_saved(app, "expand[closed](expand_title('Linux') paragraph('x')) "
                       "expand(expand_title('Window') paragraph('ls'))", last_line=False)
+
+
+
+# A table of one column, k over v, and an expand titled Linux.
+KV_TABLE = "table(table_row(table_header(paragraph('k'))) table_row(table_cell(paragraph('v'))))"
+LINUX = '\n'.join([EXPAND_OPEN + 'Linux', 'x', EXPAND_END])
+
+
+def in_title(inp):
+    """The cursor in the middle of the title Linux, the note's last block."""
+    inp.key('ctrl+end')
+    for key in ('up', 'up', 'end', 'left', 'left'):
+        inp.key(key)
+
+
+def test_V16_table_cells_pasted_in_an_expands_title_go_in_as_their_text(app, inp):
+    start(app, '\n'.join(['a', IMAGE_ANCHOR, LINUX]), at=(200, 10),
+          tables=[{'offset': 2, 'rows': [[{'text': 'k'}], [{'text': 'v'}]]}])
+    inp.key('down')
+    inp.key('shift+down')
+    copied(app, inp)
+    in_title(inp)
+    inp.key('ctrl+v')
+    assert_saved(app, "paragraph('a') " + KV_TABLE + " expand(expand_title('Link vux') paragraph('x'))",
+                 last_line=False)
+
+
+def test_V16_a_table_from_another_app_pasted_in_an_expands_title_goes_in_as_its_text(app, inp):
+    start(app, LINUX, at=(200, 10))
+    set_clipboard('| k |\n| --- |\n| v |')
+    in_title(inp)
+    inp.key('ctrl+v')
+    assert_saved(app, "expand(expand_title('Link vux') paragraph('x'))", last_line=False)
+
+
+def test_V16_an_expand_pasted_in_an_expands_title_goes_in_as_its_text(app, inp):
+    select_to_the_next_expand(app, inp)
+    copied(app, inp)
+    inp.key('ctrl+end')
+    inp.key('up')
+    inp.key('end')
+    inp.key('ctrl+v')
+    assert_saved(app, "expand(expand_title('Window') paragraph('ls')) "
+                      "expand[closed](expand_title('LinuxWindow ls') paragraph('x'))", last_line=False)
+
+
+def test_V16_a_line_pasted_in_an_expands_title_keeps_its_bold(app, inp):
+    start(app, 'a b\n' + LINUX, at=(200, 10), bold_ranges=[[2, 3]])
+    inp.key('home')
+    inp.key('shift+end')
+    copied(app, inp)
+    in_title(inp)
+    inp.key('ctrl+v')
+    assert_saved(app, "paragraph('a ' 'b'[strong]) expand(expand_title('Lina ' 'b'[strong] 'ux') paragraph('x'))",
+                 last_line=False)

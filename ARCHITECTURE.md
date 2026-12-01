@@ -287,7 +287,7 @@ sequenceDiagram
   the clipboard. Text from another app is read as Markdown
   (`markdown.from_markdown()`, then `convert.state_blocks()`) and pasted as a
   slice, open at a paragraph at either end so it joins the line; into code it
-  goes as it is. Blocks pasted on an empty line take its place, and a whole
+  goes as it is. Blocks pasted in an expand's title, one line of text, go in as their text. Blocks pasted on an empty line take its place, and a whole
   table pasted in a cell goes after its table. Cells copied from a table (a
   slice open into one) go into the cells from the cursor's on, or fill the
   cells selected, as prosemirror-tables pastes them, each made the kind of

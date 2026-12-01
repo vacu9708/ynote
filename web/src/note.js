@@ -8,7 +8,7 @@ import {Slice, Fragment} from 'prosemirror-model';
 import {CellSelection, TableMap, isInTable, selectionCell,
   __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
-import {Selection, TextSelection} from 'prosemirror-state';
+import {TextSelection} from 'prosemirror-state';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -103,6 +103,18 @@ window.ynote = {
         dispatch(state.tr.insertText(text).scrollIntoView());
         return true;
       }
+      // An expand's title is one line of text, as in Confluence: blocks
+      // pasted in it, as a table, its cells, or lines, go in as their text
+      // on that line, a space between them. Fitted in as blocks, they split
+      // the title, and the expand in two, or made a new expand around them.
+      const {$from: $in, $to: $out} = state.selection;
+      let blocks = slice.content.childCount > 1;
+      slice.content.forEach(node => { if (!node.isTextblock) blocks = true; });
+      if (blocks && $in.parent.type === schema.nodes.expand_title && $in.sameParent($out)) {
+        const text = slice.content.textBetween(0, slice.content.size, ' ', '').replace(/\s+/g, ' ').trim();
+        dispatch(state.tr.insertText(text).scrollIntoView().setMeta('uiEvent', 'paste'));
+        return true;
+      }
       // Cells copied from a table go into the cells from the cursor's on,
       // the table growing as they need, or fill the cells selected.
       const cells = slice.openStart > 0 && isInTable(state) ? pastedCells(slice) : null;
@@ -123,8 +135,8 @@ window.ynote = {
           return true;
         }
       }
-      // Blocks pasted on an empty line take its place, as in Confluence.
       const first = slice.content.firstChild;
+      // Blocks pasted on an empty line take its place, as in Confluence.
       if (empty && slice.openStart === 0 && first && first.type !== schema.nodes.paragraph
           && $from.parent.type === schema.nodes.paragraph && !$from.parent.content.size) {
         dispatch(state.tr.replaceRange($from.before(), $from.after(), slice).scrollIntoView().setMeta('uiEvent', 'paste'));
