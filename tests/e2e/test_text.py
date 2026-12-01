@@ -215,6 +215,19 @@ CASES = {
     'G15 Ctrl+8 in a code block does nothing': (
         ('ls',), {'code_ranges': [[0, 2]]}, ['^ctrl+8'], "code_block('ls') paragraph()"),
 
+    "G4b Tab on a list's first item, which cannot be indented, does nothing": (
+        (B + 'one\n' + B + 'two',), {}, ['^tab', 'X'], "bullet_list(" + item("'oneX'") + " " + item("'two'") + ")"),
+    "G5b Tab over items from a list's first, bullets and to-dos, does nothing": (
+        (B + 'one\n' + TODO + 'two\n' + B + 'three',), {},
+        ['^home', '^shift+down', '^shift+down', '^shift+end', '^tab', '^end', 'X'],
+        "bullet_list(" + item("'one'") + " " + item("'two'", 'todo') + " " + item("'threeX'") + ")"),
+    'G5b Ctrl+A and Tab leave the note as it is': (
+        (B + 'one\n' + B + 'two',), {}, ['^ctrl+a', '^tab', '^ctrl+end', 'X'],
+        "bullet_list(" + item("'one'") + " " + item("'two'") + ") paragraph('X')"),
+    'G5 Tab over bullets and to-dos after the first nests them all': (
+        (B + 'one\n' + TODO + 'two\n' + B + 'three',), {}, ['^down', '^home', '^shift+down', '^shift+end', '^tab'],
+        "bullet_list(list_item(paragraph('one') bullet_list(" + item("'two'", 'todo') + " " + item("'three'") + ")))"),
+
     # H. quotes
     'H2 Enter continues a quote': (
         (Q + 'a',), {}, ['^enter', 'b'], "blockquote(paragraph('a') paragraph('b')) paragraph()"),

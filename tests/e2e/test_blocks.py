@@ -744,3 +744,34 @@ def test_T8b_the_right_click_menu_starts_with_the_block_under_it_the_innermost_f
     first = lambda label: next(i for i, n in enumerate(names) if n.startswith(label))
     assert first('Shell commands') == 0, names
     assert first('Delete code block') < first('Delete expand') < first('Undo'), names
+
+
+# ---------------------------------------------------------------- expands over lists
+
+LIST3 = B + 'one\n' + B + 'two\n' + B + 'three'
+
+
+def expand_from_plus(note):
+    note.press('More to insert')
+    choose(note.app, 'Expand')
+
+
+def test_M1_items_of_a_list_put_in_an_expand_stay_a_list(app, inp):
+    note = start(app, LIST3, at=(200, 10))
+    for key in ('down', 'home', 'shift+down', 'shift+end'):
+        inp.key(key)
+    expand_from_plus(note)
+    inp.type('T')
+    assert_saved(app, "bullet_list(list_item(paragraph('one'))) expand(expand_title('T') "
+                      "bullet_list(list_item(paragraph('two')) list_item(paragraph('three'))))", last_line=False)
+
+
+def test_M1_an_item_and_the_items_nested_in_it_put_in_an_expand_stay_a_list(app, inp):
+    note = start(app, B + 'one\n\t' + B + 'two\n' + B + 'three', at=(200, 10))
+    for key in ('home', 'shift+down', 'shift+end'):
+        inp.key(key)
+    expand_from_plus(note)
+    inp.type('T')
+    assert_saved(app, "expand(expand_title('T') bullet_list(list_item(paragraph('one') "
+                      "bullet_list(list_item(paragraph('two')))))) bullet_list(list_item(paragraph('three')))",
+                 last_line=False)

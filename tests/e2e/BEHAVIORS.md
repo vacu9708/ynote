@@ -139,6 +139,7 @@ much effort for little).
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
 - G4 Tab and Shift+Tab indent and outdent an item by one level
 - G5 Tab over a selection indents each item in it
+- G5b Tab on a list's first item, or over items from it, as a list selected whole, bullets and to-dos alike, does nothing, as there is nothing to nest them under (it put a tab in the item's text, and over lines replaced them, the whole list gone); Tab over lines elsewhere does nothing either
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
 - G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)
 - G6c Backspace at the start of an item with an item before it joins the line above, as in Confluence: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up (it took the item out of the list, which split it in two, numbered from 1 again, and the cursor stayed)
@@ -242,7 +243,7 @@ much effort for little).
 
 ## M. Expands
 
-- M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it
+- M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it; items of a list put in it stay a list in it, the items around them in lists before and after it (they were put in as items outside any list, without bullets)
 - M2 A click on the arrow, or Enter or Ctrl+Enter on the title, folds or opens it, the cursor staying in the title; folding moves a cursor inside to the title (Enter there used to start a line in the expand)
 - M3 An expand holds code blocks, lists, tables, and other expands
 - M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)

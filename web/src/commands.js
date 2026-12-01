@@ -340,6 +340,25 @@ export function insertDivider(state, dispatch) {
 export function insertExpand(state, dispatch) {
   if (inTitle(state)) return false;
   const {$from, $to, empty} = state.selection;
+  // Items of a list selected go in as a list of their own, the items before
+  // and after them staying in lists around the expand: put in it as they
+  // were, they were items outside any list, which showed no bullets.
+  const items = !empty && $from.blockRange($to, node => node.type !== list_item);
+  if (items && isList(items.parent.type)) {
+    if (dispatch) {
+      const list = items.parent;
+      const parts = [[], [], []];
+      list.forEach((item, _, i) => parts[i < items.startIndex ? 0 : i < items.endIndex ? 1 : 2].push(item));
+      const make = nodes => list.type.create(list.attrs, nodes);
+      const box = expand.create(null, [expand_title.create(), make(parts[1])]);
+      const nodes = [...(parts[0].length ? [make(parts[0])] : []), box, ...(parts[2].length ? [make(parts[2])] : [])];
+      const at = items.$from.before(items.depth);
+      const tr = state.tr.replaceWith(at, at + list.nodeSize, nodes);
+      const boxAt = at + (parts[0].length ? nodes[0].nodeSize : 0);
+      dispatch(tr.setSelection(TextSelection.create(tr.doc, boxAt + 2)).scrollIntoView());
+    }
+    return true;
+  }
   const range = $from.blockRange($to);
   if (!range) return false;
   if (dispatch) {
