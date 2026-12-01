@@ -367,3 +367,23 @@ def test_W19_a_run_in_a_terminal_shows_no_stop(app, inp):
     leave(inp, note)
     settle(1)
     assert not [b for b in find_all(note.frame, lambda a: role(a) in ('button', 'push button')) if name(b) == 'Stop']
+
+
+
+def test_W18_show_output_shows_the_last_run_alone(app, inp):
+    note = note_of(app, code('n=$(( $(cat "$HOME/n" 2>/dev/null || echo 0) + 1 )); echo $n > "$HOME/n"; echo run-$n'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    for count in ('1', '2'):
+        press_run(app, note)
+        wait_until(lambda: os.path.exists(os.path.join(app.home, 'n')) and open(os.path.join(app.home, 'n')).read().strip() == count,
+                   what=f'run {count}')
+        leave(inp, note)
+        button(note, 'Run')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Show output')
+    out_file = os.path.join(app.home, 'terminal-out')
+    out = wait_until(lambda: os.path.exists(out_file) and 'ended' in open(out_file).read() and open(out_file).read(),
+                     what='the output shown')
+    assert 'run-2' in out and 'run-1' not in out
+
