@@ -23,6 +23,8 @@ export const runsPlugin = new Plugin({
       }
       const meta = tr.getMeta(key);
       if (meta && meta.add) out = [...out, meta.add];
+      // Run in a terminal: the block's runs done, and what they showed, go.
+      if (meta && meta.clear !== undefined) out = out.filter(r => r.pos !== meta.clear || isActive(r));
       if (meta && meta.state) {
         const {id, state, failed} = meta.state;
         out = out.map(r => (r.id === id ? {...r, state, failed} : r));
@@ -68,10 +70,14 @@ export function stopState(runs) {
 export function runBlock(view, post, pos) {
   const node = view.state.doc.nodeAt(pos);
   const commands = commandsToRun(view.state, pos);
-  if (node.attrs.terminal) { post({type: 'run', commands, terminal: true}); return; }
-  const id = `run-${++next}`;
   // The block's runs before, whose output goes once they are done.
   const replaces = runsAt(view.state, pos).map(r => r.id);
+  if (node.attrs.terminal) {
+    view.dispatch(view.state.tr.setMeta(key, {clear: pos}));
+    post({type: 'run', commands, terminal: true, replaces});
+    return;
+  }
+  const id = `run-${++next}`;
   view.dispatch(view.state.tr.setMeta(key, {add: {id, pos, state: 'running'}}));
   post({type: 'run', commands, terminal: false, run: id, replaces});
 }

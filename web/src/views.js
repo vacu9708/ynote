@@ -220,9 +220,7 @@ export class CodeBlockView {
     this.run.classList.toggle('failed', failed !== null);
     const label = {stop: 'Stop', wait: 'Stopping…', force: 'Force stop'}[stop]
       || (this.node.attrs.terminal ? 'Run in a terminal' : 'Run without a terminal');
-    this.run.title = failed !== null
-      ? `Ended with status ${failed}: Show output, in the right-click menu, tells why. Click to run again`
-      : label;
+    this.run.title = failed !== null ? `Ended with status ${failed}` : label;
     this.run.setAttribute('aria-label', stop ? label.replace('…', '') : 'Run');
   }
   setRuns(decorations) {

@@ -702,6 +702,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             self.app.runs.start(commands, self.note_id, str(message.get('run') or ''), self.title,
                                 replaces=message.get('replaces') or [])
             return
+        self.app.runs.supersede(self.note_id, message.get('replaces') or [])
         try:
             run.run_in_terminal(commands)
         except run.NoTerminal:

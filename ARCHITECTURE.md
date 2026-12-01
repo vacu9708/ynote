@@ -439,7 +439,7 @@ sequenceDiagram
   terminal (`tail -f`); the tray's Running lists them, also once their
   block or note is gone. A run that ends in an error, its shell's status,
   as GLib's child watch gives it, not 0, leaves the block's Run red until it
-  runs again. A block keeps its last run's file alone: run again, the one
+  runs again, with a terminal or without. A block keeps its last run's file alone: run again, the one
   before goes, once it is done. They go on after Ynote quits; their files
   are cleared at its next start.
 - **Alt+scroll.** The note it steps to is brought forward at the X

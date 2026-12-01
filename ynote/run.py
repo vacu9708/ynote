@@ -255,13 +255,18 @@ class Runs:
         self._timer = None
         shutil.rmtree(RUNS_DIR, ignore_errors=True)
 
-    def start(self, commands, note_id='', page_id='', title='', replaces=()):
-        """Start a run; replaces, the page's names of the block's runs
-        before it, whose output is not kept: once done, they go."""
+    def supersede(self, note_id, replaces):
+        """The runs the page names replaces, of a block run again, with or
+        without a terminal: their output is not kept, and once done they
+        go."""
         for old in self.find(note_id, replaces):
             old.superseded = True
             if old.state == 'done':
                 self._forget(old)
+
+    def start(self, commands, note_id='', page_id='', title='', replaces=()):
+        """Start a run, in place of the block's runs before (supersede())."""
+        self.supersede(note_id, replaces)
         os.makedirs(RUNS_DIR, mode=0o700, exist_ok=True)
         log = os.path.join(RUNS_DIR, f'{uuid.uuid4().hex}.log')
         with open(log, 'wb') as out:

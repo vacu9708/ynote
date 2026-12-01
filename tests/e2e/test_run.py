@@ -436,3 +436,21 @@ def test_W20_a_run_ended_by_stop_shows_no_error(app, inp):
     leave(inp, note)
     settle(1)
     assert 'status' not in run_button_tip(note)
+
+
+
+def test_W20_a_block_run_in_a_terminal_after_an_error_shows_none(app, inp):
+    note = note_of(app, code('exit 3'))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    leave(inp, note)
+    wait_until(lambda: run_button_tip(note) == 'Ended with status 3', what='the error shown')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')      # off: in a terminal
+    press_run(app, note)
+    home_file(app, 'terminal-args')
+    leave(inp, note)
+    wait_until(lambda: 'status' not in run_button_tip(note), what='the mark gone')
+    assert runs_files(app) == []
+

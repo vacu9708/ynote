@@ -449,7 +449,7 @@ into it (test_run.py).
 - W17 Stop never ends a run unasked: one still going after it shows Force stop, which ends it at once, as a build may take long and only the user knows it is stuck; Stop ends an app the block started and left too
 - W18 Show output, in the block's right-click menu while it runs or after, follows its output in a terminal from the commands on, with the status they ended with; with no terminal, the file opens in the app for text; a block's last run's output alone is kept, the one before going as the block runs again, or once it is done
 - W19 Running in the tray lists the runs without a terminal, also once their block or note is gone, each with Show output and Stop; a run in a terminal, which Ctrl+C stops, shows no Stop
-- W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status and that Show output tells why, until the block runs again; one Stop ended is no error (every status read 0: the shell's status went to GLib, which reaped it first)
+- W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status it ended with, until the block runs again, with a terminal or without; one Stop ended is no error (every status read 0: the shell's status went to GLib, which reaped it first)
 
 ## X. A note among other windows
 
