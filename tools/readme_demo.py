@@ -83,28 +83,28 @@ def sample_notes():
     # Shell commands, in colors: a comment, the shell's own and common
     # commands, a pipe, and a string with a variable and a $( ).
     health = Note().line('Health check', 'heading_ranges')
-    commands = ('# load, disk, and cores', 'uptime', 'df -h / | tail -1', 'echo "$HOSTNAME: $(nproc) cores"')
+    commands = ('# kernel, disk, and cores', 'uname -r', 'df -h / | tail -1', 'echo "$HOSTNAME: $(nproc) cores"')
     for command in commands:
         health.line(command, 'code_ranges', language='bash' if command == commands[0] else None)
-    health.line('• Disk over 80%: prune the old images')
+    health.line('• Disk over 80%: clear the sstate cache')
 
-    rollout = Note().line('Services', 'heading_ranges')
-    rollout.line(TABLE_MARKER + 'Service\tStatus')
-    rollout.line(TABLE_MARKER + 'orders-api\t✅ live')
-    rollout.line(TABLE_MARKER + 'report-worker\t🔥 down')
-    rollout.line(EXPAND_CLOSED + 'Rollback steps')
-    rollout.line('kubectl rollout undo deploy/orders-api', 'code_ranges')
+    rollout = Note().line('Sensors', 'heading_ranges')
+    rollout.line(TABLE_MARKER + 'Sensor\tStatus')
+    rollout.line(TABLE_MARKER + 'imx390\t✅ streaming')
+    rollout.line(TABLE_MARKER + 'ar0234\t🔥 no frames')
+    rollout.line(EXPAND_CLOSED + 'Rebuild the image')
+    rollout.line('bitbake core-image-minimal', 'code_ranges')
     rollout.line(EXPAND_END)
-    rollout.line('▍ Ship before the freeze on Friday')
+    rollout.line('▍ BSP release on Friday')
 
-    k8s = Note().line('kubectl rollout restart deploy/api', 'code_ranges')
-    nginx = Note().line('sudo systemctl restart nginx', 'code_ranges')
+    serdes = Note().line('i2cdetect -y -r 3', 'code_ranges')
+    gst = Note().line('gst-launch-1.0 v4l2src ! fakesink', 'code_ranges')
     return [
-        health.saved('health', 'Server', 24, 24, 360, 270),
-        rollout.saved('rollout', 'Rollout', 24, 318, 360, 300, color='green', collapsed=True),
+        health.saved('health', 'Build host', 24, 24, 360, 270),
+        rollout.saved('rollout', 'Bring-up', 24, 318, 360, 300, color='green', collapsed=True),
         Note().saved('release', 'Release', 408, 24, 400, 440, color='blue'),
-        k8s.saved('k8s', 'k8s', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
-        nginx.saved('nginx', 'nginx', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
+        serdes.saved('serdes', 'GMSL2', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
+        gst.saved('gst', 'GStreamer', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
     ]
 
 
@@ -203,7 +203,7 @@ def main():
         f.write('{"autostart_done": true, "emoji_recent": ["🚀", "✅", "🔥", "👍"]}')
     app.start()
     hand = Hand(inp)
-    server = app.note('Server')
+    server = app.note('Build host')
     settle(1.0)
 
     video = os.path.join(home, 'demo.mkv')
@@ -231,18 +231,18 @@ def scenes(app, hand, server):
     fast, turn = 0.012, 0.35
     hand.type('# ', fast)
     settle(turn)
-    hand.type('Release 2.6\n[ ] ', fast)
+    hand.type('BSP 3.2\n[ ] ', fast)
     settle(turn)
-    hand.type('Tag the release\nRun the smoke tests\n\n- ', fast)
+    hand.type('Tag the release\nRun the capture tests\n\n- ', fast)
     settle(turn)
     hand.type('Freeze on **Friday**', fast)
     settle(turn)
-    hand.type(', see [the plan](https://wiki.example.com/2.6)', fast)
+    hand.type(', see [the plan](https://wiki.example.com/bsp-3.2)', fast)
     settle(turn)
     hand.type('\n\n/table', fast)
     settle(turn)
     hand.key('enter', turn)
-    cells = ('Service', 'Status', 'Owner', 'orders-api', '✅ live', 'Kim', 'worker', '🔥 down', 'Lee')
+    cells = ('Sensor', 'Status', 'Owner', 'imx390', '✅ 4 links', 'Kim', 'ar0234', '🔥 no frames', 'Lee')
     for i, cell in enumerate(cells):
         if i:
             hand.key('tab', 0.05)
@@ -256,14 +256,14 @@ def scenes(app, hand, server):
     # The image is in a line of its own: the code block starts on the next.
     hand.type('\n```', fast)
     settle(turn)
-    hand.type('make deploy ENV=prod', fast)
+    hand.type('bitbake core-image-minimal', fast)
     settle(0.6)
     x, y, w, h = text_box(release.frame, 'Tag the release')
     hand.click(x - 12, y + h / 2)
     settle(0.8)
 
     # A note collapsed to its title bar, opened.
-    rollout = WebNote(app, app.note('Rollout').frame)
+    rollout = WebNote(app, app.note('Bring-up').frame)
     hand.click(*center(rollout.button('Expand')))
     settle(0.8)
 
@@ -274,7 +274,7 @@ def scenes(app, hand, server):
 
     # One command selected with a double click on its line, copied, and
     # pasted there.
-    x, y, w, h = text_box(server.frame, 'uptime')
+    x, y, w, h = text_box(server.frame, 'uname -r')
     hand.click(x + 8, y + h / 2, count=2)
     hand.key('ctrl+c', 0.4)
     hand.click(760, 670)
@@ -282,7 +282,7 @@ def scenes(app, hand, server):
     hand.key('enter', 1.2)
 
     # An expand opened and folded again.
-    x, y, w, h = text_box(rollout.frame, 'Rollback steps')
+    x, y, w, h = text_box(rollout.frame, 'Rebuild the image')
     hand.click(x - 12, y + h / 2)
     settle(1.2)
     hand.click(x - 12, y + h / 2)
@@ -295,7 +295,7 @@ def scenes(app, hand, server):
     hand.click(x + w + 20, y + h / 2)
     hand.key('ctrl+f', 0.2)
     hand.key('alt+a', 0.2)
-    hand.type('smoke', 0.05)
+    hand.type('capture', 0.05)
     settle(1.2)
     hand.key('enter', 1.5)
 
@@ -306,9 +306,9 @@ def put_log_image():
     import gi
     gi.require_version('PangoCairo', '1.0')
     from gi.repository import Gdk, Gtk, Pango, PangoCairo
-    lines = [('$ tail -n 2 /var/log/nginx/error.log', (0.62, 0.85, 0.55)),
-             ('[error] upstream timed out (110: Connection', (0.95, 0.45, 0.42)),
-             ('timed out) while reading response header', (0.88, 0.88, 0.88))]
+    lines = [('$ dmesg | grep -i gmsl', (0.62, 0.85, 0.55)),
+             ('max96712 3-0029: link B locked', (0.88, 0.88, 0.88)),
+             ('imx390 4-001a: no MCLK, probe deferred', (0.95, 0.45, 0.42))]
     surface = cairo.ImageSurface(cairo.FORMAT_RGB24, 330, 66)
     cr = cairo.Context(surface)
     cr.set_source_rgb(0.12, 0.13, 0.15)

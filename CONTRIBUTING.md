@@ -22,8 +22,6 @@ To run the tests, also install:
 sudo apt install python3-pytest xvfb
 ```
 
-and to render the README screenshots, `python3-gi-cairo`.
-
 ## Run From Source
 
 ```bash
@@ -138,33 +136,6 @@ defined in `packaging/ynote.desktop`. Keep the dependency list in
 The package version comes from `__version__` in `ynote/__init__.py`, which is
 also what the keyboard shortcuts (F1) and `ynote --version` show.
 
-## README Pictures
-
-`assets/ynote-screenshot.png` and `assets/ynote-features.png` are rendered from
-the real app, so regenerate them after any visible UI change:
-
-```bash
-tools/readme_screenshot.sh
-```
-
-It runs `tools/readme_screenshot.py` in the end-to-end test image, under a
-compositing manager, so a see-through note shows what is behind it.
-
-The sample notes, and what each picture opens, are defined in
-`tools/readme_screenshot.py`. They show as much of what Ynote does as they
-can, and none repeats another: a new feature goes into them.
-
-`assets/ynote-demo.gif` is recorded from the real app, driven with real input
-as the end-to-end tests drive it, so record it again after a visible change
-to what it shows:
-
-```bash
-tools/readme_demo.sh
-```
-
-What it does, in order, is in `tools/readme_demo.py`. The README and the
-project page, `docs/index.html`, show the same pictures.
-
 ## Rules of the code
 
 - Markdown shown in a menu or tooltip must also work when typed.
@@ -186,8 +157,7 @@ project page, `docs/index.html`, show the same pictures.
   one hidden thing it keeps is the way to them: F1.
 - **The keyboard shortcuts** (F1, `menus.helpPage()`) are made from the
   actions (`web/src/actions.js`): every action with keys or Markdown.
-- Update ARCHITECTURE.md when a mechanism changes, and the README pictures
-  after a visible UI change.
+- Update ARCHITECTURE.md when a mechanism changes.
 
 ## Commits
 

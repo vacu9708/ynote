@@ -63,19 +63,19 @@ CLEAR_NOTE = 'clear'
 # Behind the see-through note: a terminal, where on the screen (x, y, w, h).
 TERMINAL_RECT = (560, 615, 520, 240)
 MARKDOWN_NOTE = 'release'
-SEARCH_QUERY = 'restart'
+SEARCH_QUERY = 'reset'
 SCALE = 2
 MARGIN = 28
 GAP = 22
 BACKGROUND = (0.89, 0.91, 0.93)
 
-# Sample log output shown as a pasted screenshot in the first note.
-TERMINAL_IMAGE = 'error-log.png'
+# Sample kernel log shown as a pasted screenshot in the first note.
+TERMINAL_IMAGE = 'dmesg.png'
 TERMINAL_LINES = [
-    ('$ tail -n 2 /var/log/nginx/error.log', (0.62, 0.85, 0.55)),
-    ('[error] upstream timed out (110:', (0.95, 0.45, 0.42)),
-    ('Connection timed out) while reading', (0.88, 0.88, 0.88)),
-    ('response header from upstream', (0.88, 0.88, 0.88)),
+    ('$ dmesg | grep -i gmsl', (0.62, 0.85, 0.55)),
+    ('max96712 3-0029: link B locked', (0.88, 0.88, 0.88)),
+    ('imx390 4-001a: no MCLK on link B', (0.95, 0.45, 0.42)),
+    ('imx390 4-001a: probe deferred', (0.95, 0.45, 0.42)),
 ]
 
 
@@ -157,51 +157,51 @@ def sample_notes():
     debug.line('Repro', 'heading_ranges')
     # Shell commands, in colors: a comment, a string with a variable, a
     # pipe, and a common command.
-    debug.language('bash').line('# reproduce on staging', 'code_ranges')
-    debug.line('curl -i "$STAGING/api/orders" | grep -i retry', 'code_ranges')
-    debug.line('kubectl logs deploy/api --since=10m', 'code_ranges')
+    debug.language('bash').line('# stream link B', 'code_ranges')
+    debug.line('dmesg | grep -i "$SENSOR"', 'code_ranges')
+    debug.line('v4l2-ctl -d 1 --stream-mmap', 'code_ranges')
     debug.image(TERMINAL_IMAGE)
     debug.line('Cause', 'heading_ranges')
-    debug.line('• 🔥 The monthly report query takes ~75 s')
-    debug.add('\t• ').add('proxy_read_timeout', 'backtick_ranges')
-    debug.line(' is 60 s')
+    debug.line('• 🔥 The serializer gives the sensor no MCLK')
+    debug.add('\t• ').add('MAX9295', 'backtick_ranges')
+    debug.line(' GPIO4 is not set as the clock')
     debug.line('---')
-    debug.line(NUMBER_MARKER + 'Paginate the report query')
-    debug.add(NUMBER_MARKER + 'Leave ').add('nginx.conf', 'backtick_ranges').line(' as it is')
+    debug.line(NUMBER_MARKER + 'Set the clock output over I2C')
+    debug.add(NUMBER_MARKER + 'Rerun ').add('gst-launch-1.0', 'backtick_ranges').line(' on all links')
 
     rollout = NoteBuilder()
-    rollout.line('Services', 'heading_ranges')
-    rollout.line(TABLE_MARKER + 'Service\tStatus\tOwner')
-    rollout.add(TABLE_MARKER).add('orders-api', 'backtick_ranges')
-    rollout.line('\t✅ live\tKim')
-    rollout.add(TABLE_MARKER).add('report-worker', 'backtick_ranges')
-    rollout.add('\t').add('blocked', 'bold_ranges').line('\tLee')
-    rollout.line(EXPAND_OPEN + 'Checks after deploy')
-    rollout.line('☑ Error rate under 0.1%')
-    rollout.line('☐ p99 latency on the dashboard')
+    rollout.line('Sensors', 'heading_ranges')
+    rollout.line(TABLE_MARKER + 'Sensor\tStatus\tLinks')
+    rollout.add(TABLE_MARKER).add('imx390', 'backtick_ranges')
+    rollout.line('\t✅ streaming\tA–D')
+    rollout.add(TABLE_MARKER).add('ar0234', 'backtick_ranges')
+    rollout.add('\t').add('no frames', 'bold_ranges').line('\tB')
+    rollout.line(EXPAND_OPEN + 'Checks before the BSP release')
+    rollout.line('☑ 4-channel capture for 1 hour')
+    rollout.line('☐ 100 repeated stream starts')
     rollout.line(EXPAND_END)
-    rollout.line(EXPAND_CLOSED + 'Rollback steps')
-    rollout.line('kubectl rollout undo deploy/orders-api', 'code_ranges')
+    rollout.line(EXPAND_CLOSED + 'Rebuild the image')
+    rollout.line('bitbake core-image-minimal', 'code_ranges')
     rollout.line(EXPAND_END)
-    rollout.line('▍ Ship before the freeze on Friday')
+    rollout.line('▍ BSP release on Friday')
     # A folder and a file on this computer, which a click opens.
-    rollout.link('runbooks', 'file:///home/kim/runbooks/').add('   ')
-    rollout.link('orders-rollout.pdf', 'file:///home/kim/runbooks/orders-rollout.pdf').line()
+    rollout.link('bring-up', 'file:///home/kim/bring-up/').add('   ')
+    rollout.link('gmsl2-link-setup.pdf', 'file:///home/kim/bring-up/gmsl2-link-setup.pdf').line()
 
     today = NoteBuilder()
-    today.line('☑ Rotate staging DB password')
-    today.line('☐ Review the orders timeout PR')
-    today.line('\thttps://github.com/acme/shop/pull/482')
-    today.line('☐ Update the on-call runbook')
-    today.line('\t☐ add the 502 checklist')
-    today.line('☐ Ship the fix 🚀')
+    today.line('☑ Port the DRM driver to 6.12')
+    today.line('☐ Answer the Ethos-U PR review')
+    today.add('\t').link('executorch#22599', 'https://github.com/pytorch/executorch/pull/22599').line()
+    today.line('☐ Update the camera test suite')
+    today.line('\t☐ add the 4-channel run')
+    today.line('☐ Ship the BSP 🚀')
     today.line('---')
     today.line('1:1 at 3 pm', 'bold_ranges')
 
     # A note that grows past its width would overlap the next one in the
     # capture, so they are wide enough for the bottom bar.
-    notes = [('orders', '502 on /api/orders', debug, 340, 400, True, None),
-             ('rollout', 'Rollout', rollout, 360, 400, False, 'green'),
+    notes = [('orders', 'No frames on link B', debug, 340, 400, True, None),
+             ('rollout', 'Bring-up', rollout, 360, 400, False, 'green'),
              ('today', 'Today', today, 320, 400, False, 'blue')]
     out, x = [], 0
     for note_id, title, builder, width, height, on_top, color in notes:
@@ -220,21 +220,21 @@ def sample_notes():
         out.append(note)
 
     md = NoteBuilder()
-    md.line('Release 2.4', 'heading_ranges')
-    md.add('• ').add('Faster', 'bold_ranges').line(' report page')
-    md.add('• New ').add('--dry-run', 'backtick_ranges').line(' flag')
+    md.line('BSP 3.2', 'heading_ranges')
+    md.add('• ').add('Faster', 'bold_ranges').line(' camera probe')
+    md.add('• New ').add('cam-switch', 'backtick_ranges').line(' tool')
     md.line('☐ Announce it')
-    md.line('make release VERSION=2.4', 'code_ranges')
+    md.line('bitbake core-image-minimal', 'code_ranges')
     place(MARKDOWN_NOTE, 'Release', md, 1200, 0, 380, 280, 'orange')
 
     scratch = NoteBuilder()
-    scratch.line('api pods stuck after the config change')
-    scratch.line('restart them, then check the logs')
+    scratch.line('link B lost lock after the dtb change')
+    scratch.line('reset the deserializer, then check dmesg')
     place(SEARCH_NOTE, 'Scratch', scratch, 1200, 520, 520, 280, 'yellow')
 
     standup = NoteBuilder()
     standup.line('Standup', 'heading_ranges')
-    standup.line('• shipped the report fix')
+    standup.line('• fixed the GStreamer hang')
     place(SLASH_NOTE, 'Standup', standup, 60, 520, 360, 240, 'green')
 
     snippets = NoteBuilder()
@@ -245,22 +245,22 @@ def sample_notes():
     place(CLEAR_NOTE, 'Scratchpad', clear, 640, 570, 360, 200, 'pink', opacity=0.5, solid_in_use=False)
 
     # Hidden runbooks that the search picture finds, and an archived one.
-    k8s = NoteBuilder()
-    k8s.line('kubectl rollout restart deploy/api', 'code_ranges')
-    nginx = NoteBuilder()
-    nginx.line('sudo systemctl restart nginx', 'code_ranges')
-    deploy = NoteBuilder()
-    deploy.line('• restart the workers last')
+    serdes = NoteBuilder()
+    serdes.line('i2ctransfer -y 3 w3@0x29 0x00 0x18 0xf0  # reset links', 'code_ranges')
+    usb = NoteBuilder()
+    usb.line('sudo usbreset 2-1', 'code_ranges')
+    flash = NoteBuilder()
+    flash.line('• reset the board after flashing')
     other = NoteBuilder()
     other.line('Reference')
-    hidden = [('k8s', 'k8s', k8s, 'blue'), ('nginx', 'nginx', nginx, 'green'),
-              ('deploy', 'Deploy', deploy, 'yellow'), ('psql', 'psql', other, 'purple'),
-              ('tmux', 'tmux', other, 'gray'), ('oncall', 'On-call handoff', other, 'orange')]
+    hidden = [('serdes', 'GMSL2', serdes, 'blue'), ('uvc', 'UVC camera', usb, 'green'),
+              ('flash', 'Flashing', flash, 'yellow'), ('yocto', 'Yocto', other, 'purple'),
+              ('minicom', 'minicom', other, 'gray'), ('board', 'Board setup', other, 'orange')]
     for order, (note_id, title, builder, color) in enumerate(hidden):
         note = builder.note(note_id, title, x=0, w=340, h=200, hidden=True)
         note['sort_order'] = float(order)
         note['color'] = color
-        note['archived'] = note_id == 'deploy'
+        note['archived'] = note_id == 'flash'
         out.append(note)
     return out
 
@@ -361,9 +361,9 @@ def desktop():
         cr.paint()
         layout = PangoCairo.create_layout(cr)
         layout.set_font_description(Pango.FontDescription('DejaVu Sans Mono 9'))
-        lines = TERMINAL_LINES + [('$ kubectl get pods', (0.62, 0.85, 0.55)),
-                                  ('api-7c9f   1/1   Running', (0.88, 0.88, 0.88)),
-                                  ('worker-x2  0/1   CrashLoopBackOff', (0.95, 0.45, 0.42))]
+        lines = TERMINAL_LINES + [('$ v4l2-ctl --list-devices', (0.62, 0.85, 0.55)),
+                                  ('imx390 (platform:vi-0):', (0.88, 0.88, 0.88)),
+                                  ('        /dev/video0', (0.88, 0.88, 0.88))]
         for i, (text, rgb) in enumerate(lines):
             cr.move_to(16, 52 + i * 20)
             cr.set_source_rgb(*rgb)
@@ -395,10 +395,10 @@ document.querySelector('.ProseMirror').focus();
 const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
 const texts = [];
 while (walker.nextNode()) texts.push(walker.currentNode);
-const text = texts.find(t => t.data.includes('kubectl logs'));
+const text = texts.find(t => t.data.includes('v4l2-ctl'));
 const last = texts[texts.length - 1];
 const range = document.createRange();
-range.setStart(text, text.data.indexOf('kubectl logs'));
+range.setStart(text, text.data.indexOf('v4l2-ctl'));
 range.setEnd(last, last.data.length);
 getSelection().removeAllRanges();
 getSelection().addRange(range);
