@@ -40,3 +40,6 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libglib
 # zsh, for running a code block in the shell of a user of zsh (test_run.py).
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends zsh \
     && rm -rf /var/lib/apt/lists/*
+# libfaketime, for moving Ynote's clock to the next day while it runs (test_app.py).
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libfaketime \
+    && rm -rf /var/lib/apt/lists/*

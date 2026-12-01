@@ -133,8 +133,9 @@ Other files under `~/.config/ynote/`:
 - `notes-old.json` is the file of Ynote 1, kept as it was when Ynote first
   opened it in today's format, which Ynote 1 cannot read.
 - `backups/` holds a copy of `notes.json` from each of the last seven days
-  Ynote started (`storage.back_up_daily()`): `notes.json.bak` is replaced at
-  every start. Before notes of an older format are migrated, the file is
+  Ynote started, or ran into, made at the start or at the first save of a new
+  day (`storage.back_up_daily()`): `notes.json.bak` is replaced at every
+  start. Before notes of an older format are migrated, the file is
   kept there too, as `notes-format-<n>.json`.
 
 A field Ynote does not know, as one a newer Ynote added, is saved again as

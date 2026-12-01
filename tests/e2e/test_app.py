@@ -298,6 +298,36 @@ def test_A21_each_day_ynote_starts_keeps_a_copy_of_the_notes(app):
         assert json.load(f)[0]['doc']['content'] == note('t', 'kept')['doc']['content']
 
 
+def test_A22_running_into_a_new_day_the_first_save_keeps_a_copy_of_the_notes(app):
+    import datetime
+    # Ynote's clock, a day on once the file says so (libfaketime).
+    clock = os.path.join(app.home, 'clock')
+    with open(clock, 'w') as f:
+        f.write('+0d')
+    app.env.update(
+        LD_PRELOAD=glob.glob('/usr/lib/*/faketime/libfaketime.so.1')[0],
+        FAKETIME_TIMESTAMP_FILE=clock, FAKETIME_CACHE_DURATION='1',
+        FAKETIME_DONT_FAKE_MONOTONIC='1')
+    write(app, [note('t', 'x')])
+    app.start()
+    n = WebNote(app, app.note('t').frame)
+    n.click_text(200, 10)
+    n.wait_for_keys()
+    app.inp.type(' a')
+    assert_saved(app, "paragraph('x a')", note_id='t', timeout=10)
+    backups = os.path.join(app.conf, 'backups')
+    assert len(os.listdir(backups)) == 1
+    with open(clock, 'w') as f:
+        f.write('+1d')
+    settle(1.5)
+    app.inp.type(' b')
+    assert_saved(app, "paragraph('x a b')", note_id='t', timeout=10)
+    # The notes as they were before that save, as at the end of the day before.
+    copy = os.path.join(backups, f'notes-{datetime.date.today() + datetime.timedelta(days=1):%Y-%m-%d}.json')
+    with open(copy, encoding='utf-8') as f:
+        assert json.load(f)[0]['doc']['content'] == note('t', 'x a')['doc']['content']
+
+
 def test_A20_a_note_with_an_indented_first_item_is_saved_as_format_2(app):
     held = {'type': 'doc', 'content': [{'type': 'bullet_list', 'content': [{
         'type': 'list_item', 'attrs': {'checked': None}, 'content': [{'type': 'bullet_list', 'content': [{

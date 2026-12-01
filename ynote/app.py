@@ -1,3 +1,4 @@
+import datetime
 import os
 import shutil
 import signal
@@ -79,6 +80,9 @@ class PostItApp(Gtk.Application):
         # the user restores the file, so cleanup is skipped for this run, and
         # later runs, while the file set aside cannot be read.
         self._keep_all_images = False
+        # The day the last daily copy of the notes was kept: Ynote runs for
+        # days, and the first save of a new day keeps one too.
+        self._backed_up_on = datetime.date.today()
         # Notes read from notes.json that could not be opened. They are saved
         # back as they were read, so a bug in opening one never loses it.
         self._unopened_notes = []
@@ -1043,11 +1047,24 @@ class PostItApp(Gtk.Application):
         data = ([dict(w.to_dict(), stack=stack.get(w, -1))
                  for w in self.notes.values()]
                 + self._unopened_notes)
+        self._back_up_daily_on_a_new_day()
         try:
             save_notes(data, NOTES_FILE)
             self._cleanup_orphaned_images(data, include_history=include_history)
         except OSError as e:
             print(f'ynote: save failed: {e}', file=sys.stderr)
+
+    def _back_up_daily_on_a_new_day(self):
+        # Ynote runs for days: the first save of a new day keeps a copy of
+        # the notes as they were before it, as a start that day would.
+        today = datetime.date.today()
+        if today == self._backed_up_on or not os.path.exists(NOTES_FILE):
+            return
+        self._backed_up_on = today
+        try:
+            back_up_daily(NOTES_FILE, BACKUPS_DIR, BACKUPS_KEPT, today)
+        except OSError as e:
+            print(f'ynote: could not keep a daily copy of the notes: {e}', file=sys.stderr)
 
     def quit_app(self):
         # Undo/redo history is not durable, so on quit only saved notes should

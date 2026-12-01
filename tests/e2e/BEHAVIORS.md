@@ -44,6 +44,7 @@ much effort for little).
 - A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
 - A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
 - A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
+- A22 Running on into a new day, the first save keeps that day's copy in backups/, of the notes as they were before it
 
 ## B. A note's window
 
