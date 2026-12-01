@@ -775,3 +775,59 @@ def test_M1_an_item_and_the_items_nested_in_it_put_in_an_expand_stay_a_list(app,
     assert_saved(app, "expand(expand_title('T') bullet_list(list_item(paragraph('one') "
                       "bullet_list(list_item(paragraph('two')))))) bullet_list(list_item(paragraph('three')))",
                  last_line=False)
+
+
+# ---------------------------------------------------------------- Shift+Up and Down over code and dividers
+
+SEL_CODE = 'mkdir -p ~/work\nsudo mount -t cifs //host/work3 ~/work -o username=youngsik,vers=3.0,mfsymlinks'
+
+
+def sel_note(app, inside):
+    def t(s):
+        return [{'type': 'text', 'text': s}]
+    blocks = [{'type': 'paragraph', 'content': t('work3 mount')},
+              {'type': 'code_block', 'content': t(SEL_CODE)},
+              {'type': 'horizontal_rule'},
+              {'type': 'heading', 'content': t('Misc')},
+              {'type': 'paragraph'}]
+    content = ([{'type': 'expand', 'attrs': {'open': True},
+                 'content': [{'type': 'expand_title', 'content': t('T')}] + blocks}, {'type': 'paragraph'}]
+               if inside else blocks)
+    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360,
+                      'doc': {'type': 'doc', 'content': content}}])
+    app.start()
+    return WebNote(app, app.note('test').frame)
+
+
+def copied_now(app, inp):
+    from tests.e2e.driver import clipboard_text, set_clipboard
+    set_clipboard('-')
+    inp.key('ctrl+c')
+    return wait_until(lambda: (clipboard_text() or '-') != '-' and clipboard_text(), what='a copy')
+
+
+@pytest.mark.parametrize('inside', [False, True], ids=['in the note', 'in an expand'])
+def test_U30_shift_down_stops_at_a_code_blocks_last_line_end_then_takes_a_divider_as_a_line(app, inp, inside):
+    note = sel_note(app, inside)
+    note.click_text(200, 32 if inside else 10)
+    inp.key('home')
+    for _ in range(3):
+        inp.key('shift+down')
+    assert copied_now(app, inp) == 'work3 mount\n```\n' + SEL_CODE + '\n```'
+    inp.key('shift+down')
+    assert copied_now(app, inp) == 'work3 mount\n```\n' + SEL_CODE + '\n```\n\n---'
+    inp.key('shift+down')
+    assert copied_now(app, inp).endswith('---\n# Misc')
+
+
+def test_U30_shift_up_takes_a_divider_as_a_line_then_stops_at_a_code_blocks_first_line_start(app, inp):
+    note = sel_note(app, False)
+    note.click_text(200, 10)
+    inp.key('ctrl+end')
+    inp.key('up')                           # the start of Misc
+    inp.key('home')
+    inp.key('shift+up')
+    assert copied_now(app, inp) == '---'
+    inp.key('shift+up')                     # the code's first line
+    inp.key('shift+up')                     # its start, not past it
+    assert copied_now(app, inp) == '```\n' + SEL_CODE + '\n```\n\n---'

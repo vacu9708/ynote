@@ -244,7 +244,7 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 .ProseMirror pre code { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 
 .ProseMirror hr { border: 0; border-top: 2px solid rgba(0, 0, 0, .16); margin: 10px 0; }
-.ProseMirror hr.ProseMirror-selectednode { border-top-color: var(--accent); }
+.ProseMirror hr.ProseMirror-selectednode, .ProseMirror hr.in-selection { border-top-color: var(--accent); }
 
 .ProseMirror blockquote {
   margin: 4px 0; padding-left: 10px; border-left: 3px solid rgba(0, 0, 0, .28); color: rgba(0, 0, 0, .66);

@@ -156,6 +156,51 @@ function outOfCode(dir) {
   };
 }
 
+// Shift+Down on a code block's last line takes the selection to the end of
+// that line, and Shift+Up on its first line to its start, as on any line
+// with no line past it in the block; only the next press goes on out of the
+// block. WebKit took it on past a divider below, into the line after it.
+function extendInCode(dir) {
+  return (state, dispatch) => {
+    const sel = state.selection;
+    if (!(sel instanceof TextSelection)) return false;
+    const $head = sel.$head;
+    if ($head.parent.type !== code_block) return false;
+    const text = $head.parent.textContent;
+    const rest = dir === 'down' ? text.slice($head.parentOffset) : text.slice(0, $head.parentOffset);
+    if (rest.includes('\n')) return false;
+    const edge = dir === 'down' ? $head.end() : $head.start();
+    if ($head.pos === edge) return false;
+    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, edge)).scrollIntoView());
+    return true;
+  };
+}
+
+// Shift+Down on the last line before a divider takes the divider in and
+// stops at the start of the line after it; Shift+Up, the same upward, at the
+// end of the line before it: a divider is a line of its own, as Down
+// selects it. WebKit went on past it into that line, as far as the line it
+// came from was wide.
+function extendPastDivider(dir) {
+  return (state, dispatch, view) => {
+    const sel = state.selection;
+    if (!(sel instanceof TextSelection) || !view || !view.endOfTextblock(dir)) return false;
+    const $head = sel.$head;
+    let $edge = state.doc.resolve(dir === 'down' ? $head.after() : $head.before());
+    // Out of the blocks the line ends, as an item, to what is beside them.
+    while ($edge.depth > 0 && !(dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore)) {
+      $edge = state.doc.resolve(dir === 'down' ? $edge.after() : $edge.before());
+    }
+    const beside = dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore;
+    if (!beside || beside.type !== horizontal_rule) return false;
+    const past = dir === 'down' ? $edge.pos + beside.nodeSize : $edge.pos - beside.nodeSize;
+    const next = Selection.findFrom(state.doc.resolve(past), dir === 'down' ? 1 : -1, true);
+    if (!next) return false;
+    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, next.head)).scrollIntoView());
+    return true;
+  };
+}
+
 // The cursor right after a block, at pos: on the line there, or, with no
 // line there, as before a divider, another block, or an expand's end, on an
 // empty line made there, the plain text cursor on it. The line stays once
@@ -468,6 +513,8 @@ const keys = keymap({
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
   'ArrowDown': outOfCode('down'),
+  'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
+  'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
   'ArrowLeft': leftOutOfBlock,
   'ArrowUp': outOfCode('up'),
@@ -477,6 +524,20 @@ const keys = keymap({
 });
 
 // --- The view --------------------------------------------------------------
+
+// A divider in a selection is drawn as selected, as it has no text for the
+// selection's color to show on.
+const dividersSelected = new Plugin({props: {decorations(state) {
+  const {from, to, empty} = state.selection;
+  if (empty) return null;
+  const decos = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type === horizontal_rule && pos >= from && pos + node.nodeSize <= to) {
+      decos.push(Decoration.node(pos, pos + node.nodeSize, {class: 'in-selection'}));
+    }
+  });
+  return decos.length ? DecorationSet.create(state.doc, decos) : null;
+}}});
 
 // A new note says what it takes: shown while the note is one empty line.
 const PLACEHOLDER = 'Type, or / for commands';
@@ -528,7 +589,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
   const plugins = [
     lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
-    linksPlugin(onOpenLink), placeholder, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
+    linksPlugin(onOpenLink), placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin,
     changes,
   ];

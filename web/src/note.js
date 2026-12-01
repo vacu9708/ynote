@@ -239,6 +239,17 @@ function copied(state) {
       && $to.pos < $from.after(-1)) {
     return doc.slice($from.after(), $to.pos);
   }
+  // A selection from the very end of a block, as of code, as Shift+Up from
+  // below a divider ends it, or to the very start of one holds none of that
+  // block: an empty code block, or line, went along. Only a code block's
+  // here, as an empty line between blocks is the user's own.
+  if (selection instanceof TextSelection) {
+    let from = $from.pos, to = $to.pos;
+    if ($from.parent.type === schema.nodes.code_block && $from.parentOffset === $from.parent.content.size
+        && to > $from.after()) from = $from.after();
+    if ($to.parent.type === schema.nodes.code_block && !$to.parentOffset && from < $to.before()) to = $to.before();
+    if (from !== $from.pos || to !== $to.pos) return doc.slice(from, to);
+  }
   return selection.content();
 }
 
