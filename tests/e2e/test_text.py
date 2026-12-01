@@ -10,6 +10,8 @@ from tests.e2e.web import assert_saved, start
 
 
 B, TODO, DONE, Q = '• ', '☐ ', '☑ ', '▍ '
+# a; b with c under it; d
+NEST = B + 'a\n' + B + 'b\n\t' + B + 'c\n' + B + 'd'
 N = '\u2062 '                     # a numbered item, as 2.0's clipboard marks it
 CODE_ANCHOR = '⁠'
 
@@ -244,6 +246,21 @@ CASES = {
     'G21 a numbered first item indented counts no number of its own': (
         ('\u2062 one\n\u2062 two',), {}, ['^home', '^tab'],
         "ordered_list(list_item(ordered_list(" + item("'one'") + ")) " + item("'two'") + ")"),
+    'G4d Tab moves the item alone, its items under it staying where they are': (
+        (NEST,), {}, ['^down', '^tab'],
+        "bullet_list(list_item(paragraph('a') bullet_list(" + item("'b'") + " " + item("'c'") + ")) " + item("'d'") + ")"),
+    'G4d Shift+Tab moves the item alone out, its items staying a level in': (
+        (NEST,), {}, ['^down', '^shift+tab'],
+        "bullet_list(" + item("'a'") + ") paragraph('b') bullet_list(list_item(bullet_list(" + item("'c'") + ")) "
+        + item("'d'") + ")"),
+    'G4d Tab over an item and the items under it moves them together': (
+        (NEST,), {}, ['^down', '^home', '^shift+down', '^shift+end', '^tab'],
+        "bullet_list(list_item(paragraph('a') bullet_list(list_item(paragraph('b') bullet_list(" + item("'c'")
+        + ")))) " + item("'d'") + ")"),
+    "G4d a nested list's first item goes deeper too": (
+        (NEST,), {}, ['^down', '^down', '^tab'],
+        "bullet_list(" + item("'a'") + " list_item(paragraph('b') bullet_list(list_item(bullet_list(" + item("'c'")
+        + ")))) " + item("'d'") + ")"),
     'G5 Tab over bullets and to-dos after the first nests them all': (
         (B + 'one\n' + TODO + 'two\n' + B + 'three',), {}, ['^down', '^home', '^shift+down', '^shift+end', '^tab'],
         "bullet_list(list_item(paragraph('one') bullet_list(" + item("'two'", 'todo') + " " + item("'three'") + ")))"),

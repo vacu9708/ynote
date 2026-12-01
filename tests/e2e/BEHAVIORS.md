@@ -147,6 +147,7 @@ much effort for little).
 - G5 Tab over a selection indents each item in it
 - G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number, as in Confluence; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it (it could not be indented, and Tab put a tab in its text)
 - G4c A first item indented is drawn a level in
+- G4d Tab and Shift+Tab move each item by itself, as in Confluence: the items under it stay where they are, and move along only when selected too (they all moved with it); each Tab takes the lines a level in, up to eight, a list's first, nested or not, under an item with no line of its own
 - G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing (it replaced them with a tab, the whole list gone)
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
 - G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)

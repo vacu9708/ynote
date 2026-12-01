@@ -4,7 +4,6 @@ import {setBlockType, toggleMark, wrapIn, lift} from 'prosemirror-commands';
 import {wrapInList, liftListItem, sinkListItem, splitListItem} from 'prosemirror-schema-list';
 import {goToNextCell, addRowAfter, isInTable} from 'prosemirror-tables';
 import {Selection, TextSelection} from 'prosemirror-state';
-import {Fragment} from 'prosemirror-model';
 import {schema, isShell} from './schema.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
@@ -439,80 +438,176 @@ export function leaveTable(state, dispatch) {
   return true;
 }
 
-// An item that starts with a list, with no line of its own: what a list's
-// first item goes into when indented, as it has no item above to go in.
+// An item that starts with a list, with no line of its own: what an item
+// deeper than the line above it, as a list's first indented, goes in.
 export function isHolder(node) {
   return node.type === list_item && !!node.firstChild && isList(node.firstChild.type);
 }
 
-// The items the selection covers, as a range of the list they are in, or
-// null outside a list. Its parent is the list.
-function itemRange(state) {
-  const {$from, $to} = state.selection;
-  const range = $from.blockRange($to, node => isList(node.type));
-  return range && isList(range.parent.type) ? range : null;
+// --- Indenting items one by one -------------------------------------------
+// Tab and Shift+Tab move the items the selection is on a level, each by
+// itself, as in Confluence: the items under one stay where they are, and
+// are moved along only when selected too. A nest of lists is read as its
+// items' lines, each with its level, and made again from them, an item
+// with no line of its own standing in for one missing above a deeper line.
+
+const MAX_LEVEL = 8;
+
+// The outermost list of the nest the selection is in, when it is all in it.
+function outerList(state) {
+  const {$from, to} = state.selection;
+  let d = -1;
+  for (let k = $from.depth; k > 0; k--) if (isList($from.node(k).type)) { d = k; break; }
+  if (d < 0) return null;
+  while (d - 2 >= 1 && $from.node(d - 1).type === list_item && isList($from.node(d - 2).type)) d -= 2;
+  const pos = $from.before(d), node = $from.node(d);
+  return to <= pos + node.nodeSize - 1 ? {node, pos} : null;
 }
 
-// Tab indents the items: into the item above, or, from a list's first, into
-// an item with no line of its own, which shows no bullet, as in Confluence.
-export function indentItem(state, dispatch) {
-  if (sinkListItem(list_item)(state, dispatch)) return true;
-  const range = itemRange(state);
-  if (!range || range.startIndex !== 0) return false;
-  if (dispatch) {
-    const list = range.parent;
-    const items = [];
-    for (let i = range.startIndex; i < range.endIndex; i++) items.push(list.child(i));
-    const holder = list_item.create(null, list.type.create(list.attrs, items));
-    const tr = state.tr.replaceWith(range.start, range.end, holder);
-    const shift = 2;   // into the holder and its list
-    tr.setSelection(TextSelection.create(tr.doc, state.selection.anchor + shift, state.selection.head + shift));
-    dispatch(tr.scrollIntoView());
-  }
-  return true;
-}
-
-// Shift+Tab outdents the items a level. Out of an item with no line of its
-// own, they take its place, the items after them going in under the last,
-// and the item goes once nothing is left in it; the default left it empty.
-export function outdentItem(state, dispatch) {
-  const range = itemRange(state);
-  if (range && range.depth >= 1) {
-    const $list = state.doc.resolve(range.$from.before(range.depth));
-    const holderDepth = range.depth - 1;
-    const holder = holderDepth > 0 ? $list.node(holderDepth) : null;
-    if (holder && isHolder(holder) && $list.index(holderDepth) === 0) {
-      if (!dispatch) return true;
-      const list = range.parent;
-      const before = [], picked = [], after = [];
-      list.forEach((item, _, i) => (i < range.startIndex ? before : i < range.endIndex ? picked : after).push(item));
-      // The rest of the holder, after its list, goes with the items after.
-      const rest = [];
-      holder.forEach((child, _, i) => { if (i > 0) rest.push(child); });
-      if (after.length) rest.unshift(list.type.create(list.attrs, after));
-      if (rest.length) {
-        const last = picked[picked.length - 1];
-        picked[picked.length - 1] = last.copy(last.content.append(Fragment.from(rest)));
-      }
-      const nodes = before.length
-        ? [list_item.create(holder.attrs, list.type.create(list.attrs, before)), ...picked]
-        : picked;
-      const at = $list.before(holderDepth);
-      const tr = state.tr.replaceWith(at, at + holder.nodeSize, nodes);
-      // The cursor where it was, in the items that moved out.
-      const from = state.selection.from, to = state.selection.to;
-      const shift = before.length ? 2 : -2;
-      const map = pos => pos + shift;
-      try {
-        tr.setSelection(TextSelection.create(tr.doc, map(from), map(to)));
-      } catch (_e) {
-        tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at + 1, tr.doc.content.size))));
-      }
-      dispatch(tr.scrollIntoView());
-      return true;
+// The lines of the nest at pos: each item's blocks before its lists, its
+// level, its list's kind, and where its blocks are. Null for an item with a
+// block after a list of its, which lines cannot hold.
+function linesOf(list, pos, level = 0, out = []) {
+  let p = pos + 1;
+  for (let i = 0; i < list.childCount; i++) {
+    const item = list.child(i);
+    const blocks = [];
+    let q = p + 1, inLists = false;
+    const lists = [];
+    for (let j = 0; j < item.childCount; j++) {
+      const child = item.child(j);
+      if (isList(child.type)) { inLists = true; lists.push([child, q]); }
+      else if (inLists) return null;
+      else blocks.push(child);
+      q += child.nodeSize;
     }
+    if (blocks.length) {
+      const size = blocks.reduce((n, b) => n + b.nodeSize, 0);
+      out.push({level, type: list.type, attrs: item.attrs, blocks, start: p + 1, end: p + 1 + size});
+    }
+    for (const [child, at] of lists) if (!linesOf(child, at, level + 1, out)) return null;
+    p += item.nodeSize;
   }
-  return liftListItem(list_item)(state, dispatch);
+  return out;
+}
+
+// Lists made from lines from i on at level and deeper: [lists, next i].
+function listsOf(lines, i, level) {
+  const lists = [];
+  let cur = null;
+  while (i < lines.length && lines[i].level >= level) {
+    const line = lines[i];
+    let item, type;
+    if (line.level === level) {
+      const [inner, next] = listsOf(lines, i + 1, level + 1);
+      item = list_item.create(line.attrs, [...line.blocks, ...inner]);
+      type = line.type;
+      i = next;
+    } else {
+      const [inner, next] = listsOf(lines, i, level + 1);
+      item = list_item.create(null, inner);
+      type = cur ? cur.type : inner[0].type;
+      i = next;
+    }
+    if (cur && cur.type === type) cur.items.push(item);
+    else lists.push(cur = {type, items: [item]});
+  }
+  return [lists.map(l => l.type.create(null, l.items)), i];
+}
+
+// The blocks lines make, a line out of the list (level -1) as its blocks:
+// the nodes, and where each line's first block starts, from base.
+function blocksOf(lines, base) {
+  const nodes = [];
+  for (let i = 0; i < lines.length;) {
+    if (lines[i].level < 0) { nodes.push(...lines[i].blocks); i++; continue; }
+    let j = i;
+    while (j < lines.length && lines[j].level >= 0) j++;
+    nodes.push(...listsOf(lines.slice(i, j), 0, 0)[0]);
+    i = j;
+  }
+  const starts = [];
+  let p = base;
+  const walk = (list, pos) => {
+    let q = pos + 1;
+    list.forEach(item => {
+      let r = q + 1, own = true;
+      item.forEach(child => {
+        if (isList(child.type)) walk(child, r);
+        else if (own) { starts.push(r); own = false; }
+        r += child.nodeSize;
+      });
+      q += item.nodeSize;
+    });
+  };
+  let left = 0;   // blocks still to pass of a line out of the list
+  for (const node of nodes) {
+    if (left) left--;
+    else if (isList(node.type)) walk(node, p);
+    else {
+      starts.push(p);
+      left = lines[starts.length - 1].blocks.length - 1;
+    }
+    p += node.nodeSize;
+  }
+  return {nodes, starts};
+}
+
+// The selected items a level in (by 1) or out (by -1). In: under the line
+// above, or, for a list's first, which has none above to go under, under an
+// item with no line of its own (deepFirst), up to MAX_LEVEL. Out: a top item
+// leaves the list (leave).
+function moveItems(by, {deepFirst = true, leave = true} = {}) {
+  return (state, dispatch) => {
+    const outer = outerList(state);
+    if (!outer) return null;
+    const lines = linesOf(outer.node, outer.pos);
+    if (!lines) return null;
+    const {from, to, anchor, head} = state.selection;
+    let moved = false;
+    lines.forEach((line, k) => {
+      line.old = line.level;
+      if (!(line.start <= to && line.end >= from)) return;
+      const level = line.level + by;
+      // The line above as it was: a line under a shallower one, or none, is
+      // its list's first.
+      const above = k ? lines[k - 1].old : null;
+      const first = above === null || above < line.old;
+      if (by > 0 && (level > MAX_LEVEL || (first ? !deepFirst : level > lines[k - 1].level + 1))) return;
+      if (by < 0 && level < 0 && !leave) return;
+      line.level = level;
+      moved = true;
+    });
+    if (!moved) return false;
+    if (dispatch) {
+      const {nodes, starts} = blocksOf(lines, outer.pos);
+      const tr = state.tr.replaceWith(outer.pos, outer.pos + outer.node.nodeSize, nodes);
+      const map = pos => {
+        const k = lines.findIndex(l => l.start <= pos && pos <= l.end);
+        return k < 0 ? null : starts[k] + (pos - lines[k].start);
+      };
+      const a = map(anchor), h = map(head);
+      try {
+        tr.setSelection(a !== null && h !== null ? TextSelection.create(tr.doc, a, h)
+          : Selection.near(tr.doc.resolve(Math.min(outer.pos + 1, tr.doc.content.size))));
+      } catch (_e) { /* the selection as mapped */ }
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
+  };
+}
+
+// Tab and Shift+Tab on items; where the items cannot be read as lines, as
+// one with a block after a list of its, the items go with what is under
+// them.
+export function indentItem(state, dispatch) {
+  const done = moveItems(1)(state, dispatch);
+  return done === null ? sinkListItem(list_item)(state, dispatch) : done;
+}
+
+export function outdentItem(state, dispatch) {
+  const done = moveItems(-1)(state, dispatch);
+  return done === null ? liftListItem(list_item)(state, dispatch) : done;
 }
 
 // In a table, Tab and Shift+Tab indent and outdent a list item in a cell;
@@ -530,14 +625,17 @@ function itemInCell(state) {
 }
 
 export function indentItemInCell(state, dispatch) {
-  return itemInCell(state) ? sinkListItem(list_item)(state, dispatch) : false;
+  if (!itemInCell(state)) return false;
+  const done = moveItems(1, {deepFirst: false})(state, dispatch);
+  return done === null ? sinkListItem(list_item)(state, dispatch) : done;
 }
 
 export function outdentItemInCell(state, dispatch) {
   const found = itemInCell(state);
   // Only a nested item: a top one's list is the cell's own.
   if (!found || found.depth - 2 <= found.cell) return false;
-  return liftListItem(list_item)(state, dispatch);
+  const done = moveItems(-1, {leave: false})(state, dispatch);
+  return done === null ? liftListItem(list_item)(state, dispatch) : done;
 }
 
 // Backspace at the start of the line after a list joins the line to its
