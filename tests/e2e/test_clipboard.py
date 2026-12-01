@@ -171,3 +171,23 @@ def test_V13_lines_copied_from_inside_an_expand_go_out_as_those_lines(app, inp):
     inp.key('ctrl+v')
     assert_saved(app, "expand(expand_title('Title') paragraph('one') paragraph('two')) "
                       "paragraph('afterone') paragraph('two')", last_line=False)
+
+
+@pytest.mark.parametrize('depth', [1, 2])
+def test_V14_a_word_copied_in_code_in_an_expand_pastes_back_as_that_word(app, inp, depth):
+    code = 'git toolchain'
+    text = ''.join(EXPAND_OPEN + t + '\n' for t in 'AB'[:depth])
+    at = len(text)
+    text += code + ''.join('\n' + EXPAND_END for _ in range(depth))
+    start(app, text, at=(200, 10), code_ranges=[[at, at + len(code)]])
+    for _ in range(depth):
+        inp.key('down')
+    inp.key('end')
+    inp.key('ctrl+shift+left')
+    assert copied(app, inp) == 'toolchain'
+    inp.key('end')
+    inp.key('ctrl+v')
+    inner = "code_block('git toolchaintoolchain')"
+    for t in 'AB'[:depth][::-1]:
+        inner = f"expand(expand_title('{t}') {inner})"
+    assert_saved(app, inner, last_line=False)

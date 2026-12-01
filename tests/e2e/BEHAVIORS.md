@@ -404,6 +404,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V11 What a note copied pastes into code as the Markdown other apps get: a table as a Markdown table, not a line for each cell
 - V12 A numbered list copies out as Markdown's 1. 2., a nested item indented to its parent's text as Markdown reads it, and Markdown's numbered list pastes back as one
 - V13 Lines copied from inside an expand go out as those lines, and paste so (the expand's first line became the title of an expand around them)
+- V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it (it went as `<details>` titled by the code)
 
 ## W. Running commands
 
