@@ -140,7 +140,7 @@ much effort for little).
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
 - G4 Tab and Shift+Tab indent and outdent an item by one level
 - G5 Tab over a selection indents each item in it
-- G5b Tab on a list's first item, or over items from it, as a list selected whole, bullets and to-dos alike, does nothing, as there is nothing to nest them under (it put a tab in the item's text, and over lines replaced them, the whole list gone); Tab over lines elsewhere does nothing either
+- G5b Tab on a list's first item, or over items from it, as a list selected whole, bullets and to-dos alike, does nothing, as there is nothing to nest them under (it put a tab in the item's text, and over lines replaced them, the whole list gone); Tab over lines elsewhere does nothing either. Some chat apps indent a first item too, as a level of its own; a list here is items nested in items, as Confluence's, which a first item has none to be nested in, and which Markdown keeps when copied out
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
 - G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)
 - G6c Backspace at the start of an item with an item before it joins the line above, as in Confluence: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up (it took the item out of the list, which split it in two, numbered from 1 again, and the cursor stayed)
