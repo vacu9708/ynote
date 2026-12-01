@@ -2,7 +2,7 @@
 # Record the README's demo (tools/readme_demo.py) in the end-to-end test
 # image, with a terminal and ffmpeg added: on a virtual desktop with a window
 # manager and a compositing manager, Ynote from this checkout is driven with
-# real input and recorded. Writes assets/ynote-demo.gif.
+# real input and its top left recorded. Writes assets/ynote-demo.gif.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The test image, with a terminal for Run to open and ffmpeg to record. Kept
@@ -16,7 +16,7 @@ END
 docker run --rm --init -v "$ROOT":/src -w /src ynote-demo bash -c '
     export XDG_RUNTIME_DIR="$(mktemp -d)" PYTHONDONTWRITEBYTECODE=1
     dbus-run-session -- bash -c "
-        Xvfb :99 -screen 0 1024x720x24 -nolisten tcp >/dev/null 2>&1 &
+        Xvfb :99 -screen 0 1024x800x24 -nolisten tcp >/dev/null 2>&1 &
         export DISPLAY=:99
         for _ in \$(seq 50); do
             python3 -c \"from Xlib import display; display.Display()\" 2>/dev/null && break

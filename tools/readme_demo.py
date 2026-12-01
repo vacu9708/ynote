@@ -35,7 +35,8 @@ from ynote.config import EXPAND_CLOSED, EXPAND_END, TABLE_MARKER  # noqa: E402
 from ynote.convert import state_blocks  # noqa: E402
 
 OUTPUT = os.path.join(ROOT, 'assets', 'ynote-demo.gif')
-WIDTH, HEIGHT = 1024, 720
+# The screen recorded, the notes and the terminal under them, and no more.
+WIDTH, HEIGHT = 882, 788
 FPS = 12
 # The GIF plays this much faster than the app was driven.
 SPEED = 1.25
@@ -45,13 +46,13 @@ FONT_SIZE = 15
 # Where the terminal a Run opens shows, and how it looks (X resources).
 TERMINAL = """\
 *faceName: DejaVu Sans Mono
-*faceSize: 10
+*faceSize: 11
 *background: #1e2127
 *foreground: #dcdfe4
 *cursorColor: #dcdfe4
 *internalBorder: 10
 *scrollBar: false
-*geometry: 60x11+450+488
+*geometry: 90x11+24+510
 *VT100.translations: #override Ctrl Shift <Key>V: insert-selection(CLIPBOARD)
 """
 # The code block Run runs.
@@ -60,6 +61,7 @@ COMMANDS = ('# cameras and the GMSL2 links', 'v4l2-ctl --list-devices',
 # The shell the terminal opens: its prompt, and what the commands print on a
 # Jetson with GMSL2 cameras, which the container has none of.
 BASHRC = r"""PS1='\[\e[1;32m\]you@jetson\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]$ '
+alias ls='ls --color=auto'
 v4l2-ctl() { printf 'vi-output, imx390 30-001a (platform:tegra-capture-vi:0):\n\t/dev/video0\n'; }
 dmesg() { printf '[    8.214] max96712 30-0029: link A locked\n[    8.230] imx390 30-001a: probed on link A\n'; }
 """
@@ -130,7 +132,7 @@ def sample_notes():
     gst = Note().line('gst-launch-1.0 v4l2src ! fakesink', 'code_ranges')
     return [
         bringup.saved('bringup', 'Jetson', 24, 24, 390, 472, font_size=FONT_SIZE),
-        Note().saved('release', 'Release', 438, 24, 420, 456, color='blue', font_size=FONT_SIZE),
+        Note().saved('release', 'Release', 438, 24, 420, 472, color='blue', font_size=FONT_SIZE),
         serdes.saved('serdes', 'GMSL2', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
         gst.saved('gst', 'GStreamer', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
     ]
@@ -232,6 +234,7 @@ def main():
     app.start()
     hand = Hand(inp)
     jetson = app.note('Jetson')
+    terminal = open_terminal(app, hand)
     settle(1.0)
 
     video = os.path.join(home, 'demo.mkv')
@@ -246,9 +249,26 @@ def main():
         settle(1.2)
     finally:
         recorder.communicate(b'q', timeout=30)
+        terminal.terminate()
         app.quit()
     to_gif(video, OUTPUT)
     print(OUTPUT)
+
+
+def open_terminal(app, hand):
+    """The terminal the user works in, where Run's opens over it, so the
+    demo starts full: in the folder the Jetson note links to, listed."""
+    folder = os.path.join(app.home, 'bring-up')
+    os.makedirs(os.path.join(folder, 'logs'))
+    for name in ('capture-test.sh', 'gmsl2-link-setup.pdf', 'imx390-mclk.patch'):
+        open(os.path.join(folder, name), 'w').close()
+    os.chmod(os.path.join(folder, 'capture-test.sh'), 0o755)
+    terminal = subprocess.Popen(['xterm'], cwd=folder,
+                                env=dict(os.environ, HOME=app.home, **app.env))
+    settle(1.5)
+    hand.click(440, 700)
+    hand.type('ls\n', 0.02)
+    return terminal
 
 
 def scenes(app, hand, jetson):
@@ -303,7 +323,7 @@ def scenes(app, hand, jetson):
     x, y, w, h = text_box(jetson.frame, 'v4l2-ctl')
     hand.click(x + 8, y + h / 2, count=2)
     hand.key('ctrl+c', 0.4)
-    hand.click(760, 670)
+    hand.click(440, 700)
     hand.key('ctrl+shift+v', 0.4)
     hand.key('enter', 1.2)
 
