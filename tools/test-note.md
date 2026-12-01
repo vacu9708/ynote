@@ -1,5 +1,5 @@
 # Ynote test note
-A paragraph with **bold** and `inline code`, and Korean: 한글 문장에 **굵게**.
+A paragraph with **bold**, `inline code`, and **`bold code`**, and Korean: 한글 문장에 **굵게**.
 `inline code that wraps, with Korean 테스트: ynote --open-note "테스트" --with-a-long-option-name --and-another-one-to-wrap --past-the-right-edge-of-a-wide-note --so-that-it-goes-on-below`
 `hi`
 `hello`
@@ -27,6 +27,10 @@ A paragraph with **bold** and `inline code`, and Korean: 한글 문장에 **굵�
 ```
 def hello():
     print("hi")
+```
+```bash
+echo "a line long enough to scroll sideways, its scrollbar below the last line, not over it" && ls -la /var/log
+ls
 ```
 
 ---
@@ -57,6 +61,22 @@ Pasted folded. Searching for **banana** should show it open.
 | Fruit | Color |
 | --- | --- |
 | Banana | Yellow |
+
+</details>
+
+<details open>
+<summary>Two expands side by side: Left at this title's start makes a line above</summary>
+
+```
+git clone https://example.com/toolchain.git
+```
+
+</details>
+
+<details open>
+<summary>Enter on a title folds or opens it</summary>
+
+Copying lines in here, or a word of the code above, copies them alone.
 
 </details>
 
