@@ -503,6 +503,10 @@ function dropRecommit(dom) {
   }, true);
 }
 
+// Whether the note is locked (lock()): no change to its content goes in.
+let locked = false;
+const lockPlugin = new Plugin({filterTransaction: tr => !(locked && tr.docChanged)});
+
 export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onSlashKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
@@ -521,7 +525,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     }),
   });
   const plugins = [
-    slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
+    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin,
@@ -544,19 +548,29 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
   return {
     view,
     // Replaces the content, as a new start: no undo back to before it.
+    // Returns the error when the document cannot be read, which then shows
+    // as an empty note.
     setDoc(json) {
-      let doc;
+      let doc, error = null;
       try {
         doc = Node.fromJSON(schema, json);
         doc.check();
       } catch (e) {
         console.error('ynote: the note could not be read', e);
+        error = String(e && e.message || e);
         doc = schema.node('doc', null, [paragraph.create()]);
       }
       view.updateState(EditorState.create({doc, plugins}));
       // A note saved before a rule keeps it from the start.
       const tr = normalize(view.state);
-      if (tr) view.updateState(view.state.apply(tr));
+      if (tr && !error) view.updateState(view.state.apply(tr));
+      return error;
+    },
+    // A note kept as it was saved, which could not be read here: nothing
+    // changes its content, by keys or otherwise (lockPlugin).
+    lock() {
+      locked = true;
+      view.setProps({editable: () => false});
     },
     doc: () => view.state.doc,
     run(command) {

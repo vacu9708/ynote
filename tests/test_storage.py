@@ -4,7 +4,7 @@ import json
 import pytest
 
 from ynote.storage import (
-    UnreadableNotesError, load_notes, save_notes, set_aside,
+    UnreadableNotesError, back_up_daily, load_notes, save_notes, set_aside,
 )
 
 
@@ -86,3 +86,16 @@ def test_back_up_copies_the_file_next_to_it_and_replaces_an_old_copy(tmp_path):
     assert (tmp_path / 'notes.json.bak').read_text() == '[{"id": "new"}]'
     assert notes.read_text() == '[{"id": "new"}]'
     assert not (tmp_path / 'notes.json.bak.tmp').exists()
+
+
+def test_back_up_daily_keeps_one_copy_a_day_and_the_newest_seven(tmp_path):
+    notes = tmp_path / 'notes.json'
+    folder = tmp_path / 'backups'
+    for day in range(1, 11):
+        notes.write_text(f'[{day}]')
+        assert back_up_daily(notes, folder, 7, datetime.date(2026, 12, day))
+    notes.write_text('[99]')
+    assert back_up_daily(notes, folder, 7, datetime.date(2026, 12, 10)) is None
+    names = sorted(p.name for p in folder.iterdir())
+    assert names == [f'notes-2026-12-{d:02}.json' for d in range(4, 11)]
+    assert (folder / 'notes-2026-12-10.json').read_text() == '[10]'

@@ -586,3 +586,35 @@ def state_of(nodes, allow_tables=True):
     for node in _blocks_of(nodes):
         builder.block(node)
     return builder.state()
+
+
+# --- Formats -------------------------------------------------------------
+
+# What turns a document of format n into one of format n + 1, by n. A
+# change to how documents are saved that a Ynote before could not read
+# raises config.FORMAT and adds the step here, which the notes saved before
+# go through as they open.
+MIGRATIONS = {}
+
+
+def migrate(doc, fmt):
+    """doc, saved in format fmt, in today's format."""
+    from .config import FORMAT
+    for n in range(fmt, FORMAT):
+        doc = MIGRATIONS[n](doc)
+    return doc
+
+
+def well_formed(node, top=True):
+    """Whether node is shaped as a document, all the way down: what the rest
+    of Ynote reads of it (search, images, export) can be read."""
+    if not isinstance(node, dict) or not isinstance(node.get('type'), str):
+        return False
+    if top and node['type'] != 'doc':
+        return False
+    if node['type'] == 'text' and not isinstance(node.get('text'), str):
+        return False
+    if not isinstance(node.get('attrs', {}), dict) or not isinstance(node.get('marks', []), list):
+        return False
+    content = node.get('content', [])
+    return isinstance(content, list) and all(well_formed(c, False) for c in content)

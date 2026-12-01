@@ -21,7 +21,7 @@ from .images import (
     referenced_image_files,
     state_image_files,
 )
-from .config import OLD_NOTES_FILE
+from .config import BACKUPS_DIR, BACKUPS_KEPT, FORMAT, OLD_NOTES_FILE
 from .export import export_notes, unique_path
 from .files import display_name, file_uri, path_of
 from .run import host_env
@@ -29,7 +29,7 @@ from .web_note_window import WebNoteWindow as NoteWindow, save_setting
 from .search import Note
 from .snap import center_at, keep_reachable, place_beside
 from .storage import (
-    UnreadableNotesError, back_up, load_notes, save_notes, set_aside,
+    UnreadableNotesError, back_up, back_up_daily, load_notes, save_notes, set_aside,
 )
 
 # How long Alt + scroll waits after bringing a note forward before the next.
@@ -272,11 +272,25 @@ class PostItApp(Gtk.Application):
                 # The notes as they were before this run opened them, to fall
                 # back on if opening or saving them goes wrong.
                 back_up(NOTES_FILE)
+                try:
+                    back_up_daily(NOTES_FILE, BACKUPS_DIR, BACKUPS_KEPT)
+                except OSError as e:
+                    print(f'ynote: could not keep a daily copy of the notes: {e}', file=sys.stderr)
                 # Notes Ynote 1 saved open converted, and are saved anew in
                 # today's format, which Ynote 1 cannot read: its file is kept
                 # as it was, for going back to it.
                 if any(isinstance(d, dict) and 'doc' not in d for d in saved):
                     shutil.copy2(NOTES_FILE, OLD_NOTES_FILE)
+                    GLib.idle_add(self._save_converted)
+                # Notes of an older format go through its migrations as they
+                # open: the file as it was is kept beside, once per format.
+                older = [d['format'] for d in saved if 'doc' in d
+                         and isinstance(d.get('format'), int) and d['format'] < FORMAT]
+                if older:
+                    kept = os.path.join(BACKUPS_DIR, f'notes-format-{min(older)}.json')
+                    if not os.path.exists(kept):
+                        os.makedirs(BACKUPS_DIR, exist_ok=True)
+                        shutil.copy2(NOTES_FILE, kept)
                     GLib.idle_add(self._save_converted)
         except UnreadableNotesError as e:
             # Never let the empty note below overwrite a file we could not

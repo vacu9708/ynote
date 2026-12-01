@@ -114,6 +114,7 @@ Korean as it is (`storage.to_json()`):
 | `color` | A name from `styles.PALETTE`. An unknown name loads as the default, `yellow`. |
 | `opacity`, `solid_in_use` | How far below the title bar the note fades, from `0.0` to `1.0`, and whether it is solid while in use. |
 | `collapsed` | Whether the note is shown as its title bar only. |
+| `format` | The form `doc` is saved in, `config.FORMAT`; a note without it, with `doc`, is format 1. |
 
 A note without `doc` is one Ynote 1 saved: text with ranges, and
 structure kept as characters in it (`config.py`). It opens converted
@@ -128,6 +129,21 @@ Other files under `~/.config/ynote/`:
   used last.
 - `notes-old.json` is the file of Ynote 1, kept as it was when Ynote first
   opened it in today's format, which Ynote 1 cannot read.
+- `backups/` holds a copy of `notes.json` from each of the last seven days
+  Ynote started (`storage.back_up_daily()`): `notes.json.bak` is replaced at
+  every start. Before notes of an older format are migrated, the file is
+  kept there too, as `notes-format-<n>.json`.
+
+A field Ynote does not know, as one a newer Ynote added, is saved again as
+it was. A note Ynote cannot read is locked, and kept exactly as saved: one
+of a higher `format`, saved by a newer Ynote; one whose `doc` is not a
+document or fails to migrate; or one the page cannot read
+(`web_note_window.py`, `_do_unreadable()`). It shows read-only under a
+notice, nothing changes its document (`lockPlugin` in `editor.js`), only
+where it is and how it looks are saved, and while one is open no image is
+cleaned up. A change to how documents are saved that the Ynote before could
+not read raises `config.FORMAT` and adds a step to `convert.MIGRATIONS`,
+which older notes go through as they open.
 
 ## Editing and saving
 

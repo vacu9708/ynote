@@ -206,3 +206,82 @@ def test_A17_a_moved_and_resized_note_opens_where_it_was(app):
 def test_A12_ynote_version_prints_the_version():
     out = subprocess.run(['ynote', '--version'], capture_output=True, text=True, timeout=20)
     assert out.stdout.startswith('Ynote ')
+
+
+
+# ---------------------------------------------------------------- notes kept unchanged
+
+# A document the editor cannot read: an item that starts with a list.
+UNREADABLE = {'type': 'doc', 'content': [{'type': 'bullet_list', 'content': [{
+    'type': 'list_item', 'attrs': {'checked': None}, 'content': [{'type': 'bullet_list', 'content': [{
+        'type': 'list_item', 'attrs': {'checked': None},
+        'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'precious'}]}]}]}]}]}]}
+
+
+def kept_unchanged(app, locked, notice):
+    """locked opened beside a plain note: the notice shows on it, typing in
+    it changes nothing, and once the other note is edited and every note
+    saved, it is saved as it was, but for where it is."""
+    from tests.e2e.web import text_holding
+    locked = dict(locked, id='locked', title='locked', x=560)
+    write(app, [note('plain', 'a'), locked])
+    app.start()
+    kept = WebNote(app, app.note('locked').frame)
+    wait_until(lambda: text_holding(kept, notice), what='the notice')
+    kept.click_text(60, 60)
+    app.inp.type('x')
+    plain = WebNote(app, app.note('plain').frame)
+    plain.click_text(200, 10)
+    app.inp.key('end')
+    app.inp.type('b')
+    assert_saved(app, "paragraph('ab')", note_id='plain')
+    saved = saved_note(app, 'locked')
+    for key, value in locked.items():
+        if key not in ('x', 'y', 'w', 'h'):
+            assert saved.get(key) == value, (key, saved.get(key))
+
+
+def test_A18_a_note_the_editor_cannot_read_is_kept_unchanged(app):
+    kept_unchanged(app, note('t', doc=UNREADABLE), 'could not read')
+
+
+def test_A18_a_note_whose_document_is_not_one_is_kept_unchanged(app):
+    kept_unchanged(app, note('t', doc='not a document'), 'could not read')
+
+
+def test_A19_a_note_a_newer_ynote_saved_is_kept_unchanged_with_what_it_added(app):
+    kept_unchanged(app, note('t', 'from the future', format=99, pinned_to='somewhere'), 'newer Ynote')
+
+
+def test_A19_a_locked_note_keeps_every_image(app):
+    images = os.path.join(app.conf, 'images')
+    os.makedirs(images)
+    with open(os.path.join(images, 'other.png'), 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n')
+    # Beside it, not over it, so the click goes to the plain note.
+    write(app, [note('plain', 'a'), note('t', format=99, x=560)])
+    app.start()
+    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    app.inp.type('b')
+    assert_saved(app, "paragraph('ab')", note_id='plain')
+    assert os.path.exists(os.path.join(images, 'other.png'))
+
+
+def test_A20_fields_ynote_does_not_know_are_kept_when_a_note_is_saved(app):
+    write(app, [note('t', 'a', pinned_to='somewhere')])
+    app.start()
+    WebNote(app, app.note('t').frame).click_text(200, 10)
+    app.inp.type('b')
+    assert_saved(app, "paragraph('ab')", note_id='t')
+    saved = saved_note(app, 't')
+    assert saved['pinned_to'] == 'somewhere' and saved['format'] == 1
+
+
+def test_A21_each_day_ynote_starts_keeps_a_copy_of_the_notes(app):
+    import datetime
+    write(app, [note('t', 'kept')])
+    app.start()
+    app.note('t')
+    copy = os.path.join(app.conf, 'backups', f'notes-{datetime.date.today():%Y-%m-%d}.json')
+    with open(copy, encoding='utf-8') as f:
+        assert json.load(f)[0]['doc']['content'] == note('t', 'kept')['doc']['content']

@@ -386,3 +386,11 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
    taller (structure.js emojiPlugin). */
 /* No height of its own in the line, so the line is as tall as the text's. */
 .ProseMirror .emoji { font-size: 1.3em; line-height: 0; }
+
+/* A note kept unchanged, as one a newer Ynote saved (note.js lock()). */
+#locked {
+  margin: 8px 12px 0; padding: 7px 10px; border-radius: 7px; font-size: .9em; line-height: 1.4;
+  color: #5B3A00; background: rgba(255, 255, 255, .7); border: 1px solid rgba(160, 100, 0, .35);
+}
+body.locked .ProseMirror p.empty::before { content: none; }
+body.locked #scroll { cursor: default; }

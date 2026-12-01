@@ -78,6 +78,26 @@ def back_up(path):
     return kept
 
 
+def back_up_daily(path, folder, kept, today=None):
+    """Copy path into folder as notes-<date>.json, once a day, keeping the
+    newest kept copies: notes.json.bak is replaced at every start, so a
+    note gone wrong and saved over, and Ynote started again, loses it.
+    Returns the copy, or None when there is one for today already."""
+    path = os.fspath(path)
+    today = today or datetime.date.today()
+    os.makedirs(folder, exist_ok=True)
+    copy = os.path.join(folder, f'notes-{today:%Y-%m-%d}.json')
+    made = None
+    if not os.path.exists(copy):
+        shutil.copyfile(path, copy + '.tmp')
+        os.replace(copy + '.tmp', copy)
+        made = copy
+    dated = sorted(n for n in os.listdir(folder) if re.fullmatch(r'notes-\d{4}-\d{2}-\d{2}\.json', n))
+    for name in dated[:-kept] if kept else dated:
+        os.remove(os.path.join(folder, name))
+    return made
+
+
 def set_aside(path, now=None):
     """Rename a damaged file to <name>.broken-<time> and return the new path."""
     path = os.fspath(path)

@@ -272,3 +272,20 @@ def test_code_blocks_keep_their_language_and_stay_apart_through_markdown():
     markdown = to_markdown(state_of(doc))
     assert markdown == 'x\n```bash\nls -l\ncd /tmp\n```\n```\nplain\n```\n```json\n{}\n```\ny'
     assert state_blocks(from_markdown(markdown)) == doc
+
+
+def test_well_formed_tells_a_document_from_what_is_not_one():
+    from ynote.convert import well_formed
+    assert well_formed({'type': 'doc', 'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'a'}]}]})
+    assert not well_formed('a document')
+    assert not well_formed({'type': 'paragraph'})
+    assert not well_formed({'type': 'doc', 'content': ['a']})
+    assert not well_formed({'type': 'doc', 'content': [{'type': 'text', 'text': 1}]})
+
+
+def test_migrate_runs_each_step_from_a_notes_format_up(monkeypatch):
+    from ynote import config, convert
+    monkeypatch.setattr(config, 'FORMAT', 3)
+    monkeypatch.setattr(convert, 'MIGRATIONS', {1: lambda d: d + ['to 2'], 2: lambda d: d + ['to 3']})
+    assert convert.migrate([], 1) == ['to 2', 'to 3']
+    assert convert.migrate([], 3) == []

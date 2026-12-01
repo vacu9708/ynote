@@ -12,6 +12,16 @@ NOTES_FILE = os.path.join(CONF_DIR, 'notes.json')
 # The notes as Ynote 1 saved them, kept as they were when first opened in
 # today's format, which Ynote 1 cannot read. Their images are kept too.
 OLD_NOTES_FILE = os.path.join(CONF_DIR, 'notes-old.json')
+# Copies of notes.json, one a day for the last days Ynote started.
+BACKUPS_DIR = os.path.join(CONF_DIR, 'backups')
+BACKUPS_KEPT = 7
+# The form a note's document is saved in, saved with each note as 'format'.
+# Raised when a change to it could not be read by the Ynote before: a note
+# of a higher format, saved by a newer Ynote, is kept as it is, unchanged
+# (web_note_window.py); a lower one goes through convert.MIGRATIONS. A note
+# saved before formats were numbered, with a document, is format 1; one
+# without, Ynote 1's, is 0.
+FORMAT = 1
 IMAGES_DIR = os.path.join(CONF_DIR, 'images')
 SETTINGS_FILE = os.path.join(CONF_DIR, 'settings.json')
 

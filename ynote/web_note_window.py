@@ -23,13 +23,13 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, WebKit2
 
 from . import __version__, dialogs, run
 from .dialogs import file_dialog
-from .config import CONF_DIR, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
+from .config import CONF_DIR, FORMAT, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
 from .files import display_name, file_uri, files_slice, is_image, path_of
 from .images import doc_image_files
 from .storage import load_json, save_json
-from .convert import doc_text, linkify, note_doc
+from .convert import doc_text, linkify, migrate, note_doc, well_formed
 from .search import find_matches
-from .models import normalize_note_data
+from .models import DEFAULT_NOTE, normalize_note_data
 from .snap import snap_rect
 from .styles import PALETTE
 from .web_popup import popup
@@ -165,6 +165,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def __init__(self, app, data: dict):
         super().__init__(application=app)
         self.app = app
+        # The note as it was saved: what this Ynote does not know of it, as
+        # fields a newer one added, is saved again as it was (to_dict()).
+        self._saved = dict(data)
         data = normalize_note_data(data)
         self.note_id = data['id']
         self.title = data['title']
@@ -193,10 +196,40 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._paint_timer = None
         self._hidden_count = 0
         self._focus_on_load = False
-        # The content, as the page last sent it. A note of the old format is converted
-        # once, here, and saved in the new form from then on.
-        # Addresses made links once in a note saved before they were.
-        self._doc = linkify(data.get('doc') or note_doc(data))
+        # The content, as the page last sent it. A note of the old format is
+        # converted once, here, and saved in the new form from then on; one
+        # of an older format goes through its migrations. Addresses are made
+        # links once in a note saved before they were.
+        # A note this Ynote cannot read is locked: a newer Ynote's format
+        # ('newer'), or a document that is not one or fails to convert, or
+        # that the page cannot read (_do_unreadable()) ('unreadable'). It
+        # shows read-only with a notice, its document is never changed, and
+        # it is saved again as it was; images are then never cleaned up.
+        self._locked = None
+        fmt = self._saved.get('format', FORMAT if 'doc' in self._saved else 0)
+        if not isinstance(fmt, int) or isinstance(fmt, bool) or not 0 <= fmt <= FORMAT:
+            self._locked = 'newer'
+        doc = self._saved.get('doc')
+        if not self._locked:
+            try:
+                # Ynote 1's, format 0, converted to format 1 by note_doc().
+                doc = migrate(doc, fmt) if 'doc' in self._saved else note_doc(data)
+                if not well_formed(doc):
+                    raise ValueError('not a document')
+                doc = linkify(doc)
+            except Exception as e:
+                print(f'ynote: note {self.note_id!r} could not be read ({e}); kept unchanged',
+                      file=sys.stderr)
+                self._locked = 'unreadable'
+        if self._locked:
+            # What search, export, and images read of it: the document when
+            # it is shaped as one, else nothing.
+            self._page_doc = self._saved.get('doc')
+            doc = doc if well_formed(doc) else {'type': 'doc', 'content': []}
+            app._keep_all_images = True
+        else:
+            self._page_doc = doc
+        self._doc = doc
         self._seen_images = doc_image_files(self._doc)
 
         self.set_decorated(False)
@@ -287,7 +320,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_ready(self, _message):
         self._ready = True
-        call_js(self.view, 'ynote.load', dict(self._look(), doc=self._doc, imagesUrl=IMAGES_URI,
+        call_js(self.view, 'ynote.load', dict(self._look(), doc=self._page_doc if self._locked else self._doc,
+                                              locked=self._locked, imagesUrl=IMAGES_URI,
                                               paintWait=self._paint_wait))
         if self._focus_on_load:
             run_js(self.view, 'ynote.focus()')
@@ -340,9 +374,19 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             self._apply_opacity()
 
     def _do_changed(self, message):
+        if self._locked:
+            return
         self._doc = message['doc']
         self._seen_images |= doc_image_files(self._doc)
         self._queue_save()
+
+    def _do_unreadable(self, message):
+        # The page could not read the document: it is kept as saved.
+        if not self._locked:
+            print(f"ynote: note {self.note_id!r} could not be read ({message.get('error', '')}); "
+                  'kept unchanged', file=sys.stderr)
+            self._locked = 'unreadable'
+            self.app._keep_all_images = True
 
     def _do_title(self, message):
         self.title = message.get('title', '').strip()
@@ -998,13 +1042,22 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             x, y, w, h = self._normal_geometry
         if self._collapsed:
             h = self._expanded_height
-        return dict(id=self.note_id, x=x, y=y, w=w, h=h, title=self.title,
-                    doc=self._doc, on_top=self._on_top,
-                    hidden=not self.get_visible(), archived=self.archived,
-                    sort_order=self.sort_order,
-                    font_size=self._font_size, color=self._color,
-                    opacity=self._opacity, solid_in_use=self._solid_in_use,
-                    collapsed=self._collapsed)
+        fields = dict(id=self.note_id, x=x, y=y, w=w, h=h, title=self.title,
+                      doc=self._doc, format=FORMAT, on_top=self._on_top,
+                      hidden=not self.get_visible(), archived=self.archived,
+                      sort_order=self.sort_order,
+                      font_size=self._font_size, color=self._color,
+                      opacity=self._opacity, solid_in_use=self._solid_in_use,
+                      collapsed=self._collapsed)
+        if self._locked:
+            # As saved, but for where the note is and how it looks.
+            kept = dict(self._saved)
+            kept.update({k: v for k, v in fields.items() if k not in ('doc', 'format')})
+            return kept
+        # Fields this Ynote does not know, as a newer one's, stay; the old
+        # format's, converted, go.
+        known = set(DEFAULT_NOTE) | set(fields) | {'stack'}
+        return dict({k: v for k, v in self._saved.items() if k not in known}, **fields)
 
 
 def _inside(point, box):

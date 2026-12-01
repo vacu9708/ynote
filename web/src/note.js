@@ -41,13 +41,33 @@ function painted() {
 }
 document.addEventListener('visibilitychange', painted);
 
+// A note this Ynote cannot read, or saved by a newer one, kept unchanged:
+// read-only, under a notice of why.
+const LOCKED = {
+  newer: 'A newer Ynote saved this note. It is kept as it is: update Ynote to edit it.',
+  unreadable: 'Ynote could not read this note. It is kept as it was saved, and nothing here changes it.',
+};
+function lock(reason) {
+  editor.lock();
+  document.body.classList.add('locked');
+  if (document.getElementById('locked')) return;
+  const notice = document.createElement('div');
+  notice.id = 'locked';
+  notice.setAttribute('role', 'status');
+  notice.textContent = LOCKED[reason];
+  const scroll = document.getElementById('scroll');
+  scroll.insertBefore(notice, scroll.firstChild);
+}
+
 window.ynote = {
   load(note) {
     paintWait = note.paintWait;
     loading = true;
     setImagesUrl(note.imagesUrl || '');
     chrome.set(note);
-    editor.setDoc(note.doc);
+    const error = editor.setDoc(note.doc);
+    if (error) post({type: 'unreadable', error});
+    if (error || note.locked) lock(note.locked === 'newer' ? 'newer' : 'unreadable');
     loading = false;
     chrome.refresh();
     painted();

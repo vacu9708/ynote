@@ -40,6 +40,10 @@ much effort for little).
 - A14 A note saved off screen, as after a monitor was unplugged, moves onto the primary monitor
 - A15 On an X server with no primary monitor, the first note is still placed on screen (not tested)
 - A17 A note moved and resized is saved where it is, and opens there again [WM]
+- A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was, typing in it changing nothing (it opened empty, and typing in it saved over the note)
+- A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
+- A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format
+- A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
 
 ## B. A note's window
 
