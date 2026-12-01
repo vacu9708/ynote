@@ -1,8 +1,9 @@
 # The desktop the end-to-end tests run Ynote on: what the package depends
 # on, a virtual X server with a window manager, and what the tests drive the
-# app and read its results with. Built for each Ubuntu release tested:
+# app and read its results with. Built for each release tested:
 #
 #     docker build --build-arg BASE=ubuntu:26.04 -t ynote-e2e:26.04 tests/e2e
+#     docker build --build-arg BASE=debian:12 -t ynote-e2e:debian-12 tests/e2e
 ARG BASE=ubuntu:26.04
 FROM ${BASE}
 ENV DEBIAN_FRONTEND=noninteractive
@@ -13,9 +14,14 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
         at-spi2-core gir1.2-atspi-2.0 libatk-adaptor \
         ibus ibus-hangul ibus-gtk3 \
         python3-xlib python3-pytest \
-        fonts-ubuntu fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
+        fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
         fonts-dejavu-core \
         desktop-file-utils gtk-update-icon-cache \
+    && rm -rf /var/lib/apt/lists/*
+# Ubuntu's font, which its desktop has and Debian's has not.
+RUN apt-get update -qq \
+    && if apt-cache policy fonts-ubuntu | grep -q "Candidate: [0-9]"; then \
+        apt-get install -y -qq --no-install-recommends fonts-ubuntu; fi \
     && rm -rf /var/lib/apt/lists/*
 # A desktop's locale, as Ubuntu sets up: Pango picks fallback fonts by it,
 # such as the Korean font for Hangul in a heading.

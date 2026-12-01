@@ -4,7 +4,8 @@
 #
 #     tests/e2e/run.sh                                  # Ubuntu 26.04
 #     tests/e2e/run.sh 22.04                            # another release
-#     tests/e2e/run.sh all                              # every release
+#     tests/e2e/run.sh all                              # every Ubuntu release
+#     tests/e2e/run.sh debian-12                        # Debian 12, not in all
 #     tests/e2e/run.sh 26.04 tests/e2e/test_tables.py -k L21
 #     PACKAGE=snap tests/e2e/run.sh all                 # the snap, not the .deb
 #
@@ -22,6 +23,12 @@ case "$RELEASE" in
     *) RELEASES=("$RELEASE") ;;
 esac
 JOBS="${JOBS:-$(nproc)}"
+label() {  # release
+    case "$1" in
+        debian-*) echo "Debian ${1#debian-}" ;;
+        *) echo "Ubuntu $1" ;;
+    esac
+}
 
 OUT="$ROOT/tests/e2e/out"
 rm -rf "$OUT" && mkdir -p "$OUT"
@@ -51,7 +58,7 @@ run() {  # release, log name, shard, pytest arguments...
 status=0
 if [ $# -gt 0 ]; then
     for release in "${RELEASES[@]}"; do
-        echo "==> Ubuntu $release"
+        echo "==> $(label "$release")"
         run "$release" "$release" "" "$@" || status=1
         grep -E '^(FAILED|ERROR)|passed|failed|error' "$OUT/$release.txt" || true
     done
@@ -80,7 +87,7 @@ for release in "${RELEASES[@]}"; do
         failed=$((failed + $(echo "$line" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' || echo 0)))
         grep -E '^(FAILED|ERROR)' "$log" || true
     done
-    echo "Ubuntu $release: $passed passed, $failed failed"
+    echo "$(label "$release"): $passed passed, $failed failed"
     [ "$failed" -eq 0 ] || status=1
 done
 exit $status

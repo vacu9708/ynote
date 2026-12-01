@@ -88,6 +88,10 @@ docker build --build-arg BASE=ubuntu:26.04 -t ynote-e2e:26.04 tests/e2e
 docker build --build-arg BASE=ubuntu:22.04 -t ynote-e2e:22.04 tests/e2e
 ```
 
+Debian 12 is tested now and then, not in `all`, after a change that may
+part from it: `tests/e2e/run.sh debian-12`, on an image built from
+`BASE=debian:12` as `ynote-e2e:debian-12`.
+
 To test what a feature does, add an end-to-end test under `tests/e2e/`, one
 per behavior, named after its entry in
 [tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md). Unit tests under `tests/`

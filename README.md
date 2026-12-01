@@ -5,8 +5,9 @@ reach for every day, in small notes beside your editor, a click from your
 terminal. Edited as in Confluence, copied out as Markdown.
 
 **[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)**
-for Ubuntu 22.04 or later. It's tested on 22.04 and 26.04, on both X11 and
-Wayland.
+for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home, on
+Ubuntu 22.04 and 26.04, and every change is tested on both, under X11 and
+Wayland. Debian 12 passes the same tests, but I don't use it myself.
 
 ![Ynote at work: a note is written from the start, its heading, checklist, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; a note collapsed to its title bar opens; Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; an expand opens and folds; and a hidden note is found from another note and shows again](assets/ynote-demo.gif)
 
