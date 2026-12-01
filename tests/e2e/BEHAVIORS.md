@@ -82,6 +82,7 @@ much effort for little).
 - C16 With only archived notes and none shown, starting Ynote makes a new note, as with none at all
 - C17 Find's All notes finds archived notes too, tagged archived
 - C18 Hidden notes opens centered below the pointer that chose it in the note menu, opened from its button or by a right click anywhere on the title bar
+- C19 A long title wraps to two lines in its card and ends in an ellipsis, all of it shown on hover (it ran past the card, and the list scrolled sideways)
 
 ## D. Arranging notes
 

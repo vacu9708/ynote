@@ -509,3 +509,17 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
     finally:
         compositor.terminate()
         compositor.wait()
+
+
+
+def test_C19_a_long_title_wraps_in_its_card_and_ends_in_an_ellipsis(app, inp):
+    long = 'A very long note title about the staging rollout of orders-api and report-worker, ' * 2
+    n = first_of(app, note('shown'), dict(note('b'), title=long.strip(), hidden=True))
+    hidden_list(app, n)
+    box = extents(menu(app))
+    card = wait_until(lambda: next((i for i in menu_items(app) if i.get_name().startswith('A very')), None),
+                      what='the long card')
+    x, y, w, h = extents(card)
+    assert x + w <= box[0] + box[2], ((x, w), box)
+    # Two lines, not one cut off nor the whole title.
+    assert 30 < h < 60, h

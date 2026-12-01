@@ -98,6 +98,11 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 .row.card { grid-template-columns: 1fr auto; margin: 3px 2px; padding: 8px 10px 8px 9px; border-radius: 7px;
   border-left: 4px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); font-weight: 500; }
 .row.card .ic { display: none; }
+/* A long title wraps to a second line and ends there with an ellipsis,
+   all of it on hover: it overflowed the card, and the menu scrolled. */
+.row.card { max-width: 380px; }
+.row.card .label { min-width: 0; white-space: normal; overflow-wrap: anywhere; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
 /* Pointed at, a card darkens a little, under a firmer outline: clicked
    anywhere, it shows its note. The paper is the card's own background, so
    the shade is an inset shadow over it. */
