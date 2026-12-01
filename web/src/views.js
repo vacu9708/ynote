@@ -32,9 +32,12 @@ function numberDecorations(doc) {
   const walk = (node, start, level) => node.forEach((child, offset) => {
     const at = start + offset;
     if (child.type.name === 'ordered_list') {
-      child.forEach((item, itemOffset, i) => {
+      // An item with no line of its own has no number, and counts none.
+      let n = 0;
+      child.forEach((item, itemOffset) => {
         const from = at + 1 + itemOffset;
-        decos.push(Decoration.node(from, from + item.nodeSize, {}, {number: itemNumber(i + 1, level)}));
+        const holder = item.firstChild && /_list$/.test(item.firstChild.type.name);
+        decos.push(Decoration.node(from, from + item.nodeSize, {}, {number: holder ? '' : itemNumber(++n, level)}));
       });
     }
     if (!child.isTextblock && !child.isLeaf) {
@@ -136,8 +139,9 @@ export class ListItemView {
   }
   render() {
     const {checked} = this.node.attrs;
-    this.dom.className = checked === null ? '' : checked ? 'todo done' : 'todo';
-    this.box.hidden = checked === null;
+    const holder = !!this.node.firstChild && /_list$/.test(this.node.firstChild.type.name);
+    this.dom.className = (holder ? 'holder ' : '') + (checked === null ? '' : checked ? 'todo done' : 'todo');
+    this.box.hidden = checked === null || holder;
   }
   setNumber(decorations) {
     const deco = (decorations || []).find(d => d.spec.number);

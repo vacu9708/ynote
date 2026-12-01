@@ -394,3 +394,8 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
 }
 body.locked .ProseMirror p.empty::before { content: none; }
 body.locked #scroll { cursor: default; }
+
+/* An item with no line of its own, which a list's first item indented goes
+   in: no bullet, box, or number beside it (commands.indentItem()). */
+.ProseMirror ul > li.holder::before { content: none; }
+li.holder > .item-number { display: none; }

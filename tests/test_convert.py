@@ -289,3 +289,20 @@ def test_migrate_runs_each_step_from_a_notes_format_up(monkeypatch):
     monkeypatch.setattr(convert, 'MIGRATIONS', {1: lambda d: d + ['to 2'], 2: lambda d: d + ['to 3']})
     assert convert.migrate([], 1) == ['to 2', 'to 3']
     assert convert.migrate([], 3) == []
+
+
+def test_an_indented_first_item_goes_in_an_item_with_no_line_of_its_own():
+    from ynote.config import BULLET_MARKER as B
+    from ynote.convert import doc_format, note_doc
+    doc = note_doc({'text': '\t' + B + 'a\n' + B + 'b'})
+    held = {'type': 'bullet_list', 'content': [{'type': 'list_item', 'attrs': {'checked': None},
+            'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'a'}]}]}]}
+    assert doc['content'][0]['content'][0]['content'] == [held]
+    assert doc_format(doc) == 2
+    assert doc_format(note_doc({'text': B + 'a\n\t' + B + 'b'})) == 1
+
+
+def test_a_step_with_nothing_to_change_changes_nothing():
+    from ynote.convert import changes_on_migrating, migrate
+    assert migrate({'type': 'doc'}, 1) == {'type': 'doc'}
+    assert not changes_on_migrating(1)

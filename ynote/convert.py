@@ -206,29 +206,23 @@ class _Converter:
 
     def add_item(self, level, checked, content, kind='bullet_list'):
         """An item at a level of the list before, in a list of its kind:
-        an item of the other kind at that level starts a list of its own."""
+        an item of the other kind at that level starts a list of its own.
+        An item deeper than any before it, as a list's first indented, goes
+        in items with no line of their own, one a level."""
         item = {'type': 'list_item', 'attrs': {'checked': checked},
                 'content': [paragraph(content)]}
-        if self.prev == 'item' and self.blocks[-1]['type'] in LISTS:
-            # The lists open, outermost first; the item goes in the one at
-            # its level, if of its kind.
-            lists, lst = [], self.blocks[-1]
-            while True:
-                lists.append(lst)
-                last = lst['content'][-1]['content'][-1]
-                if len(lists) > level or last['type'] not in LISTS:
-                    break
-                lst = last
-            if len(lists) > level:
-                parent = lists[level - 1]['content'][-1]['content'] if level else self.blocks
-                if lists[level]['type'] == kind:
-                    lists[level]['content'].append(item)
-                else:
-                    parent.append({'type': kind, 'content': [item]})
-            else:
-                lists[-1]['content'][-1]['content'].append({'type': kind, 'content': [item]})
+        container = self.blocks
+        lst = self.blocks[-1] if self.prev == 'item' and self.blocks and self.blocks[-1]['type'] in LISTS else None
+        for _ in range(level):
+            if lst is None:
+                lst = {'type': kind, 'content': [{'type': 'list_item', 'attrs': {'checked': None}, 'content': []}]}
+                container.append(lst)
+            container = lst['content'][-1]['content']
+            lst = container[-1] if container and container[-1]['type'] in LISTS else None
+        if lst is not None and lst['type'] == kind:
+            lst['content'].append(item)
         else:
-            self.blocks.append({'type': kind, 'content': [item]})
+            container.append({'type': kind, 'content': [item]})
         self.prev = 'item'
 
     def add_code_line(self, line, start=None):
@@ -594,15 +588,38 @@ def state_of(nodes, allow_tables=True):
 # change to how documents are saved that a Ynote before could not read
 # raises config.FORMAT and adds the step here, which the notes saved before
 # go through as they open.
-MIGRATIONS = {}
+# None for a step that needs no change: 2 only added items that start with
+# a list, with no line of their own, which format 1 cannot hold.
+MIGRATIONS = {1: None}
 
 
 def migrate(doc, fmt):
     """doc, saved in format fmt, in today's format."""
     from .config import FORMAT
     for n in range(fmt, FORMAT):
-        doc = MIGRATIONS[n](doc)
+        if MIGRATIONS[n]:
+            doc = MIGRATIONS[n](doc)
     return doc
+
+
+def changes_on_migrating(fmt):
+    """Whether a note of format fmt changes as it opens."""
+    from .config import FORMAT
+    return any(MIGRATIONS[n] for n in range(fmt, FORMAT))
+
+
+def doc_format(doc):
+    """The lowest format that holds doc, saved with it, so a Ynote before
+    reads every note it can: 2 with an item that starts with a list, else 1."""
+    def holder(node):
+        if not isinstance(node, dict):
+            return False
+        content = node.get('content') or []
+        if (node.get('type') == 'list_item' and content and isinstance(content[0], dict)
+                and content[0].get('type') in LISTS):
+            return True
+        return any(holder(c) for c in content)
+    return 2 if holder(doc) else 1
 
 
 def well_formed(node, top=True):

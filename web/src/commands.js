@@ -4,6 +4,7 @@ import {setBlockType, toggleMark, wrapIn, lift} from 'prosemirror-commands';
 import {wrapInList, liftListItem, sinkListItem, splitListItem} from 'prosemirror-schema-list';
 import {goToNextCell, addRowAfter, isInTable} from 'prosemirror-tables';
 import {Selection, TextSelection} from 'prosemirror-state';
+import {Fragment} from 'prosemirror-model';
 import {schema, isShell} from './schema.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
@@ -438,8 +439,81 @@ export function leaveTable(state, dispatch) {
   return true;
 }
 
-export function indentItem(state, dispatch) { return sinkListItem(list_item)(state, dispatch); }
-export function outdentItem(state, dispatch) { return liftListItem(list_item)(state, dispatch); }
+// An item that starts with a list, with no line of its own: what a list's
+// first item goes into when indented, as it has no item above to go in.
+export function isHolder(node) {
+  return node.type === list_item && !!node.firstChild && isList(node.firstChild.type);
+}
+
+// The items the selection covers, as a range of the list they are in, or
+// null outside a list. Its parent is the list.
+function itemRange(state) {
+  const {$from, $to} = state.selection;
+  const range = $from.blockRange($to, node => isList(node.type));
+  return range && isList(range.parent.type) ? range : null;
+}
+
+// Tab indents the items: into the item above, or, from a list's first, into
+// an item with no line of its own, which shows no bullet, as in Confluence.
+export function indentItem(state, dispatch) {
+  if (sinkListItem(list_item)(state, dispatch)) return true;
+  const range = itemRange(state);
+  if (!range || range.startIndex !== 0) return false;
+  if (dispatch) {
+    const list = range.parent;
+    const items = [];
+    for (let i = range.startIndex; i < range.endIndex; i++) items.push(list.child(i));
+    const holder = list_item.create(null, list.type.create(list.attrs, items));
+    const tr = state.tr.replaceWith(range.start, range.end, holder);
+    const shift = 2;   // into the holder and its list
+    tr.setSelection(TextSelection.create(tr.doc, state.selection.anchor + shift, state.selection.head + shift));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
+}
+
+// Shift+Tab outdents the items a level. Out of an item with no line of its
+// own, they take its place, the items after them going in under the last,
+// and the item goes once nothing is left in it; the default left it empty.
+export function outdentItem(state, dispatch) {
+  const range = itemRange(state);
+  if (range && range.depth >= 1) {
+    const $list = state.doc.resolve(range.$from.before(range.depth));
+    const holderDepth = range.depth - 1;
+    const holder = holderDepth > 0 ? $list.node(holderDepth) : null;
+    if (holder && isHolder(holder) && $list.index(holderDepth) === 0) {
+      if (!dispatch) return true;
+      const list = range.parent;
+      const before = [], picked = [], after = [];
+      list.forEach((item, _, i) => (i < range.startIndex ? before : i < range.endIndex ? picked : after).push(item));
+      // The rest of the holder, after its list, goes with the items after.
+      const rest = [];
+      holder.forEach((child, _, i) => { if (i > 0) rest.push(child); });
+      if (after.length) rest.unshift(list.type.create(list.attrs, after));
+      if (rest.length) {
+        const last = picked[picked.length - 1];
+        picked[picked.length - 1] = last.copy(last.content.append(Fragment.from(rest)));
+      }
+      const nodes = before.length
+        ? [list_item.create(holder.attrs, list.type.create(list.attrs, before)), ...picked]
+        : picked;
+      const at = $list.before(holderDepth);
+      const tr = state.tr.replaceWith(at, at + holder.nodeSize, nodes);
+      // The cursor where it was, in the items that moved out.
+      const from = state.selection.from, to = state.selection.to;
+      const shift = before.length ? 2 : -2;
+      const map = pos => pos + shift;
+      try {
+        tr.setSelection(TextSelection.create(tr.doc, map(from), map(to)));
+      } catch (_e) {
+        tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at + 1, tr.doc.content.size))));
+      }
+      dispatch(tr.scrollIntoView());
+      return true;
+    }
+  }
+  return liftListItem(list_item)(state, dispatch);
+}
 
 // In a table, Tab and Shift+Tab indent and outdent a list item in a cell;
 // on a first item, which cannot go in, or a top one, which cannot go
@@ -568,6 +642,14 @@ export function deleteBlock(type) {
 export function splitItem(state, dispatch) {
   const item = ancestor(state, list_item);
   if (!item) return false;
+  // An empty last item in an item with no line of its own goes out a level,
+  // as an empty nested item does.
+  const {$cursor} = state.selection;
+  if ($cursor && !$cursor.parent.content.size && $cursor.parent === item.node.firstChild) {
+    const $item = state.doc.resolve(item.pos);
+    if ($item.index() === $item.parent.childCount - 1 && $item.depth >= 2
+        && isHolder($item.node(-1)) && $item.index(-1) === 0) return outdentItem(state, dispatch);
+  }
   return splitListItem(list_item, item.node.attrs.checked === null ? null : {checked: false})(state, dispatch);
 }
 
@@ -580,14 +662,20 @@ export function deleteInItem(state, dispatch) {
   if (!$cursor || $cursor.parentOffset !== $cursor.parent.content.size) return false;
   const d = $cursor.depth - 1;
   if (d < 1 || $cursor.node(d).type !== list_item || $cursor.index(d) !== $cursor.node(d).childCount - 1) return false;
-  const itemEnd = $cursor.after(d);
-  const next = state.doc.nodeAt(itemEnd);
+  let itemEnd = $cursor.after(d);
+  let next = state.doc.nodeAt(itemEnd);
+  // The last item in an item with no line of its own: the item after that.
+  if (!next && d >= 3 && $cursor.index(d - 1) === $cursor.node(d - 1).childCount - 1
+      && isHolder($cursor.node(d - 2)) && $cursor.node(d - 2).childCount === 1) {
+    itemEnd = $cursor.after(d - 2);
+    next = state.doc.nodeAt(itemEnd);
+  }
   if (!next || next.type !== list_item || next.firstChild.type !== paragraph) return false;
   if (dispatch) {
     const rest = next.content.cut(next.firstChild.nodeSize);
     const tr = state.tr.delete(itemEnd, itemEnd + next.nodeSize);
     tr.insert($cursor.pos, next.firstChild.content);
-    if (rest.size) tr.insert(tr.mapping.map(itemEnd - 1, -1), rest);
+    if (rest.size) tr.insert(tr.mapping.map($cursor.after(d) - 1, -1), rest);
     tr.setSelection(TextSelection.create(tr.doc, $cursor.pos));
     dispatch(tr.scrollIntoView());
   }
@@ -603,7 +691,7 @@ export function backspaceInItem(state, dispatch) {
   if (!$cursor || $cursor.parentOffset > 0) return false;
   const item = ancestor(state, list_item);
   if (!item || $cursor.index(item.depth) !== 0) return false;
-  return joinItemUp(state, dispatch, item) || liftListItem(list_item)(state, dispatch);
+  return joinItemUp(state, dispatch, item) || outdentItem(state, dispatch);
 }
 
 // The item's first line joined to the end of the line above, in the item

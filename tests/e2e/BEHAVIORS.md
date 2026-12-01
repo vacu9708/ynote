@@ -42,7 +42,7 @@ much effort for little).
 - A17 A note moved and resized is saved where it is, and opens there again [WM]
 - A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was, typing in it changing nothing (it opened empty, and typing in it saved over the note)
 - A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
-- A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format
+- A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
 - A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
 
 ## B. A note's window
@@ -145,7 +145,9 @@ much effort for little).
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
 - G4 Tab and Shift+Tab indent and outdent an item by one level
 - G5 Tab over a selection indents each item in it
-- G5b Tab on a list's first item, or over items from it, as a list selected whole, bullets and to-dos alike, does nothing, as there is nothing to nest them under (it put a tab in the item's text, and over lines replaced them, the whole list gone); Tab over lines elsewhere does nothing either
+- G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number, as in Confluence; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it (it could not be indented, and Tab put a tab in its text)
+- G4c A first item indented is drawn a level in
+- G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing (it replaced them with a tab, the whole list gone)
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
 - G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)
 - G6c Backspace at the start of an item with an item before it joins the line above, as in Confluence: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up (it took the item out of the list, which split it in two, numbered from 1 again, and the cursor stayed)
@@ -159,7 +161,7 @@ much effort for little).
 - G18 An empty item shows its bullet at once, as one with text does (not tested: on WebKit 2.50 drawing by the GPU, on an Intel GPU, the list's own marker of an empty item was left undrawn until a key, the text cursor too; Xvfb and mutter in the containers drew it. The bullet is now drawn by the page, as the to-do box is, which was never left undrawn)
 - G19 `1. ` typed starts a numbered list, as in Confluence; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
 - G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos, as in Confluence, where to-dos are a list of their own
-- G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii., as in Confluence (G22)
+- G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii., as in Confluence (G22); a first item indented has no number of its own, and the next counts from 1
 - G22 Numbers are drawn beside the items, an empty item's too [px]
 - G22b The numbers on the screen close up when an item goes [px] (on WebKit 2.50 drawing by the GPU, a CSS counter's number stayed as it was; each number is now text the page sets. The containers drew the counter right, so this checks the numbers, not that bug)
 

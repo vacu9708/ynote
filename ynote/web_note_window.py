@@ -27,7 +27,7 @@ from .config import CONF_DIR, FORMAT, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL,
 from .files import display_name, file_uri, files_slice, is_image, path_of
 from .images import doc_image_files
 from .storage import load_json, save_json
-from .convert import doc_text, linkify, migrate, note_doc, well_formed
+from .convert import doc_format, doc_text, linkify, migrate, note_doc, well_formed
 from .search import find_matches
 from .models import DEFAULT_NOTE, normalize_note_data
 from .snap import snap_rect
@@ -1043,7 +1043,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if self._collapsed:
             h = self._expanded_height
         fields = dict(id=self.note_id, x=x, y=y, w=w, h=h, title=self.title,
-                      doc=self._doc, format=FORMAT, on_top=self._on_top,
+                      doc=self._doc, format=doc_format(self._doc), on_top=self._on_top,
                       hidden=not self.get_visible(), archived=self.archived,
                       sort_order=self.sort_order,
                       font_size=self._font_size, color=self._color,

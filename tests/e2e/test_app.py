@@ -211,11 +211,10 @@ def test_A12_ynote_version_prints_the_version():
 
 # ---------------------------------------------------------------- notes kept unchanged
 
-# A document the editor cannot read: an item that starts with a list.
-UNREADABLE = {'type': 'doc', 'content': [{'type': 'bullet_list', 'content': [{
-    'type': 'list_item', 'attrs': {'checked': None}, 'content': [{'type': 'bullet_list', 'content': [{
-        'type': 'list_item', 'attrs': {'checked': None},
-        'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'precious'}]}]}]}]}]}]}
+# A document the editor cannot read: a kind of block it does not know.
+UNREADABLE = {'type': 'doc', 'content': [
+    {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'precious'}]},
+    {'type': 'hologram', 'attrs': {'angle': 3}}]}
 
 
 def kept_unchanged(app, locked, notice):
@@ -285,3 +284,16 @@ def test_A21_each_day_ynote_starts_keeps_a_copy_of_the_notes(app):
     copy = os.path.join(app.conf, 'backups', f'notes-{datetime.date.today():%Y-%m-%d}.json')
     with open(copy, encoding='utf-8') as f:
         assert json.load(f)[0]['doc']['content'] == note('t', 'kept')['doc']['content']
+
+
+def test_A20_a_note_with_an_indented_first_item_is_saved_as_format_2(app):
+    held = {'type': 'doc', 'content': [{'type': 'bullet_list', 'content': [{
+        'type': 'list_item', 'attrs': {'checked': None}, 'content': [{'type': 'bullet_list', 'content': [{
+            'type': 'list_item', 'attrs': {'checked': None},
+            'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'a'}]}]}]}]}]}]}
+    write(app, [note('plain', 'a'), note('t', doc=held, x=560)])
+    app.start()
+    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    app.inp.type('b')
+    assert_saved(app, "paragraph('ab')", note_id='plain')
+    assert saved_note(app, 't')['format'] == 2 and saved_note(app, 'plain')['format'] == 1

@@ -3,7 +3,31 @@ import {Plugin, PluginKey, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {schema} from './schema.js';
 
-const {paragraph, table, table_header, table_cell, code_block} = schema.nodes;
+const {paragraph, table, table_header, table_cell, code_block, list_item} = schema.nodes;
+const isList = node => node.type.name === 'bullet_list' || node.type.name === 'ordered_list';
+const isHolder = node => node.type === list_item && !!node.firstChild && isList(node.firstChild);
+
+// An item with no line of its own is only ever a list's first: anywhere
+// else, as after a Backspace or a paste, its items join the item before,
+// under which they show, its list joining one there of its kind.
+function joinStrayHolder(tr) {
+  let at = null;
+  tr.doc.descendants((node, pos) => {
+    if (at !== null) return false;
+    if (isList(node)) {
+      node.forEach((item, offset, i) => {
+        if (at === null && i > 0 && isHolder(item)) at = pos + 1 + offset;
+      });
+    }
+    return true;
+  });
+  if (at === null) return;
+  tr.join(at);
+  const $at = tr.doc.resolve(at - 1);
+  if ($at.nodeBefore && $at.nodeAfter && isList($at.nodeBefore) && $at.nodeBefore.type === $at.nodeAfter.type) {
+    tr.join(at - 1);
+  }
+}
 
 // The first row of a table is its header, also after a row is deleted or
 // moved, so a table never loses its header and has no header in its body.
@@ -26,6 +50,7 @@ function fixHeaders(doc, tr) {
 export function normalize(state) {
   const tr = state.tr;
   fixHeaders(state.doc, tr);
+  joinStrayHolder(tr);
   // A line after the last block, so the cursor can always go below a code
   // block, an expand, or a table at the end, as in Confluence.
   const last = tr.doc.lastChild;

@@ -69,8 +69,11 @@ const nodes = {
     parseDOM: [{tag: 'ol'}],
     toDOM: () => ['ol', 0],
   },
+  // An item may start with a list, with no line of its own, and shows no
+  // bullet: a list's first item indented goes in one (commands.indentItem()).
+  // Notes holding one are saved as format 2 (ynote/config.py).
   list_item: {
-    content: 'paragraph block*', defining: true,
+    content: '(paragraph | bullet_list | ordered_list) block*', defining: true,
     attrs: {checked: {default: null}},
     parseDOM: [{
       tag: 'li',

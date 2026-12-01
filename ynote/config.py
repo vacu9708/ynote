@@ -20,8 +20,9 @@ BACKUPS_KEPT = 7
 # of a higher format, saved by a newer Ynote, is kept as it is, unchanged
 # (web_note_window.py); a lower one goes through convert.MIGRATIONS. A note
 # saved before formats were numbered, with a document, is format 1; one
-# without, Ynote 1's, is 0.
-FORMAT = 1
+# without, Ynote 1's, is 0. A note is saved in the lowest format that holds
+# it (convert.doc_format()), so the Ynote before still reads all it can.
+FORMAT = 2
 IMAGES_DIR = os.path.join(CONF_DIR, 'images')
 SETTINGS_FILE = os.path.join(CONF_DIR, 'settings.json')
 

@@ -22,6 +22,7 @@ from .images import (
     state_image_files,
 )
 from .config import BACKUPS_DIR, BACKUPS_KEPT, FORMAT, OLD_NOTES_FILE
+from .convert import changes_on_migrating
 from .export import export_notes, unique_path
 from .files import display_name, file_uri, path_of
 from .run import host_env
@@ -285,7 +286,8 @@ class PostItApp(Gtk.Application):
                 # Notes of an older format go through its migrations as they
                 # open: the file as it was is kept beside, once per format.
                 older = [d['format'] for d in saved if 'doc' in d
-                         and isinstance(d.get('format'), int) and d['format'] < FORMAT]
+                         and isinstance(d.get('format'), int) and d['format'] < FORMAT
+                         and changes_on_migrating(d['format'])]
                 if older:
                     kept = os.path.join(BACKUPS_DIR, f'notes-format-{min(older)}.json')
                     if not os.path.exists(kept):

@@ -214,15 +214,36 @@ CASES = {
     'G15 Ctrl+8 in a code block does nothing': (
         ('ls',), {'code_ranges': [[0, 2]]}, ['^ctrl+8'], "code_block('ls') paragraph()"),
 
-    "G4b Tab on a list's first item, which cannot be indented, does nothing": (
-        (B + 'one\n' + B + 'two',), {}, ['^tab', 'X'], "bullet_list(" + item("'oneX'") + " " + item("'two'") + ")"),
-    "G5b Tab over items from a list's first, bullets and to-dos, does nothing": (
-        (B + 'one\n' + TODO + 'two\n' + B + 'three',), {},
-        ['^home', '^shift+down', '^shift+down', '^shift+end', '^tab', '^end', 'X'],
-        "bullet_list(" + item("'one'") + " " + item("'two'", 'todo') + " " + item("'threeX'") + ")"),
-    'G5b Ctrl+A and Tab leave the note as it is': (
+    "G4b Tab on a list's first item indents it, in an item with no line of its own": (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^end', 'X'],
+        "bullet_list(list_item(bullet_list(" + item("'oneX'") + ")) " + item("'two'") + ")"),
+    'G4b Tab again indents it further': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^tab'],
+        "bullet_list(list_item(bullet_list(list_item(bullet_list(" + item("'one'") + ")))) " + item("'two'") + ")"),
+    'G4b Shift+Tab brings it back': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^shift+tab'],
+        "bullet_list(" + item("'one'") + " " + item("'two'") + ")"),
+    'G4b Backspace at its start brings it back': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^home', '^backspace'],
+        "bullet_list(" + item("'one'") + " " + item("'two'") + ")"),
+    'G4b Enter after it starts an item at its level, and Enter on that empty one goes out': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^end', '^enter', 'a', '^enter', '^enter', 'b'],
+        "bullet_list(list_item(bullet_list(" + item("'one'") + " " + item("'a'") + ")) " + item("'b'") + " " + item("'two'") + ")"),
+    'G4b Delete at its end joins the next item': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^end', '^delete'],
+        "bullet_list(list_item(bullet_list(" + item("'onetwo'") + ")))"),
+    'G4b Backspace at the next item joins it to the end of it': (
+        (B + 'one\n' + B + 'two',), {}, ['^home', '^tab', '^down', '^home', '^backspace'],
+        "bullet_list(list_item(bullet_list(" + item("'onetwo'") + ")))"),
+    "G5b Tab over items from a list's first, bullets and to-dos, indents them together": (
+        (B + 'one\n' + TODO + 'two\n' + B + 'three',), {}, ['^home', '^shift+down', '^shift+end', '^tab'],
+        "bullet_list(list_item(bullet_list(" + item("'one'") + " " + item("'two'", 'todo') + ")) " + item("'three'") + ")"),
+    'G5b Ctrl+A, beyond the list, and Tab leave the note as it is': (
         (B + 'one\n' + B + 'two',), {}, ['^ctrl+a', '^tab', '^ctrl+end', 'X'],
         "bullet_list(" + item("'one'") + " " + item("'two'") + ") paragraph('X')"),
+    'G21 a numbered first item indented counts no number of its own': (
+        ('\u2062 one\n\u2062 two',), {}, ['^home', '^tab'],
+        "ordered_list(list_item(ordered_list(" + item("'one'") + ")) " + item("'two'") + ")"),
     'G5 Tab over bullets and to-dos after the first nests them all': (
         (B + 'one\n' + TODO + 'two\n' + B + 'three',), {}, ['^down', '^home', '^shift+down', '^shift+end', '^tab'],
         "bullet_list(list_item(paragraph('one') bullet_list(" + item("'two'", 'todo') + " " + item("'three'") + ")))"),
@@ -277,3 +298,18 @@ def test_E25_bold_inline_code_is_drawn_bold(app, inp):
                    for y in range(pb.get_height()) for x in range(pb.get_width()))
     plain, bold = dark(at), dark(at + 7)
     assert bold > plain * 1.15, (plain, bold)
+
+
+def test_G4c_a_first_item_indented_is_drawn_a_level_in(app, inp):
+    from tests.e2e.driver import Atspi
+    from tests.e2e.web import text_holding
+    note = start(app, B + 'one\n' + B + 'two', at=(200, 10))
+    inp.key('home')
+    inp.key('tab')
+    assert_saved(app, "bullet_list(list_item(bullet_list(" + item("'one'") + ")) " + item("'two'") + ")",
+                 last_line=False)
+
+    def left(word):
+        acc, at = text_holding(note, word)
+        return Atspi.Text.get_range_extents(acc, at, at + 1, Atspi.CoordType.SCREEN).x
+    assert 15 < left('one') - left('two') < 40, (left('one'), left('two'))
