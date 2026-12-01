@@ -134,6 +134,14 @@ CASES = {
     # M. expands
     'M2 Ctrl+Enter on the title folds it': (
         (OPEN + 'T\nbody\n' + END,), {}, ['^ctrl+enter'], "expand[closed](expand_title('T') paragraph('body'))"),
+    'M2 Enter on the title folds it': (
+        (OPEN + 'T\nbody\n' + END,), {}, ['^enter'], "expand[closed](expand_title('T') paragraph('body'))"),
+    'M2 Enter on the title again opens it, the cursor still in the title': (
+        (OPEN + 'T\nbody\n' + END,), {}, ['^enter', '^enter', 'X'],
+        "expand(expand_title('TX') paragraph('body'))"),
+    'M2 Enter in the middle of the title folds it and keeps the title whole': (
+        (OPEN + 'Title\nbody\n' + END,), {}, ['^left', '^left', '^enter', 'X'],
+        "expand[closed](expand_title('TitXle') paragraph('body'))"),
     'M2 folding moves a cursor inside to the title': (
         (OPEN + 'T\nbody\n' + END,), {}, ['^down', '^up', '^ctrl+enter', 'X'],
         "expand[closed](expand_title('TX') paragraph('body'))"),

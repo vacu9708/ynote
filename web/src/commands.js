@@ -259,7 +259,8 @@ export function setExpandOpen(tr, pos, open) {
   return tr;
 }
 
-// Ctrl+Enter on an expand's title folds or opens it.
+// Enter, or Ctrl+Enter, on an expand's title folds or opens it, as its
+// button does; the cursor stays in the title.
 export function toggleExpandAtTitle(state, dispatch) {
   if (state.selection.$from.parent.type !== expand_title) return false;
   const found = ancestor(state, expand);

@@ -241,7 +241,7 @@ much effort for little).
 ## M. Expands
 
 - M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it
-- M2 A click on the arrow, or Ctrl+Enter on the title, folds or opens it; folding moves a cursor inside to the title
+- M2 A click on the arrow, or Enter or Ctrl+Enter on the title, folds or opens it, the cursor staying in the title; folding moves a cursor inside to the title (Enter there used to start a line in the expand)
 - M3 An expand holds code blocks, lists, tables, and other expands
 - M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)
 - M5 Backspace after an expand takes an empty line into it; Delete at the end of its last line takes the line after into it, as in Confluence

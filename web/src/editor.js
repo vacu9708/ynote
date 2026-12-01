@@ -269,7 +269,7 @@ const keys = keymap({
   'Tab': chainCommands(cmd.indentItemInCell, cmd.nextCellOrRow, cmd.indentItem, insertTab),
   'Shift-Tab': chainCommands(cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, () => true),
   'Escape': cmd.leaveTable,
-  'Enter': chainCommands(cmd.splitItem, enterInExpand),
+  'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
   'ArrowDown': outOfCode('down'),
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
   'ArrowUp': outOfCode('up'),
