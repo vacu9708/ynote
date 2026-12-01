@@ -1,4 +1,4 @@
-"""Web views for Ynote 2.0's pages: a note's (note.html) and the menus'
+"""Web views for Ynote's pages: a note's (note.html) and the menus'
 (menu.html), each a page of ynote/web/ that talks to its window as JSON."""
 import json
 import os
@@ -49,7 +49,7 @@ def _shared_settings():
         # cursor in an empty to-do item at the top of a note.
         _settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
         _settings.set_enable_back_forward_navigation_gestures(False)
-        # The wheel moves the text at once, as GTK's views and 1.x do: an
+        # The wheel moves the text at once, as GTK's views do: an
         # animated scroll, drawn in software, lagged behind the wheel.
         _settings.set_enable_smooth_scrolling(False)
         _settings.set_enable_developer_extras(bool(os.environ.get('YNOTE_DEBUG')))

@@ -1,5 +1,5 @@
 // The kinds of content a note holds. A note is saved as this schema's JSON
-// (ynote/convert.py turns a note of Ynote 1.x into it), so a node or an
+// (ynote/convert.py turns a note of the old format into it), so a node or an
 // attribute is only ever added, never renamed.
 import {Schema} from 'prosemirror-model';
 import {tableNodes} from 'prosemirror-tables';
@@ -55,7 +55,7 @@ const nodes = {
     toDOM: () => ['hr'],
   },
 
-  // A bullet and a to-do are items of the same list, as in Ynote 1.x, where
+  // A bullet and a to-do are items of the same list, where
   // each line had its own marker: checked is null for a bullet.
   bullet_list: {
     content: 'list_item+', group: 'block cellblock',
@@ -128,7 +128,7 @@ const marks = {
     toDOM: () => ['strong', 0],
   },
   code: {
-    // Text typed right after inline code is plain, as in 1.x: a command is
+    // Text typed right after inline code is plain: a command is
     // usually followed by words about it. Inside, it is code.
     inclusive: false,
     parseDOM: [{tag: 'code'}],

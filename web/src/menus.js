@@ -142,7 +142,7 @@ export function helpPage(actions, props) {
 // cursor is in.
 export const BLOCK_ACTIONS = {
   'row-below': addRowAfter, 'col-right': addColumnAfter,
-  // Deleting the last row or column deletes the table, as in 1.x.
+  // Deleting the last row or column deletes the table.
   'delete-row': (s, d) => deleteRow(s, d) || deleteTable(s, d),
   'delete-col': (s, d) => deleteColumn(s, d) || deleteTable(s, d),
   'delete-table': deleteTable,

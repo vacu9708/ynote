@@ -54,7 +54,7 @@ PROMPT = r"PS1='\[\e[1;32m\]you@laptop\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]$ '"
 
 
 class Note:
-    """A note as Ynote 1.x saved it, text with ranges, which Ynote opens
+    """A note in the old format, text with ranges, which Ynote opens
     converted."""
 
     def __init__(self):

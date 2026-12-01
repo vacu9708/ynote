@@ -1,4 +1,4 @@
-"""V. Copy and paste in a 2.0 note, as in 1.x (N): see BEHAVIORS.md."""
+"""V. Copy and paste: see BEHAVIORS.md."""
 import pytest
 
 from tests.e2e.driver import clipboard_text, set_clipboard, settle, wait_until
@@ -10,7 +10,7 @@ from ynote.markdown import to_markdown
 
 
 
-# A note with every kind of content, as 1.x saved it.
+# A note with every kind of content, in the old format.
 TEXT = '\n'.join(['Title', 'a b c', BULLET_MARKER + 'item', '\t' + BULLET_MARKER + 'sub',
                   CHECKBOX_MARKER + 'todo', QUOTE_MARKER + 'q', '---', 'ls',
                   EXPAND_OPEN + 'More', 'inside', EXPAND_END, IMAGE_ANCHOR])
@@ -80,7 +80,7 @@ def test_V5_markdown_from_another_app_pastes_in_with_its_formats(app, inp):
     start(app, '')
     set_clipboard('# Head\n\n**b** and `c`\n\n- [x] done\n\n| k |\n| --- |\n| v |')
     inp.key('ctrl+v')
-    # The blank lines between blocks stay, as in 1.x.
+    # The blank lines between blocks stay.
     assert_saved(app, "heading('Head') paragraph() paragraph('b'[strong] ' and ' 'c'[code]) paragraph() "
                       "bullet_list(done(paragraph('done'))) paragraph() "
                       "table(table_row(table_header(paragraph('k'))) table_row(table_cell(paragraph('v')))) "

@@ -121,7 +121,7 @@ class NoteBuilder:
                     x=x, y=0, w=w, h=h, on_top=on_top, hidden=hidden,
                     images=self.images, code_languages=self.languages, **self.ranges)
         if self.links:
-            # Saved as 2.0 saves a note, which keeps links; an address in its
+            # Saved as Ynote saves a note, which keeps links; an address in its
             # text is then not made a link, so such a note has none.
             state = {'text': note['text'], 'bold': self.ranges['bold_ranges'],
                      'heading': self.ranges['heading_ranges'], 'code': self.ranges['code_ranges'],

@@ -66,7 +66,7 @@ flowchart LR
 | `ynote/web_view.py` | Makes the web views: one web process for all, a content manager each, nothing navigating away. |
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
 | `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
-| `ynote/convert.py` | Turns a note of Ynote 1.x, text with ranges, into a document; a document into plain text for search; and a document's blocks into a 1.x rich state, which `markdown.py` reads. |
+| `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
 | `ynote/dialogs.py` | Dialogs over a note, kept on its monitor, and run without being modal. |
@@ -81,7 +81,7 @@ flowchart LR
 | `ynote/images.py` | Finding and deleting image files no note uses. |
 | `ynote/snap.py` | Snapped and placed note rectangles from monitor work areas. |
 | `ynote/autostart.py` | The per-user login autostart entry. |
-| `ynote/config.py` | Paths and constants, among them the characters 1.x kept in a note's text. |
+| `ynote/config.py` | Paths and constants, among them the characters the old format kept in a note's text. |
 | `ynote/styles.py` | The names of the note colors. |
 | `ynote/fonts/` | The Black weight of Noto Serif and Noto Serif KR, for bold in a heading, which most systems lack, with their SIL Open Font License. The page loads them by `@font-face`. |
 
@@ -106,7 +106,7 @@ Korean as it is (`storage.to_json()`):
 
 | Field | Meaning |
 | --- | --- |
-| `doc` | The note's ProseMirror document as JSON (`web/src/schema.js`). A bullet and a to-do are items of one list (`list_item.attrs.checked` is `null` for a bullet), a numbered list (`ordered_list`) holds the same items but no to-dos, an expand is a node holding a title and blocks, a table's first row holds header cells, and its cells hold any block but a table. An image names its file in `images/`. A link is a `link` mark with its address, whether typed, pasted, or made with Link…; `attrs.links` says the note's addresses are links, and a note saved without it, as by 1.x, has its addresses made links once as it opens (`convert.linkify()`). |
+| `doc` | The note's ProseMirror document as JSON (`web/src/schema.js`). A bullet and a to-do are items of one list (`list_item.attrs.checked` is `null` for a bullet), a numbered list (`ordered_list`) holds the same items but no to-dos, an expand is a node holding a title and blocks, a table's first row holds header cells, and its cells hold any block but a table. An image names its file in `images/`. A link is a `link` mark with its address, whether typed, pasted, or made with Link…; `attrs.links` says the note's addresses are links, and a note saved without it has its addresses made links once as it opens (`convert.linkify()`). |
 | `x`, `y`, `w`, `h` | Window position and size. A maximized note saves the rectangle it had before, and a collapsed note saves its expanded height as `h`. |
 | `hidden`, `archived`, `sort_order` | Whether the note is hidden, whether it is archived, and its place among the hidden notes or in the archive. An archived note shown stays archived, and hidden again it goes back to the archive. |
 | `stack` | Where the note was in the stack of windows, so the next start stacks them the same; -1 when hidden. |
@@ -115,7 +115,7 @@ Korean as it is (`storage.to_json()`):
 | `opacity`, `solid_in_use` | How far below the title bar the note fades, from `0.0` to `1.0`, and whether it is solid while in use. |
 | `collapsed` | Whether the note is shown as its title bar only. |
 
-A note without `doc` is one Ynote 1.x saved: text with ranges, and
+A note without `doc` is one Ynote 1 saved: text with ranges, and
 structure kept as characters in it (`config.py`). It opens converted
 (`convert.note_doc()`).
 
@@ -126,8 +126,8 @@ Other files under `~/.config/ynote/`:
 - `settings.json` records app-wide state: whether login autostart was set up
   once, find's Match case, regular expression, and All notes, and the emoji
   used last.
-- `notes-old.json` is the file of Ynote 1.x, kept as it was when 2.0 first
-  opened it: 1.x cannot read what 2.0 saves.
+- `notes-old.json` is the file of Ynote 1, kept as it was when Ynote first
+  opened it in today's format, which Ynote 1 cannot read.
 
 ## Editing and saving
 
@@ -181,8 +181,8 @@ sequenceDiagram
    autostart on an installed app's first run, and creates the tray icon.
 3. `_load()` copies `notes.json` to `notes.json.bak`, creates a window for
    each saved note, or one empty note when there are none, then deletes
-   image files no saved note uses. Notes Ynote 1.x saved are copied to
-   `notes-old.json` first, and saved as 2.0 saves them once open. If
+   image files no saved note uses. Notes Ynote 1 saved are copied to
+   `notes-old.json` first, and saved in today's format once open. If
    `notes.json` exists but cannot be read, it is renamed to
    `notes.json.broken-<time>` instead of being overwritten, the user is
    warned, and image cleanup is skipped for that run so the kept notes'
@@ -264,9 +264,8 @@ sequenceDiagram
   for Delete and Backspace: they move the cursor over it, never anything
   into or out of the expand, nor select it whole, nor change its folded
   lines, which are not seen (`editor.js`).
-- **Confluence as the reference.** Where Ynote 1.x and Confluence differ,
-  the editor mostly does as Confluence does, and otherwise where that
-  works better (BEHAVIORS.md says why): Enter on an empty line of an expand or of
+- **Confluence as the reference.** The editor mostly does as Confluence
+  does, and otherwise where that works better (BEHAVIORS.md says why): Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,
   Right at the very end of a table or a code block puts the cursor after it,
   and Left at the very start of one, or of an expand, before it, where
@@ -291,7 +290,7 @@ sequenceDiagram
   such a selection keep to as well, Korean composing included), and one
   from a title's end into its lines takes those lines (`copied()` in
   `note.js`). The window
-  turns it into a 1.x rich state (`convert.state_of()`), puts its Markdown on
+  turns it into a rich state (`convert.state_of()`), puts its Markdown on
   the clipboard (`markdown.to_markdown()`), or its text when it is all code,
   and keeps the slice, which a paste into a note uses while Ynote still owns
   the clipboard. An image copied alone goes on the clipboard as its picture

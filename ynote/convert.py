@@ -1,8 +1,8 @@
-"""Turn a note of Ynote 1.x into the content of a 2.0 note.
+"""Turn a note of the old format, Ynote 1's, into a document.
 
-A 1.x note is plain text with formats as character ranges over it, and
+A note of the old format is plain text with formats as character ranges over it, and
 structure as characters in the text (list markers, expand marks, anchors for
-images and tables; see ARCHITECTURE.md). A 2.0 note is a ProseMirror
+images and tables; see ARCHITECTURE.md). A note now is a ProseMirror
 document, saved as its JSON, in the schema of web/src/schema.js. Pure Python,
 so it is unit-tested.
 """
@@ -72,7 +72,7 @@ def _linkify_inline(nodes):
 
 def linkify(doc):
     """The document with the addresses in its text made links, as typing
-    them makes them, once: a note saved before links were marks, as by 1.x
+    them makes them, once: a note saved before links were marks
     or 2.0.0, has attrs.links unset. Returned as it was otherwise."""
     if (doc.get('attrs') or {}).get('links'):
         return doc
@@ -90,7 +90,7 @@ def linkify(doc):
 
 
 def note_doc(note):
-    """The document of a 1.x note, given as its saved dict."""
+    """The document of a note of the old format, given as its saved dict."""
     state = {
         'text': note.get('text') or '',
         'bold': note.get('bold_ranges'),
@@ -299,7 +299,7 @@ class _Converter:
         return self.table(rows)
 
     def old_table_row(self, start, line):
-        """A row of a table as 1.x wrote them before cells were editors:
+        """A row of a table as the old format wrote them before cells were editors:
         cells of text separated by tabs, as a pasted Markdown table also
         comes, with its formats."""
         at = start + len(line) - len(line.lstrip('\t')) + len(TABLE_MARKER)
@@ -365,7 +365,7 @@ class _Converter:
                               'ordered_list' if marker == NUMBER_MARKER else 'bullet_list')
                 return
         # An item indented by spaces, as before tabs were: each run of
-        # INDENT_SPACES is a level, as 1.x opens it (tabbed_indent()).
+        # INDENT_SPACES is a level (tabbed_indent()).
         spaced = line.lstrip(' \t')
         indent = line[:len(line) - len(spaced)]
         for marker, checked in ITEM_MARKERS.items():
@@ -395,7 +395,7 @@ class _Converter:
 
 def state_blocks(state, allow_tables=True):
     """The blocks of a rich state: text, bold, heading, code, backtick,
-    images, and tables, as 1.x's clipboard and table cells hold them."""
+    images, and tables, as the rich state holds them."""
     return _Converter(state, allow_tables).convert()
 
 
@@ -436,7 +436,7 @@ def doc_text(doc):
     return '\n'.join(lines)
 
 
-# --- From a 2.0 document back to a rich state, for markdown.py --------------
+# --- From a document back to a rich state, for markdown.py --------------
 
 _WRAP = {'list_item': 'bullet_list', 'table_row': 'table', 'table_cell': 'table_row',
          'table_header': 'table_row'}
@@ -581,7 +581,7 @@ class _StateBuilder:
 
 def state_of(nodes, allow_tables=True):
     """The rich state of a list of blocks, or of a fragment's top nodes, as
-    1.x's clipboard and markdown.py take it."""
+    markdown.py takes it."""
     builder = _StateBuilder(allow_tables)
     for node in _blocks_of(nodes):
         builder.block(node)

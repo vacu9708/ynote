@@ -51,7 +51,7 @@ def state_image_files(state):
 
 
 def doc_image_files(node):
-    """The image files a note of 2.0 shows, from its document."""
+    """The image files a note shows, from its document."""
     files = set()
     if node.get('type') == 'image':
         name = (node.get('attrs') or {}).get('file', '')

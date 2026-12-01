@@ -1,4 +1,4 @@
-"""U. Editing in a 2.0 note: code, headings, table headers, the / menu,
+"""U. Editing in a note: code, headings, table headers, the / menu,
 Enter in expands and code, pasting images, and finding in all notes. See
 BEHAVIORS.md."""
 import datetime

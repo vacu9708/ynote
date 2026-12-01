@@ -1,4 +1,4 @@
-"""The rest of 1.x's behaviors in Ynote 2.0: formats out as Markdown, code
+"""Formats out as Markdown, code
 blocks, images, tables, expands, the clipboard, undo, find, and drawing.
 See BEHAVIORS.md."""
 import json

@@ -500,7 +500,7 @@ export function setupChrome(editor, post) {
   }
   // A right click does not select the word under it, as WebKit would: the
   // selection kept through a table's change from the menu broke the keys
-  // after it. It only moves the cursor, below, as in 1.x.
+  // after it. It only moves the cursor, below.
   // Nor does the editor see the press, which put the cursor where it was
   // and so took away cells selected.
   editor.view.dom.addEventListener('mousedown', event => {

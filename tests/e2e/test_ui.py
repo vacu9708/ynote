@@ -1,4 +1,4 @@
-"""T. The window of a 2.0 note: its bars, menus, and find. See BEHAVIORS.md."""
+"""T. The window of a note: its bars, menus, and find. See BEHAVIORS.md."""
 import pytest
 
 from tests.e2e.driver import center, clipboard_text, extents, find_all, name, role, settle, showing, wait_until

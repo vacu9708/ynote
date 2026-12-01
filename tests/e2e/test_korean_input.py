@@ -1,4 +1,4 @@
-"""S. Korean typed through an input method, in Ynote 2.0: see BEHAVIORS.md.
+"""S. Korean typed through an input method: see BEHAVIORS.md.
 
 The keys go through ibus with its Korean engine (2-beolsik), as on a Korean
 desktop: g k s r m f is 한글. What the note holds is read from what it saves.
@@ -16,7 +16,7 @@ EXPAND_END = '⁤'
 
 
 def start(app, text='', **fields):
-    """Ynote 2.0 with one note, as 1.x saved it; the note's top left."""
+    """Ynote with one note, in the old format; the note's top left."""
     app.write_notes([dict({'id': 'test', 'title': 'test', 'text': text,
                            'x': 100, 'y': 80, 'w': 700, 'h': 500}, **fields)])
     app.start()

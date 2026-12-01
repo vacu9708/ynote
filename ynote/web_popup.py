@@ -1,4 +1,4 @@
-"""The popup window that shows Ynote 2.0's menus: Format, Insert, a note's
+"""The popup window that shows Ynote's menus: Format, Insert, a note's
 menu, right-click menus, and the menu that follows / as it is typed.
 
 It is a window of its own, as GTK's menus are, so a menu may be larger than

@@ -601,7 +601,7 @@ class App:
         return os.path.join(self.conf, 'notes.json')
 
     def write_notes(self, notes):
-        """Notes for the app to open: as 1.x saved them, which it opens
+        """Notes for the app to open: as text with ranges, the old format, which it opens
         converted, or as it saves them, with their documents."""
         os.makedirs(self.conf, exist_ok=True)
         with open(self.notes_file, 'w', encoding='utf-8') as f:

@@ -1,6 +1,6 @@
 // The note colors of 2.0, by the names notes are saved with (styles.PALETTE
 // has the same names): paper is the text's ground, bar the title bar's, soft
-// the bottom bar's. Softer than 1.x's, for windows that stay up all day.
+// the bottom bar's. Soft, for windows that stay up all day.
 export const PALETTE = {
   yellow: {paper: '#FFF6A3', bar: '#F3D64B', soft: '#FAEA7E'},
   orange: {paper: '#FFDDB8', bar: '#F3A55C', soft: '#F9C48C'},

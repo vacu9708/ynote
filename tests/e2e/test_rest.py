@@ -1,6 +1,5 @@
 """N. Clipboard, O. undo, P. search, Q. drawing, R. notes from older
-versions, in Ynote 2.0: the 1.x behaviors the other 2.0 tests leave out. See
-BEHAVIORS.md."""
+versions: what the other tests leave out. See BEHAVIORS.md."""
 import pytest
 
 from tests.e2e.driver import Atspi, clipboard_text, set_clipboard, settle, wait_until

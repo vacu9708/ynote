@@ -272,8 +272,8 @@ class PostItApp(Gtk.Application):
                 # The notes as they were before this run opened them, to fall
                 # back on if opening or saving them goes wrong.
                 back_up(NOTES_FILE)
-                # Notes Ynote 1.x saved open converted, and are saved anew
-                # as 2.0 saves them. 1.x cannot read those: its file is kept
+                # Notes Ynote 1 saved open converted, and are saved anew in
+                # today's format, which Ynote 1 cannot read: its file is kept
                 # as it was, for going back to it.
                 if any(isinstance(d, dict) and 'doc' not in d for d in saved):
                     shutil.copy2(NOTES_FILE, OLD_NOTES_FILE)
@@ -293,7 +293,7 @@ class PostItApp(Gtk.Application):
         self._open_saved(saved)
 
     def _save_converted(self):
-        # Once open, the notes 1.x saved are saved as 2.0 saves them.
+        # Once open, the notes Ynote 1 saved are saved in today's format.
         self.save_all(include_history=False)
         return False
 
@@ -932,7 +932,7 @@ class PostItApp(Gtk.Application):
         if self._keep_all_images:
             return
         referenced = self._referenced_image_files(data, include_history=include_history)
-        # The notes of 1.x kept beside (config.OLD_NOTES_FILE) keep their
+        # The notes of Ynote 1 kept beside (config.OLD_NOTES_FILE) keep their
         # images too. If that file cannot be read, nothing is deleted.
         try:
             other = load_notes(OLD_NOTES_FILE) or []

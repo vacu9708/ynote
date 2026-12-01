@@ -13,7 +13,7 @@ from tests.e2e.web import WebNote, assert_saved, menu_open, saved_note
 
 
 def note(title, text='', **fields):
-    """A note as 2.0 saves it, with one line of text."""
+    """A note as Ynote saves it, with one line of text."""
     content = [{'type': 'text', 'text': text}] if text else []
     return dict({'id': title, 'title': title, 'x': 100, 'y': 80, 'w': 500, 'h': 400,
                  'doc': {'type': 'doc', 'content': [{'type': 'paragraph', 'content': content}]}},
@@ -82,14 +82,14 @@ def test_A5_starting_keeps_a_copy_of_the_notes_as_the_backup(app):
 
 
 def test_A5b_notes_of_1x_open_converted_and_are_kept_as_notes_old(app):
-    app.write_notes([{'id': 'old', 'title': 'old', 'text': 'from 1.x',
+    app.write_notes([{'id': 'old', 'title': 'old', 'text': 'from Ynote 1',
                       'x': 100, 'y': 80, 'w': 500, 'h': 400}])
     with open(app.notes_file, encoding='utf-8') as f:
         before = f.read()
     app.start()
     app.note('old')
-    # Saved as 2.0 saves them at once, the file of 1.x kept beside.
-    assert_saved(app, "paragraph('from 1.x')", note_id='old')
+    # Saved in today's format at once, the old file kept beside.
+    assert_saved(app, "paragraph('from Ynote 1')", note_id='old')
     with open(os.path.join(app.conf, 'notes-old.json'), encoding='utf-8') as f:
         assert f.read() == before
 

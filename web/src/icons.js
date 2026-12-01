@@ -1,4 +1,4 @@
-// Ynote's icons: 2px strokes on a 24px grid, as in 1.x, so they stand beside
+// Ynote's icons: 2px strokes on a 24px grid, so they stand beside
 // bold labels. Shared by the note page and the menu page; a menu item names
 // its icon, since menus travel between them as JSON.
 const SVG = 'http://www.w3.org/2000/svg';

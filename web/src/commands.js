@@ -10,7 +10,7 @@ const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
   ordered_list, list_item, expand, expand_title, table, table_row, table_cell, table_header} = schema.nodes;
 
 // On a selection only partly bold (or code), the format comes off, as in
-// Confluence (1.x put it on all of it).
+// Confluence.
 export const toggleBold = toggleMark(schema.marks.strong);
 export const toggleInlineCode = toggleMark(schema.marks.code);
 
@@ -60,13 +60,13 @@ export function headingActive(state) {
 export function toggleHeading(state, dispatch) {
   if (inTitle(state)) return false;
   if (headingActive(state)) return setBlockType(paragraph)(state, dispatch);
-  // A list item or a line of code is never made a heading, as in 1.x.
+  // A list item or a line of code is never made a heading.
   if (ancestor(state, list_item) || state.selection.$from.parent.type === code_block) return false;
   return setBlockType(heading)(state, dispatch);
 }
 
-// A line as Markdown, with the marks of its text, as 1.x showed lines made
-// code: **bold**, `code`.
+// A line as Markdown, with the marks of its text, as lines made code show
+// them: **bold**, `code`.
 function inlineMarkdown(block) {
   let out = '';
   block.forEach(child => {
@@ -138,7 +138,7 @@ export function toggleCodeBlock(state, dispatch) {
     return true;
   }
   // Lines selected over several blocks become one block of code, a line
-  // each, their formats as Markdown, as in 1.x. Not over an image, which
+  // each, their formats as Markdown. Not over an image, which
   // code cannot hold: it would be lost.
   const range = $from.blockRange($to);
   if (!range) return false;
@@ -336,7 +336,7 @@ export function insertDivider(state, dispatch) {
   return true;
 }
 
-// An expand, holding the selected lines when there are some, as in 1.x.
+// An expand, holding the selected lines when there are some.
 export function insertExpand(state, dispatch) {
   if (inTitle(state)) return false;
   const {$from, $to, empty} = state.selection;
@@ -441,8 +441,8 @@ export function leaveTable(state, dispatch) {
 export function indentItem(state, dispatch) { return sinkListItem(list_item)(state, dispatch); }
 export function outdentItem(state, dispatch) { return liftListItem(list_item)(state, dispatch); }
 
-// In a table, Tab and Shift+Tab indent and outdent a list item in a cell, as
-// in 1.x; on a first item, which cannot go in, or a top one, which cannot go
+// In a table, Tab and Shift+Tab indent and outdent a list item in a cell;
+// on a first item, which cannot go in, or a top one, which cannot go
 // out, they go on to the next or the cell before.
 function itemInCell(state) {
   const {$from} = state.selection;
@@ -489,7 +489,7 @@ export function backspaceAfterList(state, dispatch) {
 }
 
 // Backspace at the start of the line after a table goes into its last cell,
-// as in 1.x, taking the line away when it is empty; the default selected
+// taking the line away when it is empty; the default selected
 // the whole table, and typing then emptied every cell.
 export function backspaceAfterTable(state, dispatch) {
   const {$cursor} = state.selection;
@@ -573,7 +573,7 @@ export function splitItem(state, dispatch) {
 
 // Backspace at the start of an item outdents it, or ends the list at its top.
 // Delete at the end of an item's line joins the next item's line to it, as
-// in 1.x and Confluence, and what that item held after its line (a nested
+// in Confluence, and what that item held after its line (a nested
 // list) comes along; the default made it a second paragraph of the item.
 export function deleteInItem(state, dispatch) {
   const {$cursor} = state.selection;

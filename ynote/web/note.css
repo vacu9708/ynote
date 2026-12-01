@@ -195,7 +195,7 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
    block's top right, without positioning (see views.js CodeBlockView). */
 .code-block { display: grid; margin: 5px 0; }
 .code-block > * { grid-area: 1 / 1; }
-/* Lines of code do not wrap, as in Confluence and 1.x: the block scrolls
+/* Lines of code do not wrap, as in Confluence: the block scrolls
    sideways, so a long command reads as one line. */
 .ProseMirror pre {
   font: .93em/1.5 var(--mono); color: #1E1E1E;
@@ -382,7 +382,7 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
 /* pre, not nowrap: after nowrap text WebKit types a space as a no-break one. */
 .ProseMirror .short-code { white-space: pre; }
 
-/* Emoji larger than the text beside them, as in 1.x, without making the line
+/* Emoji larger than the text beside them, without making the line
    taller (structure.js emojiPlugin). */
 /* No height of its own in the line, so the line is as tall as the text's. */
 .ProseMirror .emoji { font-size: 1.3em; line-height: 0; }

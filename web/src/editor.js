@@ -554,7 +554,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
         doc = schema.node('doc', null, [paragraph.create()]);
       }
       view.updateState(EditorState.create({doc, plugins}));
-      // A note saved before a rule, or by 1.x, keeps it from the start.
+      // A note saved before a rule keeps it from the start.
       const tr = normalize(view.state);
       if (tr) view.updateState(view.state.apply(tr));
     },

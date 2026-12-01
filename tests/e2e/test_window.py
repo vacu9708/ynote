@@ -1,4 +1,4 @@
-"""X. A 2.0 note's window among other windows: on top, Alt+scroll, and
+"""X. A note's window among other windows: on top, Alt+scroll, and
 showing a hidden note where it was. See BEHAVIORS.md."""
 import pytest
 

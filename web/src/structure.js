@@ -40,7 +40,7 @@ export const structurePlugin = new Plugin({
 });
 
 // A header cell is bold until bold is turned off in it: typing in an empty
-// line of one starts bold, as in 1.x and Confluence.
+// line of one starts bold, as in Confluence.
 export const headerBoldPlugin = new Plugin({
   appendTransaction(trs, _old, state) {
     if (!trs.some(tr => tr.selectionSet || tr.docChanged)) return null;
@@ -57,7 +57,7 @@ export const headerBoldPlugin = new Plugin({
 });
 
 // In a code block, a double click selects the line clicked, which is
-// usually one command, and a triple click the whole block, as in 1.x.
+// usually one command, and a triple click the whole block.
 export const codeClicksPlugin = new Plugin({
   props: {
     handleDoubleClick(view, pos) {
@@ -171,7 +171,7 @@ export const dragAcrossTablesPlugin = new Plugin({
 });
 
 // Short inline code, such as `x | y` or a flag, does not wrap: in a narrow
-// table column it would break where it is read as one, as in 1.x. Long code
+// table column it would break where it is read as one. Long code
 // still wraps.
 const SHORT_CODE = 24;
 export const shortCodePlugin = new Plugin({
@@ -189,7 +189,7 @@ export const shortCodePlugin = new Plugin({
   },
 });
 
-// Emoji are drawn larger than the text, as in 1.x, or they read small beside
+// Emoji are drawn larger than the text, or they read small beside
 // it; without making their line taller (note.css .emoji).
 const EMOJI = /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?)*)/gu;
 export const emojiPlugin = new Plugin({

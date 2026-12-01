@@ -1,5 +1,5 @@
 """I. Code blocks, J. dividers and links, L. tables, M. expands, in Ynote
-2.0: the 1.x behaviors that still apply. Cases start from a note as 1.x
+2.0. Cases start from a note in the old format,
 saved it, with the cursor at the end of its first line, give keys (^tab) and
 text, and check what the note saves, leaving out the empty line a note
 always ends with. See BEHAVIORS.md."""

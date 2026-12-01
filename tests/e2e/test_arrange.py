@@ -1,4 +1,4 @@
-"""B. A note's window, C. hidden notes, D. arranging notes, Y. the tray, in Ynote 2.0:
+"""B. A note's window, C. hidden notes, D. arranging notes, Y. the tray:
 see BEHAVIORS.md. These need the window manager the test container runs."""
 import os
 import subprocess

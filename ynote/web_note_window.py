@@ -1,4 +1,4 @@
-"""A note of Ynote 2.0: a frameless GTK window holding a web view, in which
+"""A note: a frameless GTK window holding a web view, in which
 web/src draws the whole note, its bars and its ProseMirror editor.
 
 The window does what only the window can: where it is, its size, staying on
@@ -193,7 +193,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._paint_timer = None
         self._hidden_count = 0
         self._focus_on_load = False
-        # The content, as the page last sent it. A note of 1.x is converted
+        # The content, as the page last sent it. A note of the old format is converted
         # once, here, and saved in the new form from then on.
         # Addresses made links once in a note saved before they were.
         self._doc = linkify(data.get('doc') or note_doc(data))
@@ -508,7 +508,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         elif command in ('paste', 'paste-plain'):
             self.paste(plain=command == 'paste-plain')
 
-    # --- the clipboard, as in 1.x: other apps get Markdown, or code as it
+    # --- the clipboard: other apps get Markdown, or code as it
     # is; a note gets what was copied exactly, while Ynote still owns the
     # clipboard. Markdown from another app pastes in with its formats.
 

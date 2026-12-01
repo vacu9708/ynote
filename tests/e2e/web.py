@@ -1,4 +1,4 @@
-"""Driving a note of Ynote 2.0, whose window is a web page: its buttons and
+"""Driving a note, whose window is a web page: its buttons and
 editor as the page shows them through AT-SPI, the popup window that shows
 its menus, and the content it saves (notes.json)."""
 import time
@@ -12,7 +12,7 @@ NOTE = {'id': 'test', 'title': 'test', 'text': '', 'x': 100, 'y': 80,
 
 
 def start(app, text='', at=(0, 10), **fields):
-    """Ynote 2.0 with one note titled test, as 1.x saved it, clicked into at
+    """Ynote with one note titled test, in the old format, clicked into at
     the end of its first line: clicked at, from the text's top left."""
     app.write_notes([dict(NOTE, text=text, **fields)])
     app.start()

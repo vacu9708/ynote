@@ -28,7 +28,7 @@ much effort for little).
 - A3 With several hidden notes and none shown, the latest hidden shows where it was, as an app shows its window (their list, opened at the pointer, opened far from it on GNOME, which tells an X app nothing of where the pointer is over its app grid or dock)
 - A4 An edit is saved without quitting (notes.json changes)
 - A5 Each start copies notes.json to notes.json.bak
-- A5b Notes saved by Ynote 1.x open converted and are saved as 2.0 saves them, the file of 1.x kept as notes-old.json
+- A5b Notes saved by Ynote 1 open converted and are saved in today's format, their old file kept as notes-old.json
 - A6 An empty notes.json does not replace a good .bak
 - A7 An unreadable notes.json is renamed notes.json.broken-<time>, a dialog says so, and image cleanup is skipped
 - A8 A note that fails to open is saved back unchanged, with a warning, and image cleanup is skipped
@@ -104,7 +104,7 @@ much effort for little).
 - E3 At the start of a line, the text after the cursor counts
 - E4 At the start of a list item's, to-do's, or quote's text, after its marker, the text after the cursor counts
 - E5 At the left edge of bold within a line, Bold is off: the text before the cursor counts, as in Confluence
-- E6 Ctrl+B on a selection partly bold takes the bold off, as in Confluence (1.x made all of it bold)
+- E6 Ctrl+B on a selection partly bold takes the bold off, as in Confluence
 - E7 Bold turned off in the middle of bold text types plain text there, splitting it
 - E8 Enter turns every format off
 - E9 Ctrl+H makes the cursor's line, or every line a selection touches, a heading; again takes it away when all are headings
@@ -186,14 +186,14 @@ much effort for little).
 
 ## J. Dividers, links, emoji
 
-- J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it, as in Confluence (1.x skipped it)
-- J2 A click on a link opens it, once: a click that reached the note twice, on a busy machine, opened two tabs: right-click changes it, so a click need not place the cursor (1.x opened on Ctrl+click, as its addresses were only text)
+- J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it, as in Confluence
+- J2 A click on a link opens it, once: a click that reached the note twice, on a busy machine, opened two tabs: right-click changes it, so a click need not place the cursor
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
 - J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys: Ctrl+. is the input method's own emoji, as ibus's, which took it before the note did. The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white, as DejaVu Sans drew 😀 [px]
-- J5b Emoji are drawn larger than the text, as in 1.x, without making their line taller [px]
+- J5b Emoji are drawn larger than the text, without making their line taller [px]
 - J6 Link… (Ctrl+K, ＋, /link, a selection's or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
 
 ## K. Images
@@ -251,7 +251,7 @@ much effort for little).
 - M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)
 - M5 An expand's edge is a wall for Backspace and Delete: Backspace at the start of what follows an expand, a line, heading, quote, or code, goes to the end of the expand's last line shown, and Delete at the end of its last line to the start of what follows; an empty line there is taken away. Nothing goes into the expand nor out of it (Confluence takes a line in, and a heading, a quote, or code went in too, which surprised; a line is added in an expand with Enter)
 - M6 Backspace at the title's start keeps what it holds
-- M7 In a note of 1.x, an expand never ended gets an end, and an end without one is taken out (tests/test_convert.py)
+- M7 In a note of the old format, an expand never ended gets an end, and an end without one is taken out (tests/test_convert.py)
 - M8 A find match in a folded expand opens it (T13)
 - M9 An expand copies as `<details>` and pastes back as an expand (V8)
 - M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away (it went back and forth between the title and the line)
@@ -301,7 +301,7 @@ much effort for little).
 - Q10 After Enter in a list, quote, code block, or table, and any key the note handles, the new line is in view
 - Q11 Bold in a heading is drawn bolder, in English and Korean
 
-## R. Notes from Ynote 1.x
+## R. Notes from Ynote 1
 
 - R1 Inline code padded by older versions opens as code
 - R2 Lists indented by spaces open nested
@@ -348,12 +348,12 @@ note.
 - T15 A tool's tooltip shows its name, the Markdown typed for it, and its keys, and only that
 - T16 A note is not resized smaller than it can be used: 180 × 120, or its title bar collapsed
 - T17 A note saved smaller than that opens at the least size
-- T18 Hidden notes, in the note menu, lists them latest hidden first, each on its own color, and choosing one shows it (1.x's arrows to reorder them are gone: the latest hidden first is the order, and Find's All notes finds any)
+- T18 Hidden notes, in the note menu, lists them latest hidden first, each on its own color, and choosing one shows it: the latest hidden first is the order, and Find's All notes finds any
 - T19 Show all shows every hidden note
 - T21 Collapse leaves the note as tall as its title bar, and Expand brings back its height (GNOME made a collapsed note 1px tall, from what its web view asks for; openbox, which the tests run, sized it right either way, so this test does not catch that bug)
 - T22 A click outside closes the shortcuts, as any menu, and does nothing else; a note whose menu is open closes it when another window takes the focus
 - T23 The note menu starts with New note and Hidden notes, which have no button, and ends with Delete, away from a quick click
-- T24 A wheel notch scrolls as far as in 1.x, about the view's height to the 2/3 power, and at once: WebKit's animated scroll, drawn in software, lagged on the desktop (Xvfb does not animate it, so the test does not catch that)
+- T24 A wheel notch scrolls about the view's height to the 2/3 power, and at once: WebKit's animated scroll, drawn in software, lagged on the desktop (Xvfb does not animate it, so the test does not catch that)
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it, which Ynote never sees
 - T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are
@@ -362,8 +362,6 @@ note.
 - T29 Find fits a note made narrow while it is open: the box keeps room to type, and the buttons it has no room for go below it
 
 ## U. Editing
-
-Where Ynote 2.0 follows Confluence over 1.x, the item says so.
 
 - U1 A double click in a code block selects the line clicked, usually one command
 - U2 A triple click in a code block selects the whole block
@@ -375,8 +373,8 @@ Where Ynote 2.0 follows Confluence over 1.x, the item says so.
 - U8 / opens a menu that what is typed after it narrows, and Enter inserts the first, such as the date
 - U9 A path typed after a space, as /var/log/syslog, stays as typed
 - U10 Esc closes the / menu and leaves what was typed
-- U11 Enter on an empty line of an expand makes another line in it, as in Confluence (1.x left the expand)
-- U12 Enter on an empty line of code makes another line of code, as in Confluence (1.x left the block)
+- U11 Enter on an empty line of an expand makes another line in it, as in Confluence
+- U12 Enter on an empty line of code makes another line of code, as in Confluence
 - U13 A note always ends with a line, so Down goes below a code block, an expand, or a table at its end
 - U14 Right at the end of a table's last cell, in an expand, then typing, makes a line below the table, in the expand, as in Confluence
 - U15 Ctrl+V pastes an image from the clipboard
@@ -397,10 +395,10 @@ Where Ynote 2.0 follows Confluence over 1.x, the item says so.
 
 ## V. Copy and paste
 
-As in 1.x (N). Ctrl+C, X, and V in the text are the window's, which puts
+As in N. Ctrl+C, X, and V in the text are the window's, which puts
 Markdown on the clipboard; the right-click menu does the same.
 
-- V1 Copied text goes to other apps as the Markdown 1.x gives the same note: headings, bold, inline code, code, lists and their levels, to-dos, quotes, dividers, expands, tables
+- V1 Copied text goes to other apps as Markdown: headings, bold, inline code, code, lists and their levels, to-dos, quotes, dividers, expands, tables
 - V2 Code alone is copied as it is, without fences
 - V3 A paste into another note keeps everything as it was
 - V4 Once another app takes the clipboard, its text is pasted, not Ynote's copy
@@ -447,7 +445,7 @@ into it (test_run.py).
 - X3 Scrolling back while Alt is held retraces the steps [WM]
 - X4 A quick second scroll is one step
 - X5 A hidden note shows again where it was
-- X6 Alt+scroll brings up stacked notes one after another, as in 1.x [WM] (right after a start, with another app focused, GNOME left the note behind when presented at the scroll's time; it is now presented at the X server's time, which openbox, which the tests run, does not need)
+- X6 Alt+scroll brings up stacked notes one after another [WM] (right after a start, with another app focused, GNOME left the note behind when presented at the scroll's time; it is now presented at the X server's time, which openbox, which the tests run, does not need)
 - X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does: GNOME brings a note forward while Alt is held but keeps the focus where it was (openbox focuses it at once, so the test does not catch that)
 - X8 The first Alt+scroll after a start steps too: GTK on X11 gives the first smooth scroll no amount, which counts as a notch the way the last one went, down at first (tested on GNOME, X9: Xvfb gives the amount)
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)

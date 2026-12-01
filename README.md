@@ -46,7 +46,7 @@ sudo apt install ./ynote_*.deb   # keep the ./
 ```
 
 Run `ynote` or open it from the app grid, and press <kbd>F1</kbd> in a note
-for the keyboard shortcuts. Notes from Ynote 1.x open as they were, and
+for the keyboard shortcuts. Notes from Ynote 1 open as they were, and
 their old file is kept as `~/.config/ynote/notes-old.json`.
 
 ## Contributing

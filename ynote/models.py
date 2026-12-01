@@ -31,7 +31,7 @@ DEFAULT_NOTE = {
     'color': DEFAULT_COLOR,
     'opacity': MAX_OPACITY,
     'collapsed': False,
-    # Ynote 2.0: a see-through note turns solid while the mouse is on it or
+    # A see-through note turns solid while the mouse is on it or
     # it is being typed in.
     'solid_in_use': True,
 }

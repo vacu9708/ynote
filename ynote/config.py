@@ -9,8 +9,8 @@ ICON_PATH = os.path.join(PROJECT_DIR, 'icon.png')
 
 CONF_DIR = os.path.expanduser('~/.config/ynote')
 NOTES_FILE = os.path.join(CONF_DIR, 'notes.json')
-# The notes as Ynote 1.x saved them, kept when 2.0 first opens them: 1.x
-# cannot read what 2.0 saves. Their images are kept too.
+# The notes as Ynote 1 saved them, kept as they were when first opened in
+# today's format, which Ynote 1 cannot read. Their images are kept too.
 OLD_NOTES_FILE = os.path.join(CONF_DIR, 'notes-old.json')
 IMAGES_DIR = os.path.join(CONF_DIR, 'images')
 SETTINGS_FILE = os.path.join(CONF_DIR, 'settings.json')
@@ -40,7 +40,7 @@ DIVIDER_TEXT = '---'
 BULLET_MARKER = '• '
 CHECKBOX_MARKER = '\u2610 '        # ☐, an open to-do
 CHECKED_MARKER = '\u2611 '         # ☑, a done to-do
-# An item of a numbered list, which 1.x did not have: invisible, as 2.0's
+# An item of a numbered list, in the old format: invisible, as today's
 # clipboard is the only place it is (convert.state_of()).
 NUMBER_MARKER = '\u2062 '
 # A quote is a marker too, so it works like a list item: Enter continues it

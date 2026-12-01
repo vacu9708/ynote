@@ -1,6 +1,5 @@
-"""E. Formats, F. Markdown typed, G. lists, H. quotes, in Ynote 2.0: the
-1.x behaviors that still apply to a note that is a web page. Each case starts
-from a note as 1.x saved it, with the cursor at the end of its first line,
+"""E. Formats, F. Markdown typed, G. lists, H. quotes, in a note.
+Each case starts from a note in the old format, with the cursor at the end of its first line,
 gives keys (^ctrl+b) and text, and checks what the note saves, leaving out
 the empty line a note always ends with when its last block is no line. See
 BEHAVIORS.md."""
