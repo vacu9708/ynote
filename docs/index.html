@@ -21,7 +21,7 @@
   "@type": "SoftwareApplication",
   "name": "Ynote",
   "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Linux (Ubuntu 22.04 and later, Debian based)",
+  "operatingSystem": "Linux (Ubuntu 22.04 and later, Debian 12)",
   "description": "Sticky notes for Linux engineers: commands you copy or run in your terminal in one click, tables, checklists, numbered steps, images, Markdown in and out, and find in every note.",
   "url": "https://vacu9708.github.io/ynote/",
   "downloadUrl": "https://github.com/vacu9708/ynote/releases/latest",
@@ -130,7 +130,7 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
       <ul class="features">
         <li><strong>Commands a click away</strong><span>In colors as Ubuntu shows a script: copy a code block, or one command by double-clicking its line, or run it in your terminal and shell, or without one, to stop when it hangs.</span></li>
         <li><strong>Everything a note needs</strong><span>Tables whose cells hold lists and code, expands that fold away, checklists and numbered steps, headings, links, emoji, pasted images, and links to files and folders, dropped in from your file manager, that open with a click.</span></li>
-        <li><strong>Type / to insert anything</strong><span>An emoji by its name too, or Markdown such as <code>**bold**</code> and <code>- </code>; F1 lists every key.</span></li>
+        <li><strong>Type / to insert anything</strong><span>An emoji by its name too, or Markdown such as <code>**bold**</code> and <code>- </code>.</span></li>
       </ul>
       <figure>
         <img src="https://raw.githubusercontent.com/vacu9708/ynote/main/assets/ynote-screenshot.png"
@@ -142,10 +142,10 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
     <section>
       <ul class="features">
         <li><strong>Find in every note</strong><span>Hidden and archived ones too, plain or as a regular expression: hidden notes stay out of the way and work as runbooks, and old ones rest in an archive.</span></li>
-        <li><strong>Markdown in and out</strong><span>Copy to other apps as Markdown, and code alone as it is. Pasted Markdown keeps its formats.</span></li>
-        <li><strong>Colors and always on top</strong><span>Seven colors, see-through down to the title bar; pin a note on top, or collapse it to its title bar.</span></li>
+        <li><strong>Markdown in and out</strong><span>Copy to other apps as Markdown, and code alone as it is, or export every note as a Markdown file. Pasted Markdown keeps its formats.</span></li>
+        <li><strong>Colors and always on top</strong><span>Seven colors, see-through, pinned on top, or collapsed to the title bar.</span></li>
         <li><strong>Arrange from the keyboard</strong><span>Snap notes into half-screen columns with Alt and the arrows, and step through them with Alt and the wheel.</span></li>
-        <li><strong>Local and private</strong><span>Notes save as you type, in <code>~/.config/ynote/</code>. Nothing is uploaded.</span></li>
+        <li><strong>Local and private</strong><span>Notes save as you type, in <code>~/.config/ynote/</code>, and start with you at login. Nothing is uploaded.</span></li>
       </ul>
       <figure>
         <img src="https://raw.githubusercontent.com/vacu9708/ynote/main/assets/ynote-features.png"
@@ -156,14 +156,15 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
 
     <section>
       <h2>Install</h2>
-      <p>Ynote runs on Ubuntu 22.04 and later and other Debian-based Linux desktops, on X11 and Wayland.
-        Download <code>ynote_&lt;version&gt;.deb</code> from the
+      <p>Ynote runs on Ubuntu 22.04 or later, or Debian 12. I use it at work and at home, on Ubuntu 22.04
+        and 26.04, and every change is tested on both, under X11 and Wayland. Debian 12 passes the same
+        tests, but I don't use it myself.</p>
+      <p>Download <code>ynote_&lt;version&gt;.deb</code> from the
         <a href="https://github.com/vacu9708/ynote/releases/latest">latest release</a>, then install it from the
         download folder. <code>apt</code> also installs what Ynote needs.</p>
 <pre><code>sudo apt install ./ynote_*.deb</code></pre>
-      <p>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>. It starts at login from then on.
-        Notes from Ynote 1 open as they were, and their old file is kept as
-        <code>~/.config/ynote/notes-old.json</code>.</p>
+      <p>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>, and press F1 in a note for the
+        keyboard shortcuts.</p>
     </section>
   </main>
 
