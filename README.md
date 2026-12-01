@@ -56,5 +56,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The fonts in [ynote/fonts](ynote/fonts) are
+MIT © Youngsik Yang, see [LICENSE](LICENSE). The fonts in [ynote/fonts](ynote/fonts) are
 under the SIL Open Font License that comes with them.

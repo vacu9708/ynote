@@ -123,7 +123,8 @@ function blockSections(state) {
 }
 
 // The keyboard shortcuts page: every action with keys or Markdown, by
-// group, in two columns; then the version and where the notes are.
+// group, in two columns; then the version, who made Ynote, and where the
+// notes are.
 export function helpPage(actions, props) {
   const items = [];
   let group = null;
@@ -133,7 +134,7 @@ export function helpPage(actions, props) {
     items.push({static: true, label: a.label.replace('…', ''), md: a.md, keys: a.keys});
   }
   items.push({section: 'Insert anything'}, {static: true, label: 'Type / at the start of a line', md: '/table'});
-  items.push({note: `Ynote ${props.version || ''} · notes in ${props.notesPath || '~/.config/ynote'}`});
+  items.push({note: `Ynote ${props.version || ''} by Youngsik Yang · notes in ${props.notesPath || '~/.config/ynote'}`});
   return items;
 }
 
