@@ -4,9 +4,9 @@ Sticky notes for engineers on Linux: the commands, code, and checklists you
 reach for every day, in small notes beside your editor, a click from your
 terminal. Edited as in Confluence, copied out as Markdown.
 
-**[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)** ·
-Ubuntu 22.04 and later, and Debian-based desktops · X11 and Wayland · free
-and open source (MIT)
+**[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)**
+for Ubuntu 22.04 or later. It's tested on 22.04 and 26.04, on both X11 and
+Wayland.
 
 ![Ynote at work: a note is written from the start, its heading, checklist, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; a note collapsed to its title bar opens; Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; an expand opens and folds; and a hidden note is found from another note and shows again](assets/ynote-demo.gif)
 
@@ -47,8 +47,7 @@ sudo apt install ./ynote_*.deb   # keep the ./
 ```
 
 Run `ynote` or open it from the app grid, and press <kbd>F1</kbd> in a note
-for the keyboard shortcuts. Notes from Ynote 1 open as they were, and
-their old file is kept as `~/.config/ynote/notes-old.json`.
+for the keyboard shortcuts.
 
 ## Contributing
 
