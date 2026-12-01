@@ -142,6 +142,15 @@ def _alt_only(event):
     return mods == Gdk.ModifierType.MOD1_MASK
 
 
+def _no_amount(event):
+    """A smooth scroll of 0, as GTK gives the first after the pointer comes
+    into a window (PostItApp.scroll_amount())."""
+    if event.direction != Gdk.ScrollDirection.SMOOTH:
+        return False
+    _ok, dx, dy = event.get_scroll_deltas()
+    return dx == 0 and dy == 0
+
+
 
 def lone_image(fragment):
     """The file of the one image a copied fragment holds, with no text
@@ -884,11 +893,34 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             return True
         # Alt + scroll steps through the notes (PostItApp.scroll_notes()).
         if not _alt_only(event):
+            # The first notch after the pointer comes in, which GTK gives no
+            # amount, goes to the page as a notch the way the wheel went:
+            # the page would not move for it.
+            if _no_amount(event):
+                dy = self.app.scroll_amount(event)
+                if dy:
+                    self._scroll_notch(event, dy)
+                return True
             return False
         dy = self.app.scroll_amount(event)
         if dy:
             self.app.scroll_notes(self, dy, event.time)
         return True
+
+    def _scroll_notch(self, event, dy):
+        """A notch of the wheel at event, down for dy more than 0, given to
+        the page as GTK gives a wheel's."""
+        notch = Gdk.Event.new(Gdk.EventType.SCROLL)
+        notch.window = event.window
+        notch.send_event = 1
+        notch.time = event.time
+        notch.x, notch.y = event.x, event.y
+        notch.x_root, notch.y_root = event.x_root, event.y_root
+        notch.state = event.state
+        notch.direction = Gdk.ScrollDirection.DOWN if dy > 0 else Gdk.ScrollDirection.UP
+        notch.set_device(event.get_device())
+        notch.set_source_device(event.get_source_device())
+        self.view.event(notch)
 
     def _on_key_press(self, _window, event):
         # Alt + arrow snaps the note into a column (see snap.py).

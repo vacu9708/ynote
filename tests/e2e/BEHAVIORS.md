@@ -362,6 +362,7 @@ note.
 - T22 A click outside closes the shortcuts, as any menu, and does nothing else; a note whose menu is open closes it when another window takes the focus
 - T23 The note menu starts with New note and Hidden notes, which have no button, and ends with Delete, away from a quick click
 - T24 A wheel notch scrolls about the view's height to the 2/3 power, and at once: WebKit's animated scroll, drawn in software, lagged on the desktop (Xvfb does not animate it, so the test does not catch that)
+- T24b The first wheel notch after the pointer comes into a note scrolls too, up as well as down: GTK gives it no amount, and the page stood still for it **[GNOME]**
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it, which Ynote never sees
 - T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are

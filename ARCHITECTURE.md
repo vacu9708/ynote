@@ -405,7 +405,9 @@ sequenceDiagram
   window mapped again anew.
 - **Scrolling.** WebKit's smooth scrolling is off: its animation, drawn in
   software, lagged behind the wheel, and a notch already moves about as far
-  as GTK's views do. The editor fills the space between the bars, so a press
+  as GTK's views do. The first notch after the pointer comes in, which GTK
+  gives no amount (see Alt+scroll), goes to the page as a notch the way
+  `scroll_amount()` tells (`_scroll_notch()`). The editor fills the space between the bars, so a press
   or a drag below the text is in the editor, as on any line.
 - **Drags over tables.** WebKit moved the start of a drag that began
   outside a table and passed over one to the table's edge. The start is kept

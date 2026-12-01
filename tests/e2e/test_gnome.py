@@ -1,14 +1,15 @@
 """X. Alt+scroll on GNOME's window manager, which stacks and focuses notes
 otherwise than openbox, and gives a scroll after a note comes up under the
-pointer no amount; and where it puts a note's dialog. See BEHAVIORS.md."""
+pointer no amount; a plain scroll there; and where it puts a note's dialog.
+See BEHAVIORS.md."""
 import os
 import time
 
 import pytest
 
-from tests.e2e.driver import wait_until
+from tests.e2e.driver import Atspi, settle, wait_until
 from tests.e2e.gnome import ALT, Gnome, started
-from tests.e2e.web import WebNote, menu_items
+from tests.e2e.web import WebNote, menu_items, text_holding
 
 pytestmark = [pytest.mark.gnome]
 
@@ -128,3 +129,27 @@ def test_X12b_a_file_dialog_of_a_note_at_the_first_monitors_right_edge_stays_on_
 def test_X12c_a_file_dialog_of_a_note_across_two_monitors_is_on_one(app):
     box = dialog_box_for(app, 1600 - 210, 'Image', 'Insert Image')
     assert on_one_monitor(box), box
+
+
+def test_T24b_the_first_notch_after_the_pointer_comes_in_scrolls_up_too(app, gnome):
+    started(app, gnome, [{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 700,
+                          'text': '\n'.join(f'line {i}' for i in range(200))},
+                         {'id': 'other', 'title': 'other', 'text': 'o',
+                          'x': 700, 'y': 80, 'w': 420, 'h': 700}])
+    note = WebNote(app, app.note('test').frame)
+
+    def top_of(needle):
+        acc, at = text_holding(note, needle)
+        return Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN).y
+    gnome.move(300, 400)
+    for _ in range(4):
+        gnome.scroll(1)
+    before = top_of('line 30')
+    # Out of the note, over another, and into it again: the first notch
+    # there, up.
+    gnome.move(900, 400)
+    gnome.move(300, 400)
+    gnome.scroll(-1)
+    settle(0.3)
+    moved = top_of('line 30') - before
+    assert 65 <= moved <= 90, (before, moved)
