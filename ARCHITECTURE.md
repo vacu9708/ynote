@@ -424,7 +424,9 @@ sequenceDiagram
   zsh, which the first terminal found starts: the shell stays as itself
   afterwards, aliases and PATH as in any terminal, and Ctrl+C leaves it;
   job control is turned on before the commands, so Ctrl+Z stops one for bg
-  and disown. The terminal gets one argument, a launcher script, never the commands,
+  and disown. A terminal Ynote opens comes up over the notes on top, which
+  are let down (`let_terminal_up()`) until a note gets the focus back from a
+  window not Ynote's. The terminal gets one argument, a launcher script, never the commands,
   which every terminal parses its own way. Markdown keeps the language as
   the fence's (```` ```bash ````), through the rich state's `languages`.
 - **Runs without a terminal.** The page gives each a name and follows its

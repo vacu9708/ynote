@@ -705,6 +705,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.app.runs.supersede(self.note_id, message.get('replaces') or [])
         try:
             run.run_in_terminal(commands)
+            self.app.let_terminal_up()
         except run.NoTerminal:
             dialog = Gtk.MessageDialog(
                 message_type=Gtk.MessageType.WARNING,

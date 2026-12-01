@@ -165,6 +165,7 @@ class PostItApp(Gtk.Application):
 
     def _on_note_focus_in(self, note=None):
         _debug(f'focus in {note.title if note else None!r}')
+        self._back_on_top()
         if note is not None:
             self._current_note = note
             # The notes Alt + scroll passes over do not count as used.
@@ -176,7 +177,37 @@ class PostItApp(Gtk.Application):
             self._recent.remove(note)
         self._recent.insert(0, note)
 
+    # --- a terminal over the notes on top ------------------------------------
+    # A terminal Ynote opens, to run a code block or show its output, came up
+    # behind a note on top, which kept it hidden. The notes on top are let
+    # down until the user has been in another window, the terminal, and comes
+    # back to a note; on top stays as set, saved, and shown on the pin.
+
+    def let_terminal_up(self):
+        on_top = [w for w in self.notes.values() if w._on_top]
+        if not on_top:
+            return
+        for w in on_top:
+            w.set_keep_above(False)
+        self._above_let_down = True
+        self._left_notes = False
+
+    def _check_left_notes(self):
+        # Left for a window not Ynote's: a note's menu, Ynote's own, is not.
+        if getattr(self, '_above_let_down', False) and not any(
+                w.is_active() for w in Gtk.Window.list_toplevels()):
+            self._left_notes = True
+        return False
+
+    def _back_on_top(self):
+        if getattr(self, '_above_let_down', False) and self._left_notes:
+            self._above_let_down = False
+            for w in self.notes.values():
+                if w._on_top:
+                    w.set_keep_above(True)
+
     def _on_note_focus_out(self):
+        GLib.timeout_add(150, self._check_left_notes)
         # An untitled note shows its first line in the tray menu. Leaving a note
         # is when that line may have changed, and the tray is opened from
         # outside the notes, so the menu is brought up to date here.
@@ -198,6 +229,7 @@ class PostItApp(Gtk.Application):
     def show_run_output(self, r, parent=None):
         try:
             run.show_output(r.log)
+            self.let_terminal_up()
         except run.NoTerminal:
             dialog = Gtk.MessageDialog(
                 message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK,

@@ -450,6 +450,7 @@ into it (test_run.py).
 - W18 Show output, in the block's right-click menu while it runs or after, follows its output in a terminal from the commands on, with the status they ended with; with no terminal, the file opens in the app for text; a block's last run's output alone is kept, the one before going as the block runs again, or once it is done
 - W19 Running in the tray lists the runs without a terminal, also once their block or note is gone, each with Show output and Stop; a run in a terminal, which Ctrl+C stops, shows no Stop
 - W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status it ended with, until the block runs again, with a terminal or without; one Stop ended is no error (every status read 0: the shell's status went to GLib, which reaped it first)
+- W21 A terminal Ynote opens, to run a block or show its output, comes up over the notes on top: they are let down until the user has been in another window and comes back to a note, on top again; on top stays as set, saved, and on the pin (the terminal came up behind a note on top). Where the terminal opens is the desktop's, as for any app: Ynote cannot place another app's window on Wayland
 
 ## X. A note among other windows
 

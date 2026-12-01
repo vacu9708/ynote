@@ -454,3 +454,56 @@ def test_W20_a_block_run_in_a_terminal_after_an_error_shows_none(app, inp):
     wait_until(lambda: 'status' not in run_button_tip(note), what='the mark gone')
     assert runs_files(app) == []
 
+
+
+# A terminal with a window, which the window manager stacks and focuses.
+WINDOW_TERMINAL = """#!/usr/bin/env python3
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import GLib, Gtk
+w = Gtk.Window(title='a terminal')
+w.set_default_size(400, 300)
+w.move(80, 60)
+w.show_all()
+w.present()
+GLib.timeout_add_seconds(60, Gtk.main_quit)
+Gtk.main()
+"""
+
+
+def above(inp, title):
+    """Whether the window titled title is kept above, as X tells it."""
+    d = inp.d
+    root = d.screen().root
+    for xid in root.get_full_property(d.intern_atom('_NET_CLIENT_LIST'), 0).value:
+        w = d.create_resource_object('window', xid)
+        name = w.get_full_property(d.intern_atom('_NET_WM_NAME'), 0)
+        if name and name.value.decode() == title:
+            state = w.get_full_property(d.intern_atom('_NET_WM_STATE'), 0)
+            return bool(state) and d.intern_atom('_NET_WM_STATE_ABOVE') in state.value
+    return None
+
+
+def test_W21_a_terminal_comes_up_over_a_note_on_top_which_is_on_top_again_once_back(app, inp):
+    from tests.e2e.test_window import stacking
+    bin_dir = os.path.join(app.home, 'bin')
+    os.makedirs(bin_dir, exist_ok=True)
+    path = os.path.join(bin_dir, 'x-terminal-emulator')
+    with open(path, 'w') as f:
+        f.write(WINDOW_TERMINAL)
+    os.chmod(path, 0o755)
+    app.env.update({'PATH': bin_dir + ':' + os.environ['PATH']})
+    doc = {'type': 'doc', 'content': [code('true'), {'type': 'paragraph'}]}
+    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360,
+                      'doc': doc, 'on_top': True}])
+    app.start()
+    note = WebNote(app, app.note('test').frame)
+    wait_until(lambda: above(inp, 'test'), what='the note on top')
+    press_run(app, note)
+    wait_until(lambda: 'a terminal' in stacking(inp)
+               and stacking(inp).index('a terminal') > stacking(inp).index('test'), what='the terminal over the note')
+    assert not above(inp, 'test')
+    settle(0.5)
+    note.click_text(380, 300)                 # back to the note, where the terminal is not
+    wait_until(lambda: above(inp, 'test'), what='the note on top again')
+    assert saved_block(app) is not None and app.saved_note('test')['on_top'] is True
