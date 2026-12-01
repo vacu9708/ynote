@@ -115,6 +115,7 @@ much effort for little).
 - E16 Ctrl+E turns inline code on or off, or makes a selection code or plain
 - E18 Text typed right after inline code is plain, as in Confluence; typed inside it, code
 - E24 Enter does not carry inline code to the next line
+- E25 Bold inline code is drawn bold, made with Ctrl+B or typed as `` **`code`** ``, which keeps it code (the code's font drew it plain, and `**` typed around code made it plain bold text)
 
 ## F. Markdown typed into a note
 

@@ -189,6 +189,8 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
   padding: 0 .28em; margin: 0 .08em;
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
+/* Bold inline code, as font above set its weight back to normal. */
+.ProseMirror strong code { font-weight: 700; }
 /* A code block and its Copy button share one grid cell: the button over the
    block's top right, without positioning (see views.js CodeBlockView). */
 .code-block { display: grid; margin: 5px 0; }

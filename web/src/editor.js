@@ -25,9 +25,13 @@ const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
 
 // --- Typed Markdown, each its own undo step, as the menus show it ---------
 
+// The text between the markers keeps the formats it has, as bold around
+// inline code; the last marker is being typed and not in the text yet.
 function markRule(regexp, mark) {
   return new InputRule(regexp, (state, match, start, end) => {
-    const tr = state.tr.replaceWith(start, end, schema.text(match[1], [mark.create()]));
+    const marker = (match[0].length - match[1].length) / 2;
+    const from = start + marker, to = from + match[1].length;
+    const tr = state.tr.delete(to, end).addMark(from, to, mark.create()).delete(start, from);
     tr.removeStoredMark(mark);
     return tr;
   });

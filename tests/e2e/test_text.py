@@ -71,6 +71,11 @@ CASES = {
         ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', 'x'], P("'axb'[code]")),
     'E24 Enter does not carry inline code to the next line': (
         ('ab',), {'backtick_ranges': [[0, 2]]}, ['^enter', 'c'], P("'ab'[code]") + ' ' + P("'c'")),
+    'E25 Ctrl+B on inline code makes it bold code': (
+        ('x ls',), {'backtick_ranges': [[2, 4]]}, ['^shift+left', '^shift+left', '^ctrl+b'],
+        P("'x ' 'ls'[strong,code]")),
+    'E25 **`code`** typed makes bold code': (
+        ('',), {}, ['**`ls`**'], P("'ls'[strong,code]") + ' paragraph()'),
 
     # F. Markdown typed
     'F1 **text** makes bold': (
@@ -237,3 +242,26 @@ def test_G8_a_click_on_a_box_checks_it_without_moving_the_cursor(app, inp):
     note.click_text(0, 10)              # the first item's box
     inp.type('X')
     assert_saved(app, "bullet_list(done(paragraph('a')) todo(paragraph('bX')))", last_line=False)
+
+
+def test_E25_bold_inline_code_is_drawn_bold(app, inp):
+    # The same code, plain and bold: WebKit tells code's weight as normal
+    # either way, so the pixels tell them apart.
+    from tests.e2e.driver import Atspi, screenshot
+    from tests.e2e.web import text_holding
+    note = start(app, 'Lollol Lollol', at=(200, 10), backtick_ranges=[[0, 6], [7, 13]])
+    for _ in range(6):
+        inp.key('shift+left')
+    inp.key('ctrl+b')
+    inp.key('end')
+    assert_saved(app, P("'Lollol'[code] ' ' 'Lollol'[strong,code]"), last_line=False)
+    acc, at = text_holding(note, 'Lollol Lollol')
+
+    def dark(start):
+        box = Atspi.Text.get_range_extents(acc, start, start + 6, Atspi.CoordType.SCREEN)
+        pb = screenshot('/tmp/ink.png', (box.x, box.y, box.width, box.height))
+        n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+        return sum((data[y * stride + x * n] + data[y * stride + x * n + 1] + data[y * stride + x * n + 2]) / 3 < 160
+                   for y in range(pb.get_height()) for x in range(pb.get_width()))
+    plain, bold = dark(at), dark(at + 7)
+    assert bold > plain * 1.15, (plain, bold)
