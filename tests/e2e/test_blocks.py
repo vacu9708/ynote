@@ -831,3 +831,22 @@ def test_U30_shift_up_takes_a_divider_as_a_line_then_stops_at_a_code_blocks_firs
     inp.key('shift+up')                     # the code's first line
     inp.key('shift+up')                     # its start, not past it
     assert copied_now(app, inp) == '```\n' + SEL_CODE + '\n```\n\n---'
+
+
+def test_U30_shift_down_over_a_code_block_leaves_its_sideways_scroll(app, inp):
+    from tests.e2e.driver import Atspi
+    from tests.e2e.web import text_holding
+    note = sel_note(app, False)
+    note.click_text(200, 10)
+    inp.key('home')
+    for _ in range(3):                      # to the end of the long last line
+        inp.key('shift+down')
+    settle(0.5)
+    acc, at = text_holding(note, 'mkdir')
+
+    def left():
+        return Atspi.Text.get_range_extents(acc, at, at + 1, Atspi.CoordType.SCREEN).x
+    assert left() >= note.box[0], (left(), note.box)    # the line's start still in view
+    inp.key('shift+down')                   # on past the divider below
+    settle(0.5)
+    assert left() >= note.box[0], (left(), note.box)

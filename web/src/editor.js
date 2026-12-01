@@ -160,20 +160,44 @@ function outOfCode(dir) {
 // that line, and Shift+Up on its first line to its start, as on any line
 // with no line past it in the block; only the next press goes on out of the
 // block. WebKit took it on past a divider below, into the line after it.
+// The code block holding pos, as its pre in the page.
+function codeAt(view, pos) {
+  const {node} = view.domAtPos(pos);
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  return el && el.closest('pre');
+}
+
+// What a vertical move of the selection does, run with the code blocks it
+// starts and ends in kept scrolled sideways where they were: taking whole
+// lines, the view stays on them, not on the end of the longest.
+function keepingScrollX(view, run) {
+  if (!view) return run();
+  const {from, to} = view.state.selection;
+  const pres = [...new Set([codeAt(view, from), codeAt(view, to)].filter(Boolean))];
+  const kept = pres.map(pre => [pre, pre.scrollLeft]);
+  const done = run();
+  const restore = () => kept.forEach(([pre, x]) => { pre.scrollLeft = x; });
+  restore();
+  requestAnimationFrame(restore);
+  return done;
+}
+
 function extendInCode(dir) {
-  return (state, dispatch) => {
-    const sel = state.selection;
-    if (!(sel instanceof TextSelection)) return false;
-    const $head = sel.$head;
-    if ($head.parent.type !== code_block) return false;
-    const text = $head.parent.textContent;
-    const rest = dir === 'down' ? text.slice($head.parentOffset) : text.slice(0, $head.parentOffset);
-    if (rest.includes('\n')) return false;
-    const edge = dir === 'down' ? $head.end() : $head.start();
-    if ($head.pos === edge) return false;
-    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, edge)).scrollIntoView());
-    return true;
-  };
+  return (state, dispatch, view) => keepingScrollX(view, () => extendCode(dir, state, dispatch));
+}
+
+function extendCode(dir, state, dispatch) {
+  const sel = state.selection;
+  if (!(sel instanceof TextSelection)) return false;
+  const $head = sel.$head;
+  if ($head.parent.type !== code_block) return false;
+  const text = $head.parent.textContent;
+  const rest = dir === 'down' ? text.slice($head.parentOffset) : text.slice(0, $head.parentOffset);
+  if (rest.includes('\n')) return false;
+  const edge = dir === 'down' ? $head.end() : $head.start();
+  if ($head.pos === edge) return false;
+  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, edge)).scrollIntoView());
+  return true;
 }
 
 // Shift+Down on the last line before a divider takes the divider in and
@@ -182,23 +206,25 @@ function extendInCode(dir) {
 // selects it. WebKit went on past it into that line, as far as the line it
 // came from was wide.
 function extendPastDivider(dir) {
-  return (state, dispatch, view) => {
-    const sel = state.selection;
-    if (!(sel instanceof TextSelection) || !view || !view.endOfTextblock(dir)) return false;
-    const $head = sel.$head;
-    let $edge = state.doc.resolve(dir === 'down' ? $head.after() : $head.before());
-    // Out of the blocks the line ends, as an item, to what is beside them.
-    while ($edge.depth > 0 && !(dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore)) {
-      $edge = state.doc.resolve(dir === 'down' ? $edge.after() : $edge.before());
-    }
-    const beside = dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore;
-    if (!beside || beside.type !== horizontal_rule) return false;
-    const past = dir === 'down' ? $edge.pos + beside.nodeSize : $edge.pos - beside.nodeSize;
-    const next = Selection.findFrom(state.doc.resolve(past), dir === 'down' ? 1 : -1, true);
-    if (!next) return false;
-    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, next.head)).scrollIntoView());
-    return true;
-  };
+  return (state, dispatch, view) => keepingScrollX(view, () => extendDivider(dir, state, dispatch, view));
+}
+
+function extendDivider(dir, state, dispatch, view) {
+  const sel = state.selection;
+  if (!(sel instanceof TextSelection) || !view || !view.endOfTextblock(dir)) return false;
+  const $head = sel.$head;
+  let $edge = state.doc.resolve(dir === 'down' ? $head.after() : $head.before());
+  // Out of the blocks the line ends, as an item, to what is beside them.
+  while ($edge.depth > 0 && !(dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore)) {
+    $edge = state.doc.resolve(dir === 'down' ? $edge.after() : $edge.before());
+  }
+  const beside = dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore;
+  if (!beside || beside.type !== horizontal_rule) return false;
+  const past = dir === 'down' ? $edge.pos + beside.nodeSize : $edge.pos - beside.nodeSize;
+  const next = Selection.findFrom(state.doc.resolve(past), dir === 'down' ? 1 : -1, true);
+  if (!next) return false;
+  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, next.head)).scrollIntoView());
+  return true;
 }
 
 // The cursor right after a block, at pos: on the line there, or, with no
