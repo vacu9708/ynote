@@ -368,42 +368,74 @@ function deleteAtTitleEnd(state, dispatch) {
   return true;
 }
 
-// Delete at the end of the line right above an expand goes to the start of
-// its title, taking an empty line away. It selected the whole expand,
-// unseen, which typing then replaced, all it holds with it (Confluence
-// does so for English, while Korean went into the expand).
-function deleteBeforeExpand(state, dispatch) {
+// An expand's edge is a wall for Backspace and Delete: what is outside
+// never goes into it, nor its lines out, as a heading, a line, a quote, or
+// code after an expand went in (and Confluence takes a line in). They move
+// the cursor over the edge instead, taking an empty line there away; an
+// expand's folded lines, unseen, are never changed.
+
+// The end of the last line an expand shows: its last line's, or its
+// title's when folded.
+function shownEnd(doc, pos) {
+  const box = doc.nodeAt(pos);
+  if (!box.attrs.open) return pos + 2 + box.child(0).content.size;
+  const last = Selection.findFrom(doc.resolve(pos + box.nodeSize - 1), -1, true);
+  return last ? last.head : pos + 2 + box.child(0).content.size;
+}
+
+// Backspace at the very start of what comes right after an expand goes to
+// the end of the expand's last line shown, taking an empty line away. A
+// list item leaves its list first, and empty code becomes a line, as
+// anywhere (backspaceInItem(), backspaceInEmptyCode()).
+function backspaceAfterExpand(state, dispatch) {
   const {$cursor} = state.selection;
-  if (!$cursor || $cursor.parentOffset !== $cursor.parent.content.size || $cursor.depth < 1) return false;
-  let $after = state.doc.resolve($cursor.after());
-  while (!$after.nodeAfter && $after.depth > 0) $after = state.doc.resolve($after.after());
-  const next = $after.nodeAfter;
-  if (!next || next.type !== expand) return false;
+  if (!$cursor || $cursor.parentOffset || $cursor.depth < 1) return false;
+  let d = $cursor.depth;
+  while (d > 1 && $cursor.index(d - 1) === 0) d--;
+  const start = $cursor.before(d);
+  const before = state.doc.resolve(start).nodeBefore;
+  if (!before || before.type !== expand) return false;
   if (dispatch) {
     const tr = state.tr;
-    const empty = $cursor.parent.type === paragraph && !$cursor.parent.content.size
-      && $cursor.node(-1).childCount > 1 && $after.pos === $cursor.after();
-    if (empty) tr.delete($cursor.before(), $cursor.after());
-    tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map($after.pos) + 2));
+    const line = $cursor.parent;
+    if (d === $cursor.depth && line.type === paragraph && !line.content.size) tr.delete(start, $cursor.after());
+    tr.setSelection(TextSelection.create(tr.doc, shownEnd(tr.doc, start - before.nodeSize)));
     dispatch(tr.scrollIntoView());
   }
   return true;
 }
 
-// Backspace at the start of the line right after a folded expand goes to
-// the end of its title, taking an empty line away; it took the line into
-// the expand's hidden lines.
-function backspaceAfterFolded(state, dispatch) {
+// Delete at the very end of a line: right above an expand, it goes to the
+// start of the expand's title (it selected the whole expand, unseen, which
+// typing replaced; Confluence does so for English, while Korean went into
+// it); at the end of an expand's last line, to the start of what follows
+// the expand, or a divider there is selected, as arrows select one.
+function deleteAtExpandEdge(state, dispatch) {
   const {$cursor} = state.selection;
-  if (!$cursor || $cursor.parentOffset || $cursor.depth < 1) return false;
-  const line = $cursor.before();
-  const before = state.doc.resolve(line).nodeBefore;
-  if (!before || before.type !== expand || before.attrs.open) return false;
+  if (!$cursor || $cursor.parentOffset !== $cursor.parent.content.size || $cursor.depth < 1) return false;
+  let $after = state.doc.resolve($cursor.after());
+  let left = false;
+  while (!$after.nodeAfter && $after.depth > 0) {
+    if ($after.parent.type === expand) left = true;
+    $after = state.doc.resolve($after.after());
+  }
+  const next = $after.nodeAfter;
+  if (!next || (next.type !== expand && !left)) return false;
   if (dispatch) {
     const tr = state.tr;
-    if ($cursor.parent.type === paragraph && !$cursor.parent.content.size) tr.delete(line, $cursor.after());
-    const box = line - before.nodeSize;
-    tr.setSelection(TextSelection.create(tr.doc, box + 2 + before.child(0).content.size));
+    const at = $after.pos;
+    if (next.type === expand) {
+      const empty = $cursor.parent.type === paragraph && !$cursor.parent.content.size
+        && $cursor.node(-1).childCount > 1 && at === $cursor.after();
+      if (empty) tr.delete($cursor.before(), $cursor.after());
+      tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(at) + 2));
+    } else if (next.type === paragraph && !next.content.size) {
+      tr.delete(at, at + next.nodeSize);
+    } else if (next.type === horizontal_rule) {
+      tr.setSelection(NodeSelection.create(tr.doc, at));
+    } else {
+      tr.setSelection(Selection.findFrom(tr.doc.resolve(at), 1, true) || tr.selection);
+    }
     dispatch(tr.scrollIntoView());
   }
   return true;
@@ -432,9 +464,9 @@ const keys = keymap({
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
   'ArrowLeft': leftOutOfBlock,
   'ArrowUp': outOfCode('up'),
-  'Backspace': chainCommands(deleteBeforeTitle, backspaceAfterFolded, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
-    cmd.backspaceAtExpandStart, cmd.backspaceAfterList, cmd.backspaceAfterTable),
-  'Delete': chainCommands(deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteBeforeExpand),
+  'Backspace': chainCommands(deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
+    cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
+  'Delete': chainCommands(deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
 });
 
 // --- The view --------------------------------------------------------------

@@ -246,7 +246,7 @@ much effort for little).
 - M2 A click on the arrow, or Enter or Ctrl+Enter on the title, folds or opens it, the cursor staying in the title; folding moves a cursor inside to the title (Enter there used to start a line in the expand)
 - M3 An expand holds code blocks, lists, tables, and other expands
 - M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)
-- M5 Backspace after an expand takes an empty line into it; Delete at the end of its last line takes the line after into it, as in Confluence
+- M5 An expand's edge is a wall for Backspace and Delete: Backspace at the start of what follows an expand, a line, heading, quote, or code, goes to the end of the expand's last line shown, and Delete at the end of its last line to the start of what follows; an empty line there is taken away. Nothing goes into the expand nor out of it (Confluence takes a line in, and a heading, a quote, or code went in too, which surprised; a line is added in an expand with Enter)
 - M6 Backspace at the title's start keeps what it holds
 - M7 In a note of 1.x, an expand never ended gets an end, and an end without one is taken out (tests/test_convert.py)
 - M8 A find match in a folded expand opens it (T13)
@@ -255,7 +255,7 @@ much effort for little).
 - M11 An expand's right-click menu deletes it with all it holds, as a table's does; Ctrl+Z brings it back
 - M12 Delete at the end of a title takes an empty first line below it away, as Backspace there does (M10); else it does nothing, open or folded (it selected the first line, which typing replaced, unseen when folded)
 - M13 Delete at the end of the line right above an expand goes to the start of its title, taking an empty line away (it selected the whole expand, unseen, which typing replaced; Confluence does so for English, while Korean went into the expand)
-- M14 Backspace at the start of the line right after a folded expand goes to the end of its title, taking an empty line away (it took the line into the hidden lines)
+- M14 The same after a folded expand goes to the end of its title, its folded lines never changed (the line went into them)
 - M15 A selection from before an expand that ends at the very start of its title, as Shift+Down from the line above makes, holds none of it: typing, Korean too, Backspace, Delete, a cut, or a copy stop before the expand (the title's text joined the line above, and Korean took the expand's lines out of it)
 - M16 Code block over a title and the lines after it makes those lines code and keeps the title (the title's text went into the code)
 - M17 A title is one line of text: Heading, lists, Quote, Code block, Table, Divider, and Expand are off there, in the toolbar and the / menu (a table went after the expand, an expand into it); Markdown typed in it stays as typed

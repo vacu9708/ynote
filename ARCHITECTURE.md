@@ -260,9 +260,10 @@ sequenceDiagram
   short inline code stays on one line.
 - **Expands.** A title is one line of text: the block commands are off in
   it (`commands.inTitle()`), so their buttons and / items are too, and
-  blocks pasted in it go in as their text. Delete and Backspace at an
-  expand's edges never select it whole nor change its folded lines, which
-  are not seen (`editor.js`).
+  blocks pasted in it go in as their text. An expand's edge is a wall
+  for Delete and Backspace: they move the cursor over it, never anything
+  into or out of the expand, nor select it whole, nor change its folded
+  lines, which are not seen (`editor.js`).
 - **Following Confluence.** Where Ynote 1.x and Confluence differ, the
   editor does as Confluence does: Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,

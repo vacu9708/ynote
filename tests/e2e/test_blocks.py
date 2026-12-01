@@ -16,6 +16,8 @@ B = '• '
 ANCHOR = '￼'
 OPEN, END = '▾ ', '⁤'
 FOLDED = '▸ '
+QUOTE = '\u258d '
+EX = OPEN + 'T\nbody\n' + END     # an expand, T over body
 # Two expands, one right below the other.
 TWO = OPEN + 'A\na\n' + END + '\n' + OPEN + 'B\nb\n' + END
 
@@ -174,12 +176,31 @@ CASES = {
     'M2 folding moves a cursor inside to the title': (
         (OPEN + 'T\nbody\n' + END,), {}, ['^down', '^up', '^ctrl+enter', 'X'],
         "expand[closed](expand_title('TX') paragraph('body'))"),
-    'M5 Backspace after an expand takes an empty line into it': (
-        (OPEN + 'T\nbody\n' + END + '\n\nz',), {}, ['^ctrl+end', '^up', '^backspace', 'Z'],
-        "expand(expand_title('T') paragraph('body') paragraph('Z')) paragraph('z')"),
-    'M5 Delete at its last line end takes the line after into it, as in Confluence': (
-        (OPEN + 'T\nbody\n' + END + '\nz',), {}, ['^down', '^end', '^delete', 'Y'],
-        "expand(expand_title('T') paragraph('bodyY') paragraph('z'))"),
+    'M5 Backspace on an empty line after an expand takes the line away': (
+        (EX + '\n\nz',), {}, ['^ctrl+end', '^up', '^backspace', 'Z'],
+        "expand(expand_title('T') paragraph('bodyZ')) paragraph('z')"),
+    'M5 Backspace at the start of a line after an expand goes to its last line, the line staying': (
+        (EX + '\nz',), {}, ['^ctrl+end', '^home', '^backspace', 'X'],
+        "expand(expand_title('T') paragraph('bodyX')) paragraph('z')"),
+    'M5 the same for a heading': (
+        (EX + '\nHead',), {'heading_ranges': [[11, 15]]}, ['^ctrl+end', '^up', '^home', '^backspace', 'X'],
+        "expand(expand_title('T') paragraph('bodyX')) heading('Head')"),
+    'M5 the same for a quote': (
+        (EX + '\n' + QUOTE + 'q',), {}, ['^ctrl+end', '^up', '^home', '^backspace', 'X'],
+        "expand(expand_title('T') paragraph('bodyX')) blockquote(paragraph('q'))"),
+    'M5 the same for code': (
+        (EX + '\nls',), {'code_ranges': [[11, 13]]}, ['^ctrl+end', '^up', '^home', '^backspace', 'X'],
+        "expand(expand_title('T') paragraph('bodyX')) code_block('ls')"),
+    'M5 the same after a folded expand goes to its title': (
+        (FOLDED + 'T\nbody\n' + END + '\nHead',), {'heading_ranges': [[11, 15]]},
+        ['^ctrl+end', '^up', '^home', '^backspace', 'X'], "expand[closed](expand_title('TX') paragraph('body')) heading('Head')"),
+    'M5 Delete at the end of an expand\'s last line goes to the line after, the line staying': (
+        (EX + '\nz',), {}, ['^down', '^end', '^delete', 'Y'], "expand(expand_title('T') paragraph('body')) paragraph('Yz')"),
+    'M5 the same before a heading': (
+        (EX + '\nHead',), {'heading_ranges': [[11, 15]]}, ['^down', '^end', '^delete', 'Y'],
+        "expand(expand_title('T') paragraph('body')) heading('YHead')"),
+    'M5 Delete at the end of an expand\'s last line takes an empty line after it away': (
+        (EX + '\n\nz',), {}, ['^down', '^end', '^delete', 'Y'], "expand(expand_title('T') paragraph('bodyY')) paragraph('z')"),
     'M12 Delete at the end of a title leaves a first line with text': (
         (OPEN + 'T\nbody\n' + END,), {}, ['^delete', 'X'], "expand(expand_title('TX') paragraph('body'))"),
     'M12 Delete at the end of a title takes an empty first line away': (
