@@ -142,6 +142,25 @@ def _alt_only(event):
     return mods == Gdk.ModifierType.MOD1_MASK
 
 
+
+def lone_image(fragment):
+    """The file of the one image a copied fragment holds, with no text
+    beside it, so other apps get the picture; else None."""
+    found = []
+
+    def walk(nodes):
+        for node in nodes or []:
+            if node.get('type') == 'image':
+                found.append(node)
+            elif node.get('type') == 'text' and node.get('text', '').strip():
+                found.append(None)
+            walk(node.get('content'))
+    walk(fragment.get('content'))
+    if len(found) != 1 or found[0] is None:
+        return None
+    path = os.path.join(IMAGES_DIR, os.path.basename((found[0].get('attrs') or {}).get('file', '')))
+    return path if os.path.isfile(path) else None
+
 class WebNoteWindow(Gtk.ApplicationWindow):
     def __init__(self, app, data: dict):
         super().__init__(application=app)
@@ -498,7 +517,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         the clipboard as Markdown, or as it is when it is all code."""
         state = state_of(fragment.get('content') or [])
         markdown = None if is_all_code(state) else to_markdown(state).rstrip('\n')
-        self.app.set_rich_clipboard(dict(state, slice=fragment), markdown)
+        self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment))
 
     def paste(self, plain=False):
         rich = None if plain else self.app.rich_clipboard_state()

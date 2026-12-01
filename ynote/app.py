@@ -7,7 +7,8 @@ import uuid
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib, Gio
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio
 
 from . import autostart, dialogs, focus, tray, wheel
 from .config import (
@@ -714,9 +715,10 @@ class PostItApp(Gtk.Application):
         _screen, x, y = seat.get_pointer().get_position()
         return center_at((x, y), size, areas, primary)
 
-    def set_rich_clipboard(self, state, text=None):
+    def set_rich_clipboard(self, state, text=None, image=None):
         """Keep state for a paste into a note, and put text, or the state's
-        own text, on the clipboard for other apps."""
+        own text, on the clipboard for other apps; or the picture in the
+        file image, when an image alone was copied."""
         self._rich_clipboard = state
         self._rich_clipboard_owned = True
         self._ignore_next_clipboard_owner_change = True
@@ -727,7 +729,16 @@ class PostItApp(Gtk.Application):
             text = text.replace(CODE_PAD_CHAR, '').replace(TABLE_MARKER, '')
             text = text.replace(EXPAND_END, '')
         self._rich_clipboard_text = text
-        clipboard.set_text(text, -1)
+        picture = None
+        if image:
+            try:
+                picture = GdkPixbuf.Pixbuf.new_from_file(image)
+            except GLib.Error:
+                picture = None
+        if picture is not None:
+            clipboard.set_image(picture)
+        else:
+            clipboard.set_text(text, -1)
         GLib.idle_add(self._finish_rich_clipboard_claim)
 
     def _finish_rich_clipboard_claim(self):

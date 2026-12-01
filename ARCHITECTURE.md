@@ -284,7 +284,8 @@ sequenceDiagram
   turns it into a 1.x rich state (`convert.state_of()`), puts its Markdown on
   the clipboard (`markdown.to_markdown()`), or its text when it is all code,
   and keeps the slice, which a paste into a note uses while Ynote still owns
-  the clipboard. Text from another app is read as Markdown
+  the clipboard. An image copied alone goes on the clipboard as its picture
+  (`lone_image()` in `web_note_window.py`). Text from another app is read as Markdown
   (`markdown.from_markdown()`, then `convert.state_blocks()`) and pasted as a
   slice, open at a paragraph at either end so it joins the line; into code it
   goes as it is. Blocks pasted in an expand's title, one line of text, go in as their text. Blocks pasted on an empty line take its place, and a whole

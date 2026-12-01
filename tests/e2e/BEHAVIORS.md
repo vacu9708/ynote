@@ -407,6 +407,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it (it went as `<details>` titled by the code)
 - V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole (an empty `<details>` went along, and pasted as an empty folded expand)
 - V16 An expand's title is one line of text, as in Confluence: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats (blocks split the title, and the expand in two, or made a new expand around them)
+- V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image (other apps got no picture)
 
 ## W. Running commands
 

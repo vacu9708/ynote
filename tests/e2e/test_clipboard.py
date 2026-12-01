@@ -2,7 +2,7 @@
 import pytest
 
 from tests.e2e.driver import clipboard_text, set_clipboard, settle, wait_until
-from tests.e2e.web import WebNote, assert_saved, brief, start
+from tests.e2e.web import WebNote, assert_saved, brief, saved_note, start
 from ynote.convert import note_doc
 from ynote.config import (BULLET_MARKER, CHECKBOX_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN,
                           IMAGE_ANCHOR, QUOTE_MARKER)
@@ -278,3 +278,32 @@ def test_V16_a_line_pasted_in_an_expands_title_keeps_its_bold(app, inp):
     inp.key('ctrl+v')
     assert_saved(app, "paragraph('a ' 'b'[strong]) expand(expand_title('Lina ' 'b'[strong] 'ux') paragraph('x'))",
                  last_line=False)
+
+
+def test_V17_an_image_copied_alone_goes_to_other_apps_as_the_image(app, inp):
+    import os
+    from gi.repository import GdkPixbuf
+    from tests.e2e.driver import Gdk, Gtk, pump
+    images = os.path.join(app.conf, 'images')
+    os.makedirs(images)
+    picture = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 40, 30)
+    picture.fill(0x3366ccff)
+    picture.savev(os.path.join(images, 'pic.png'), 'png', [], [])
+    start(app, 'see ' + IMAGE_ANCHOR, at=(200, 10),
+          images=[{'file': 'pic.png', 'original_name': 'pic.png', 'offset': 4}])
+    set_clipboard('-')
+    inp.key('shift+left')
+    inp.key('ctrl+c')
+    clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+
+    def image():
+        pump()
+        return clipboard.wait_is_image_available() and clipboard.wait_for_image()
+    got = wait_until(image, what='the image on the clipboard')
+    assert (got.get_width(), got.get_height()) == (40, 30)
+    # Pasted back in a note, it is the same image, not a copy of its file.
+    inp.key('end')
+    inp.key('ctrl+v')
+    assert_saved(app, "paragraph('see ' image() image())", last_line=False)
+    files = [n['attrs']['file'] for n in saved_note(app)['doc']['content'][0]['content'] if n['type'] == 'image']
+    assert files == ['pic.png', 'pic.png'], files
