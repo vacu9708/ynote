@@ -64,6 +64,23 @@ def test_markdown_comes_back_with_its_formats():
     assert spans(st, 'bold') == ['bold']
 
 
+def test_bold_code_goes_out_and_comes_back():
+    text = f'a {PAD}ls{PAD} and {PAD}x{PAD} b'
+    st = state(text, backtick=[[2, 6], [11, 14]], bold=[[2, 16]])
+    md = to_markdown(st)
+    assert md == 'a **`ls` and `x` b**'
+    back = from_markdown(md)
+    assert spans(back, 'backtick') == [f'{PAD}ls{PAD}', f'{PAD}x{PAD}']
+    assert ''.join(spans(back, 'bold')) == f'{PAD}ls{PAD} and {PAD}x{PAD} b'
+    assert to_markdown(back) == md
+
+
+def test_stars_around_code_alone_make_it_bold():
+    st = from_markdown('see **`ls`** here')
+    assert st['text'] == f'see {PAD}ls{PAD} here'
+    assert spans(st, 'bold') == spans(st, 'backtick') == [f'{PAD}ls{PAD}']
+
+
 def test_bold_in_a_heading_goes_out_and_comes_back():
     st = state('Big Title', heading=[[0, 9]], bold=[[4, 9]])
 

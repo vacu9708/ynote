@@ -86,19 +86,24 @@ def _inline(text, bold, code, link=None):
             out.append(href if label in (href, '') else f'[{label}]({href})')
             i = j
             continue
-        if code[i]:
-            j = i
-            while j < len(text) and code[j] and not (link and link[j]):
-                j += 1
-            body = _clean(text[i:j])
-            if body.strip():
-                out.append(_code_span(body))
-            i = j
-            continue
+        # A run bold or not, its inline code as spans in it: bold around
+        # code is **`code`**.
         j = i
-        while j < len(text) and not code[j] and bold[j] == bold[i] and not (link and link[j]):
+        while j < len(text) and bold[j] == bold[i] and not (link and link[j]):
             j += 1
-        run = _clean(text[i:j])
+        parts = []
+        k = i
+        while k < j:
+            m = k
+            while m < j and code[m] == code[k]:
+                m += 1
+            piece = _clean(text[k:m])
+            if not code[k]:
+                parts.append(piece)
+            elif piece.strip():
+                parts.append(_code_span(piece))
+            k = m
+        run = ''.join(parts)
         if bold[i] and run.strip():
             # Emphasis cannot start or end with a space in Markdown.
             lead = run[:len(run) - len(run.lstrip())]
@@ -429,17 +434,32 @@ def _add_inline(builder, text):
         i = plain_start = m.end()
     pieces.append(('text', text[plain_start:]))
 
+    # Bold is found on the line with each code span as one character, so
+    # bold may hold code, as **`code`** does.
+    line = ''.join('\0' if kind == 'code' else piece for kind, piece in pieces)
+    state = [None] * len(line)          # None plain, True bold, False a marker
+    for m in _BOLD_RE.finditer(line):
+        for k in range(m.start(), m.end()):
+            state[k] = m.start(1) <= k < m.end(1) or False
+    at = 0
     for kind, piece in pieces:
         if kind == 'code':
             if piece.strip():
+                start = builder.length
                 builder.add(CODE_PAD_CHAR + piece + CODE_PAD_CHAR, 'backtick')
+                if state[at]:
+                    builder.ranges['bold'].append([start, builder.length])
+            at += 1
             continue
-        pos = 0
-        for m in _BOLD_RE.finditer(piece):
-            builder.add_plain(piece[pos:m.start()])
-            builder.add_plain(m.group(1), 'bold')
-            pos = m.end()
-        builder.add_plain(piece[pos:])
+        k = 0
+        while k < len(piece):
+            j = k
+            while j < len(piece) and state[at + j] == state[at + k]:
+                j += 1
+            if state[at + k] is not False:
+                builder.add_plain(piece[k:j], 'bold' if state[at + k] else None)
+            k = j
+        at += len(piece)
 
 
 def _table_cells(line):
