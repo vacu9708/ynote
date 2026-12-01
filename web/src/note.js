@@ -8,7 +8,7 @@ import {Slice, Fragment} from 'prosemirror-model';
 import {CellSelection, TableMap, isInTable, selectionCell,
   __pastedCells as pastedCells, __clipCells as clipCells, __insertCells as insertCells} from 'prosemirror-tables';
 import {setImagesUrl, schema} from './schema.js';
-import {TextSelection} from 'prosemirror-state';
+import {Selection, TextSelection} from 'prosemirror-state';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -178,12 +178,29 @@ function pasteCells(state, dispatch, cells) {
 // is the editor's own, as on any line: the cursor goes to the end, and a
 // drag selects up from there.
 
+// A selection that ends at the very start of an expand's title, as one
+// dragged or Shift+Down past the end of what is above it, holds none of
+// that expand: what goes on the clipboard ends before it, and holds a whole
+// expand when it starts at its title's start. Taken as it was, an empty
+// expand went along, out as an empty <details> and back in as one. A cut
+// still deletes the selection as it is.
+function copied(state) {
+  const {selection, doc} = state;
+  const {$from, $to} = selection;
+  const title = schema.nodes.expand_title;
+  if (!(selection instanceof TextSelection) || $to.parentOffset || $to.parent.type !== title
+      || $from.pos >= $to.start()) return selection.content();
+  const end = $to.before(-1);
+  const from = !$from.parentOffset && $from.parent.type === title ? $from.before(-1) : $from.pos;
+  return from < end ? doc.slice(from, end) : selection.content();
+}
+
 // What is selected goes with a copy or a cut; a cut then deletes it.
 function clipboard(command) {
   const {selection} = editor.view.state;
   if (command === 'copy' || command === 'cut') {
     if (selection.empty) return;
-    post({type: 'clipboard', command, slice: selection.content().toJSON()});
+    post({type: 'clipboard', command, slice: copied(editor.view.state).toJSON()});
     if (command === 'cut') window.ynote.cut();
   } else {
     post({type: 'clipboard', command});

@@ -405,6 +405,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V12 A numbered list copies out as Markdown's 1. 2., a nested item indented to its parent's text as Markdown reads it, and Markdown's numbered list pastes back as one
 - V13 Lines copied from inside an expand go out as those lines, and paste so (the expand's first line became the title of an expand around them)
 - V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it (it went as `<details>` titled by the code)
+- V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole (an empty `<details>` went along, and pasted as an empty folded expand)
 
 ## W. Running commands
 

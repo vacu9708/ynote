@@ -4,7 +4,7 @@ import pytest
 from tests.e2e.driver import clipboard_text, set_clipboard, settle, wait_until
 from tests.e2e.web import WebNote, assert_saved, brief, start
 from ynote.convert import note_doc
-from ynote.config import (BULLET_MARKER, CHECKBOX_MARKER, EXPAND_END, EXPAND_OPEN,
+from ynote.config import (BULLET_MARKER, CHECKBOX_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN,
                           IMAGE_ANCHOR, QUOTE_MARKER)
 from ynote.markdown import to_markdown
 
@@ -191,3 +191,35 @@ def test_V14_a_word_copied_in_code_in_an_expand_pastes_back_as_that_word(app, in
     for t in 'AB'[:depth][::-1]:
         inner = f"expand(expand_title('{t}') {inner})"
     assert_saved(app, inner, last_line=False)
+
+
+
+# An open expand, and a folded one right after it.
+TWO_EXPANDS = '\n'.join([EXPAND_OPEN + 'Window', 'ls', EXPAND_END, EXPAND_CLOSED + 'Linux', 'x', EXPAND_END])
+BOTH = "expand(expand_title('Window') paragraph('ls')) expand[closed](expand_title('Linux') paragraph('x'))"
+
+
+def select_to_the_next_expand(app, inp):
+    """From the first expand's title start down to the start of the next's."""
+    start(app, TWO_EXPANDS, at=(200, 10))
+    inp.key('ctrl+home')
+    inp.key('shift+down')
+    inp.key('shift+down')
+
+
+def test_V15_a_copy_ending_at_an_expands_title_leaves_that_expand_out(app, inp):
+    select_to_the_next_expand(app, inp)
+    assert copied(app, inp) == '<details open>\n<summary>Window</summary>\n\nls\n\n</details>'
+    inp.key('ctrl+end')
+    inp.key('ctrl+v')
+    assert_saved(app, BOTH + " expand(expand_title('Window') paragraph('ls'))", last_line=False)
+
+
+def test_V15_a_cut_so_takes_the_expand_and_pastes_it_back_whole(app, inp):
+    select_to_the_next_expand(app, inp)
+    copied(app, inp, 'ctrl+x')
+    assert_saved(app, "expand[closed](expand_title('Linux') paragraph('x'))", last_line=False)
+    inp.key('ctrl+end')
+    inp.key('ctrl+v')
+    assert_saved(app, "expand[closed](expand_title('Linux') paragraph('x')) "
+                      "expand(expand_title('Window') paragraph('ls'))", last_line=False)

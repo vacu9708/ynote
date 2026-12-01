@@ -278,7 +278,9 @@ sequenceDiagram
   reads back.
 - **Copy and paste.** The window keeps the clipboard. The page takes Ctrl+C,
   X, V, and Shift+V in its keymap, in turn with the keys before them, and
-  posts `clipboard` with what is selected, as a ProseMirror slice. The window
+  posts `clipboard` with what is selected, as a ProseMirror slice; one
+  ending at the very start of an expand's title stops before that expand
+  (`copied()` in `note.js`). The window
   turns it into a 1.x rich state (`convert.state_of()`), puts its Markdown on
   the clipboard (`markdown.to_markdown()`), or its text when it is all code,
   and keeps the slice, which a paste into a note uses while Ynote still owns
