@@ -15,6 +15,8 @@ from tests.e2e.web import WebNote, assert_saved, choose, fake_browser, start
 B = '• '
 ANCHOR = '￼'
 OPEN, END = '▾ ', '⁤'
+# Two expands, one right below the other.
+TWO = OPEN + 'A\na\n' + END + '\n' + OPEN + 'B\nb\n' + END
 
 # A line, then a table of a header row k | v and a row a | b.
 TABLE = {'tables': [{'offset': 2, 'rows': [[{'text': 'k'}, {'text': 'v'}],
@@ -76,6 +78,32 @@ CASES = {
     'U27 Right at the end of a table, then typing, makes a line before a divider': (
         ('x\n' + ANCHOR + '\n---',), TABLE, ['^down', '^down', '^tab', '^end', '^right', 'y'],
         "paragraph('x') " + table(KV, AB) + " paragraph('y') horizontal_rule()"),
+    'U28 Left at the start of an expand right below another makes a line between them': (
+        (TWO,), {}, ['^down', '^down', '^home', '^left', 'X'],
+        "expand(expand_title('A') paragraph('a')) paragraph('X') expand(expand_title('B') paragraph('b'))"),
+    'U28 a line made so and left as it is goes again': (
+        (TWO,), {}, ['^down', '^down', '^home', '^left', '^right', 'Y'],
+        "expand(expand_title('A') paragraph('a')) expand(expand_title('YB') paragraph('b'))"),
+    'U28 Left at the start of a code block at the note start makes a line above it': (
+        ('ls',), {'code_ranges': [[0, 2]]}, ['^home', '^left', 'X'], "paragraph('X') code_block('ls')"),
+    'U28 Left at the start of an expand at the note start makes a line above it': (
+        (OPEN + 'T\nbody\n' + END,), {}, ['^home', '^left', 'X'],
+        "paragraph('X') expand(expand_title('T') paragraph('body'))"),
+    'U28 Left at the start of a table after a code block makes a line between them': (
+        ('ls\n' + ANCHOR,), {'code_ranges': [[0, 2]], 'tables': [{'offset': 3, 'rows': [[{'text': 'k'}]]}]},
+        ['^down', '^home', '^left', 'X'], "code_block('ls') paragraph('X') table(table_row(table_header(paragraph('k'))))"),
+    'U28 Left at the start of an expand after a divider makes a line between them': (
+        ('a\n---\n' + OPEN + 'B\nb\n' + END,), {}, ['^down', '^down', '^home', '^left', 'X'],
+        "paragraph('a') horizontal_rule() paragraph('X') expand(expand_title('B') paragraph('b'))"),
+    'U28 Left at the start of a code block first in an expand makes a line below its title': (
+        (OPEN + 'T\nls\n' + END,), {'code_ranges': [[4, 6]]}, ['^down', '^home', '^left', 'X'],
+        "expand(expand_title('T') paragraph('X') code_block('ls'))"),
+    'U29 Right at the end of a folded expand makes a line before the next expand': (
+        (TWO,), {}, ['^enter', '^right', 'X'],
+        "expand[closed](expand_title('A') paragraph('a')) paragraph('X') expand(expand_title('B') paragraph('b'))"),
+    'U29 Right at the end of a title before a code block makes the expand a first line': (
+        (OPEN + 'T\nls\n' + END,), {'code_ranges': [[4, 6]]}, ['^right', 'X'],
+        "expand(expand_title('T') paragraph('X') code_block('ls'))"),
 
     # J. dividers
     'J1 Down selects a divider, and typing replaces it, as in Confluence': (

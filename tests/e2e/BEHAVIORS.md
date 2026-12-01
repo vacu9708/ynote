@@ -379,6 +379,8 @@ Where Ynote 2.0 follows Confluence over 1.x, the item says so.
 - U25 A drag over a table shows what it selects while dragging, not only once let go
 - U26 Right at the very end of a code block, a table, or an expand puts the text cursor after it: on the line there, or, with none, as before a divider or a table, on an empty line made there, which stays once typed in and goes again if left as it is (a gap cursor, Confluence's, drew a line apart from the text cursor)
 - U27 The same after a table, and after an expand
+- U28 Left at the very start of a code block, a table, or an expand does the same before it: where no line comes before, as after another expand, below an expand's title, or at the note's start, it makes an empty line there, which goes again if left as it is; so every two blocks side by side can have a line put between them (an expand right below another could not)
+- U29 Right at the end of a folded expand's title goes after the expand, and at the end of an open one's title onto its first line, made when a block comes first
 - U19 // where a word starts types today's date, as in Confluence
 - U20 // after other text, as in https://, stays as typed
 

@@ -195,12 +195,48 @@ const tempLinePlugin = new Plugin({
   },
 });
 
-// Right at the very end of an expand's last line goes after the expand.
+// The cursor right before a block, at pos, the way cursorAfter() puts it
+// after one: with a line before it, Left goes there by itself; with none, as
+// after another block, an expand's title, or at the note's start, an empty
+// line is made there, which goes again if left as it is.
+function cursorBefore(state, dispatch, pos) {
+  const prev = state.doc.resolve(pos).nodeBefore;
+  if (prev && (prev.type === paragraph || prev.type === heading)) return false;
+  if (dispatch) {
+    const tr = state.tr.insert(pos, paragraph.create());
+    tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+    dispatch(tr.setMeta(tempKey, pos).setMeta('addToHistory', false).scrollIntoView());
+  }
+  return true;
+}
+
+// Left at the very start of a code block, a table, or an expand: the way to
+// write above it where no line comes before, as between two expands.
+function leftOutOfBlock(state, dispatch) {
+  const {$cursor} = state.selection;
+  if (!$cursor || $cursor.parentOffset) return false;
+  for (let d = $cursor.depth; d > 0; d--) {
+    const type = $cursor.node(d).type;
+    if (type !== code_block && type !== expand && type.name !== 'table') continue;
+    const first = Selection.findFrom(state.doc.resolve($cursor.start(d)), 1, true);
+    if (!first || first.head !== $cursor.pos) return false;
+    return cursorBefore(state, dispatch, $cursor.before(d));
+  }
+  return false;
+}
+
+// Right at the very end of an expand's last line goes after the expand, as
+// at the end of a folded expand's title, which is all it shows. At the end
+// of an open one's title, it goes onto its first line, made when a block, as
+// a code block or a divider, comes first.
 function rightOutOfExpand(state, dispatch, view) {
   const {$cursor} = state.selection;
   if (!$cursor || !view || !view.endOfTextblock('right')) return false;
   for (let d = $cursor.depth; d > 0; d--) {
     if ($cursor.node(d).type !== expand) continue;
+    if (d === $cursor.depth - 1 && $cursor.parent.type === expand_title) {
+      return cursorAfter(state, dispatch, $cursor.node(d).attrs.open ? $cursor.after() : $cursor.after(d));
+    }
     const last = Selection.findFrom(state.doc.resolve($cursor.end(d)), -1, true);
     if (!last || last.head !== $cursor.pos) return false;
     return cursorAfter(state, dispatch, $cursor.after(d));
@@ -272,6 +308,7 @@ const keys = keymap({
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
   'ArrowDown': outOfCode('down'),
   'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
+  'ArrowLeft': leftOutOfBlock,
   'ArrowUp': outOfCode('up'),
   'Backspace': chainCommands(cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, cmd.backspaceAfterList, cmd.backspaceAfterTable),

@@ -262,7 +262,9 @@ sequenceDiagram
   editor does as Confluence does: Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,
   Right at the very end of a table or a code block puts the cursor after it,
-  a gap cursor where no line follows, at which Enter or typing makes one,
+  and Left at the very start of one, or of an expand, before it, where
+  Confluence puts a gap cursor and Ynote an empty line that goes again if
+  left as it is,
   arrows select a divider, and Delete before a table selects it.
   BEHAVIORS.md notes each. A table holds no table, unlike Confluence's: a
   Markdown table cannot, and Markdown is how a note leaves Ynote.
