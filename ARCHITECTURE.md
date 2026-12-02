@@ -445,8 +445,10 @@ sequenceDiagram
 - **Runs without a terminal.** The page gives each a name, unique also
   across a page loaded again, and follows its block through edits
   (`runs.js`): a block's start and its content's start mapped together, so
-  a block deleted or moved, a delete and an insert, lets its runs go rather
-  than passing them to the block after it; `run.Runs` starts it in a process group
+  a block deleted lets its runs go rather than passing them to the block
+  after it. Those still going are set aside with the deleted node, and
+  taken back when that very node comes back, as undo and a drag put it
+  back, a paste never; `run.Runs` starts it in a process group
   of its own, its output in a file under `~/.cache/ynote/runs/`, and tells
   the page and the tray as its state changes: running while anything in
   the group runs, an app it started and left included; Stop sends SIGTERM
@@ -459,7 +461,7 @@ sequenceDiagram
   as GLib's child watch gives it, not 0, leaves the block's Run red until it
   runs again, with a terminal or without. The page decides how long a
   run's file is kept: while a block holds the run, its last alone. A run
-  the page lets go of, its block run again, deleted, or moved, is told to
+  the page lets go of, its block run again, or deleted and the run done, is told to
   the app (`run-gone`), as are all of a note's when the note is deleted or
   its page loaded again (`Runs.release()`); its file goes once it is done.
   Runs go on after Ynote quits, which deletes their files, as does its next

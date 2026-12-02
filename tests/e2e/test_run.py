@@ -517,6 +517,29 @@ def test_W23_a_block_deleted_leaves_its_run_to_no_block_after_it(app, inp):
     end(pid)
 
 
+def test_W23_ctrl_z_bringing_back_a_block_deleted_while_its_run_goes_on_brings_the_run_back(app, inp):
+    note = note_of(app, no_terminal('echo $$ > "$HOME/pid"; ' + WAIT_FOR_GO))
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    leave(inp, note)
+    button(note, 'Stop')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Delete code block')
+    leave(inp, note)
+    wait_until(lambda: buttons_shown(note) == [], what='the block gone')
+    inp.key('ctrl+z')
+    leave(inp, note)
+    button(note, 'Stop')                        # back with its block
+    go(app)
+    wait_until(lambda: gone(pid), what='the run to end')
+    leave(inp, note)
+    button(note, 'Run')
+    settle(0.5)
+    assert len(runs_files(app)) == 1            # its output, the block holds it again
+    note.click_text(30, 10, button=3)
+    assert 'Show output' in [name(i) for i in menu_items(app)]
+
+
 def test_W24_the_output_of_a_block_deleted_goes(app, inp):
     note = note_of(app, no_terminal('echo x'))
     press_run(app, note)

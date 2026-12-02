@@ -6,6 +6,11 @@
 // The page decides how long a run's output is kept: while a block holds the
 // run. A run the page lets go of, its block deleted, moved, or run again,
 // is told to the app (onGone), which deletes its output once it is done.
+// A block deleted while its run goes on keeps the run aside until it is
+// done, and Ctrl+Z bringing the block back brings the run back: undo puts
+// back the very node deleted, which a paste never does. A run done is let
+// go of at once, its output with it, unless the same step puts its block
+// back, as a drag moving it does.
 import {Plugin, PluginKey} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {commandsToRun} from './commands.js';
@@ -30,17 +35,42 @@ function follow(tr, pos) {
   return node && node.type.name === 'code_block' ? start.pos : null;
 }
 
+// The runs set aside whose block tr puts back, at its place, and the
+// others.
+function putBack(tr, aside) {
+  if (!aside.length) return [[], aside];
+  const back = [];
+  let left = aside;
+  tr.doc.descendants((node, pos) => {
+    if (!left.length) return false;
+    if (node.type.name !== 'code_block') return true;
+    back.push(...left.filter(r => r.node === node).map(({node: _n, ...r}) => ({...r, pos})));
+    left = left.filter(r => r.node !== node);
+    return false;
+  });
+  return [back, left];
+}
+
 export function runsPlugin(onGone) {
   return new Plugin({
     key,
     state: {
-      init: () => [],
-      apply(tr, runs) {
+      init: () => ({runs: [], aside: []}),
+      apply(tr, {runs, aside}) {
         let out = runs;
         if (tr.docChanged) {
           // A block gone takes its runs out of the page; the app still
           // lists those going on in the tray, to follow or stop.
-          out = out.map(r => ({...r, pos: follow(tr, r.pos)})).filter(r => r.pos !== null);
+          const gone = [];
+          out = [];
+          for (const r of runs) {
+            const pos = follow(tr, r.pos);
+            if (pos === null) gone.push({...r, node: tr.before.nodeAt(r.pos)});
+            else out.push({...r, pos});
+          }
+          const [back, left] = putBack(tr, [...aside, ...gone]);
+          out = [...out, ...back];
+          aside = left.filter(isActive);
         }
         const meta = tr.getMeta(key);
         if (meta && meta.add) out = [...out, meta.add];
@@ -53,23 +83,29 @@ export function runsPlugin(onGone) {
         if (meta && meta.state) {
           const {id, state, failed} = meta.state;
           out = out.map(r => (r.id === id ? {...r, state, failed} : r));
+          aside = aside.map(r => (r.id === id ? {...r, state, failed} : r)).filter(isActive);
         }
         // Of the runs done, a block keeps its last, whose output it shows.
-        return out.filter((r, i) => r.state !== 'done'
+        out = out.filter((r, i) => r.state !== 'done'
           || (!r.superseded && !out.slice(i + 1).some(o => o.pos === r.pos)));
+        return {runs: out, aside};
       },
     },
     view: () => ({
       update(view, prev) {
-        const now = new Set(key.getState(view.state).map(r => r.id));
-        const gone = key.getState(prev).filter(r => !now.has(r.id)).map(r => r.id);
+        const held = state => {
+          const {runs, aside} = key.getState(state);
+          return [...runs, ...aside];
+        };
+        const now = new Set(held(view.state).map(r => r.id));
+        const gone = held(prev).filter(r => !now.has(r.id)).map(r => r.id);
         if (gone.length) onGone(gone);
       },
     }),
     props: {
       decorations(state) {
         const byPos = new Map();
-        for (const r of key.getState(state)) byPos.set(r.pos, [...(byPos.get(r.pos) || []), r]);
+        for (const r of key.getState(state).runs) byPos.set(r.pos, [...(byPos.get(r.pos) || []), r]);
         const decos = [];
         for (const [pos, runs] of byPos) {
           const node = state.doc.nodeAt(pos);
@@ -83,7 +119,7 @@ export function runsPlugin(onGone) {
 
 // The runs of the block at pos, the last last.
 export function runsAt(state, pos) {
-  return key.getState(state).filter(r => r.pos === pos);
+  return key.getState(state).runs.filter(r => r.pos === pos);
 }
 
 export const isActive = r => r.state !== 'done';
