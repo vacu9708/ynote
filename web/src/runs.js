@@ -2,51 +2,84 @@
 // block moves with edits, and its state, as the app tells it (run.py Runs):
 // running, stopping, unresponsive, or done. Each block's runs reach its
 // view as a decoration, so its Run button shows Stop while one goes on.
+//
+// The page decides how long a run's output is kept: while a block holds the
+// run. A run the page lets go of, its block deleted, moved, or run again,
+// is told to the app (onGone), which deletes its output once it is done.
 import {Plugin, PluginKey} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {commandsToRun} from './commands.js';
 
 const key = new PluginKey('runs');
+// Ids no page loaded before has given: a page loaded again, after its web
+// process stopped, starts counting again, and its runs must not be taken
+// for those of the page before, which the app still holds.
+const page = Math.random().toString(36).slice(2, 10);
 let next = 0;
 
-export const runsPlugin = new Plugin({
-  key,
-  state: {
-    init: () => [],
-    apply(tr, runs) {
-      let out = runs;
-      if (tr.docChanged) {
-        // A block deleted takes its runs out of the page; the app still
-        // lists them in the tray, to follow or stop.
-        out = out.map(r => ({...r, pos: tr.mapping.map(r.pos, 1)}))
-          .filter(r => tr.doc.nodeAt(r.pos) && tr.doc.nodeAt(r.pos).type.name === 'code_block');
-      }
-      const meta = tr.getMeta(key);
-      if (meta && meta.add) out = [...out, meta.add];
-      // Run in a terminal: the block's runs done, and what they showed, go.
-      if (meta && meta.clear !== undefined) out = out.filter(r => r.pos !== meta.clear || isActive(r));
-      if (meta && meta.state) {
-        const {id, state, failed} = meta.state;
-        out = out.map(r => (r.id === id ? {...r, state, failed} : r));
-      }
-      // Of the runs done, a block keeps its last, whose output it shows.
-      return out.filter((r, i) => r.state !== 'done'
-        || !out.slice(i + 1).some(o => o.pos === r.pos));
+// Where the block at pos is after tr, or null when it is gone: deleted,
+// replaced, made other than a code block, or moved, which is a delete and
+// an insert. Its start and its content's start must stay together, and
+// that content not be deleted across: mapped alone, the start of a block
+// deleted lands on the block after it, which took its runs.
+function follow(tr, pos) {
+  const start = tr.mapping.mapResult(pos, 1);
+  const inside = tr.mapping.mapResult(pos + 1, -1);
+  if (inside.deletedAcross || start.pos !== inside.pos - 1) return null;
+  const node = tr.doc.nodeAt(start.pos);
+  return node && node.type.name === 'code_block' ? start.pos : null;
+}
+
+export function runsPlugin(onGone) {
+  return new Plugin({
+    key,
+    state: {
+      init: () => [],
+      apply(tr, runs) {
+        let out = runs;
+        if (tr.docChanged) {
+          // A block gone takes its runs out of the page; the app still
+          // lists those going on in the tray, to follow or stop.
+          out = out.map(r => ({...r, pos: follow(tr, r.pos)})).filter(r => r.pos !== null);
+        }
+        const meta = tr.getMeta(key);
+        if (meta && meta.add) out = [...out, meta.add];
+        // Run in a terminal: the block's runs done, and what they showed,
+        // go; those still going, once they are done.
+        if (meta && meta.clear !== undefined) {
+          out = out.filter(r => r.pos !== meta.clear || isActive(r))
+            .map(r => (r.pos === meta.clear ? {...r, superseded: true} : r));
+        }
+        if (meta && meta.state) {
+          const {id, state, failed} = meta.state;
+          out = out.map(r => (r.id === id ? {...r, state, failed} : r));
+        }
+        // Of the runs done, a block keeps its last, whose output it shows.
+        return out.filter((r, i) => r.state !== 'done'
+          || (!r.superseded && !out.slice(i + 1).some(o => o.pos === r.pos)));
+      },
     },
-  },
-  props: {
-    decorations(state) {
-      const byPos = new Map();
-      for (const r of key.getState(state)) byPos.set(r.pos, [...(byPos.get(r.pos) || []), r]);
-      const decos = [];
-      for (const [pos, runs] of byPos) {
-        const node = state.doc.nodeAt(pos);
-        decos.push(Decoration.node(pos, pos + node.nodeSize, {}, {runs}));
-      }
-      return decos.length ? DecorationSet.create(state.doc, decos) : null;
+    view: () => ({
+      update(view, prev) {
+        const now = new Set(key.getState(view.state).map(r => r.id));
+        const gone = key.getState(prev).filter(r => !now.has(r.id)).map(r => r.id);
+        if (gone.length) onGone(gone);
+      },
+    }),
+    props: {
+      decorations(state) {
+        const byPos = new Map();
+        for (const r of key.getState(state)) byPos.set(r.pos, [...(byPos.get(r.pos) || []), r]);
+        const decos = [];
+        for (const [pos, runs] of byPos) {
+          const node = state.doc.nodeAt(pos);
+          decos.push(Decoration.node(pos, pos + node.nodeSize, {}, {runs}));
+        }
+        return decos.length ? DecorationSet.create(state.doc, decos) : null;
+      },
     },
-  },
-});
+  });
+}
 
 // The runs of the block at pos, the last last.
 export function runsAt(state, pos) {
@@ -70,16 +103,14 @@ export function stopState(runs) {
 export function runBlock(view, post, pos) {
   const node = view.state.doc.nodeAt(pos);
   const commands = commandsToRun(view.state, pos);
-  // The block's runs before, whose output goes once they are done.
-  const replaces = runsAt(view.state, pos).map(r => r.id);
   if (node.attrs.terminal) {
     view.dispatch(view.state.tr.setMeta(key, {clear: pos}));
-    post({type: 'run', commands, terminal: true, replaces});
+    post({type: 'run', commands, terminal: true});
     return;
   }
-  const id = `run-${++next}`;
+  const id = `run-${page}-${++next}`;
+  post({type: 'run', commands, terminal: false, run: id});
   view.dispatch(view.state.tr.setMeta(key, {add: {id, pos, state: 'running'}}));
-  post({type: 'run', commands, terminal: false, run: id, replaces});
 }
 
 // Stop the block's runs: ask them to end, or, those that did not, end them.

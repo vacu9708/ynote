@@ -180,9 +180,9 @@ def run_in_terminal(commands):
     _start([*start, launcher])
 
 
-# The output of runs without a terminal, a file each, kept until Ynote
-# starts again: on disk, not in the runtime folder, as a build's output can
-# be long.
+# The output of runs without a terminal, a file each, kept while a block
+# holds the run, and no longer than Ynote runs: on disk, not in the runtime
+# folder, as a build's output can be long.
 RUNS_DIR = os.path.join(GLib.get_user_cache_dir(), 'ynote', 'runs')
 # How long after Stop a run still going shows Force stop.
 STOPPING_SECONDS = 2
@@ -218,8 +218,9 @@ class Run:
         self.state = 'running'
         self.asked = None
         self.status = None
-        # Run again from its block: its file goes once it is done.
-        self.superseded = False
+        # Its page holds it no longer, its block gone or run again: its
+        # file goes once it is done.
+        self.released = False
 
     @property
     def failed(self):
@@ -255,18 +256,24 @@ class Runs:
         self._timer = None
         shutil.rmtree(RUNS_DIR, ignore_errors=True)
 
-    def supersede(self, note_id, replaces):
-        """The runs the page names replaces, of a block run again, with or
-        without a terminal: their output is not kept, and once done they
-        go."""
-        for old in self.find(note_id, replaces):
-            old.superseded = True
-            if old.state == 'done':
-                self._forget(old)
+    def release(self, note_id, page_ids=None):
+        """The runs of a note whose page holds them no longer, those
+        page_ids names, or all of them, its page gone: their output is no
+        longer shown from a block, and goes once they are done. Those going
+        on stay in the tray, to follow or stop."""
+        for r in list(self.runs):
+            if r.note_id == note_id and (page_ids is None or r.page_id in page_ids):
+                r.released = True
+                if r.state == 'done':
+                    self._forget(r)
 
-    def start(self, commands, note_id='', page_id='', title='', replaces=()):
-        """Start a run, in place of the block's runs before (supersede())."""
-        self.supersede(note_id, replaces)
+    def clear(self):
+        """Ynote quits: the output of every run goes, as nothing shows it
+        any more. What still runs goes on."""
+        shutil.rmtree(RUNS_DIR, ignore_errors=True)
+
+    def start(self, commands, note_id='', page_id='', title=''):
+        """Start a run."""
         os.makedirs(RUNS_DIR, mode=0o700, exist_ok=True)
         log = os.path.join(RUNS_DIR, f'{uuid.uuid4().hex}.log')
         with open(log, 'wb') as out:
@@ -304,7 +311,7 @@ class Runs:
             if state != run.state:
                 run.state = state
                 self.changed(run)
-                if state == 'done' and run.superseded:
+                if state == 'done' and run.released:
                     self._forget(run)
         if self.active():
             return True

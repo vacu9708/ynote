@@ -708,10 +708,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         # A double click on Run runs once by the button, which stays pressed
         # (views.js); from the right-click menu, each Run is meant.
         if message.get('terminal', True) is False:
-            self.app.runs.start(commands, self.note_id, str(message.get('run') or ''), self.title,
-                                replaces=message.get('replaces') or [])
+            self.app.runs.start(commands, self.note_id, str(message.get('run') or ''), self.title)
             return
-        self.app.runs.supersede(self.note_id, message.get('replaces') or [])
         try:
             run.run_in_terminal(commands)
             self.app.let_terminal_up()
@@ -724,6 +722,10 @@ class WebNoteWindow(Gtk.ApplicationWindow):
                 'without one from the code block\'s right-click menu.')
             dialog.connect('response', lambda d, _r: d.destroy())
             dialogs.show(dialog, self)
+
+    def _do_run_gone(self, message):
+        # The page holds these runs no longer (runs.js).
+        self.app.runs.release(self.note_id, message.get('runs') or [])
 
     def _do_run_stop(self, message):
         for r in self.app.runs.find(self.note_id, message.get('runs') or []):
@@ -862,6 +864,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         print(f'ynote: the page of {self.title!r} stopped ({reason}); reloading',
               file=sys.stderr)
         self._ready = False
+        # The page loaded again knows no run it held.
+        self.app.runs.release(self.note_id)
         self.view.load_uri(PAGE_URI)
 
     # --- window -------------------------------------------------------------

@@ -25,6 +25,7 @@ const editor = createEditor(document.getElementById('editor'), {
   onCopy: text => post({type: 'copy-text', text}),
   onRun: pos => runBlock(editor.view, post, pos),
   onStop: pos => stopBlock(editor.view, post, pos),
+  onRunsGone: runs => post({type: 'run-gone', runs}),
   onSlashKey: key => chrome.slashKey(key),
   onClipboard: command => clipboard(command),
 });

@@ -538,6 +538,8 @@ class PostItApp(Gtk.Application):
     def delete_note(self, note_id: str):
         if note_id in self.notes:
             self.notes.pop(note_id).destroy()
+        if self.runs:
+            self.runs.release(note_id)
         self.save_all()
         self._rebuild_indicator_menu()
 
@@ -1076,5 +1078,7 @@ class PostItApp(Gtk.Application):
         for window in Gtk.Window.list_toplevels():
             if isinstance(window, Gtk.Dialog):
                 window.destroy()
+        if self.runs:
+            self.runs.clear()
         self.release()
         Gtk.Application.quit(self)

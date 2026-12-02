@@ -442,8 +442,11 @@ sequenceDiagram
   touched and replaces only the spans that differ. A block of more than
   `MAX_SPANS` stays one color: it is one text node, which the view draws
   again whole, every span, at each key.
-- **Runs without a terminal.** The page gives each a name and follows its
-  block through edits (`runs.js`); `run.Runs` starts it in a process group
+- **Runs without a terminal.** The page gives each a name, unique also
+  across a page loaded again, and follows its block through edits
+  (`runs.js`): a block's start and its content's start mapped together, so
+  a block deleted or moved, a delete and an insert, lets its runs go rather
+  than passing them to the block after it; `run.Runs` starts it in a process group
   of its own, its output in a file under `~/.cache/ynote/runs/`, and tells
   the page and the tray as its state changes: running while anything in
   the group runs, an app it started and left included; Stop sends SIGTERM
@@ -454,9 +457,13 @@ sequenceDiagram
   terminal (`tail -f`); the tray's Running lists them, also once their
   block or note is gone. A run that ends in an error, its shell's status,
   as GLib's child watch gives it, not 0, leaves the block's Run red until it
-  runs again, with a terminal or without. A block keeps its last run's file alone: run again, the one
-  before goes, once it is done. They go on after Ynote quits; their files
-  are cleared at its next start.
+  runs again, with a terminal or without. The page decides how long a
+  run's file is kept: while a block holds the run, its last alone. A run
+  the page lets go of, its block run again, deleted, or moved, is told to
+  the app (`run-gone`), as are all of a note's when the note is deleted or
+  its page loaded again (`Runs.release()`); its file goes once it is done.
+  Runs go on after Ynote quits, which deletes their files, as does its next
+  start, for a Ynote that did not quit.
 - **Alt+scroll.** The note it steps to is brought forward at the X
   server's time, as from the tray, and gets the focus when Alt is let go
   (`end_note_switch()`): GNOME keeps the focus where it was while Alt is

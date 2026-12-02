@@ -455,6 +455,151 @@ def test_W20_a_block_run_in_a_terminal_after_an_error_shows_none(app, inp):
     assert runs_files(app) == []
 
 
+def test_W18_a_run_going_on_as_its_block_runs_in_a_terminal_leaves_no_output_once_done(app, inp):
+    note = note_of(app, code('echo $$ > "$HOME/pid"; ' + WAIT_FOR_GO))
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run without a terminal')      # off: in a terminal
+    note.click_text(30, 10, button=3)
+    choose(app, 'Run')
+    home_file(app, 'terminal-args')
+    go(app)
+    wait_until(lambda: gone(pid), what='the run to end')
+    wait_until(lambda: runs_files(app) == [], what='its output gone')
+    leave(inp, note)
+    note.click_text(30, 10, button=3)
+    assert 'Show output' not in [name(i) for i in menu_items(app)]
+
+
+# A run that goes on until the test lets it end, by making ~/go.
+WAIT_FOR_GO = 'while [ ! -e "$HOME/go" ]; do sleep 0.1; done'
+
+
+def go(app):
+    open(os.path.join(app.home, 'go'), 'w').close()
+
+
+def no_terminal(text):
+    """A block of shell commands run without a terminal."""
+    block = code(text)
+    block['attrs']['terminal'] = False
+    return block
+
+
+def end(pid):
+    """End a run the test left going, and what it started."""
+    try:
+        os.killpg(int(pid), 9)
+    except ProcessLookupError:
+        pass
+
+
+def buttons_shown(note):
+    return [name(b) for b in find_all(note.frame, lambda a: role(a) in ('button', 'push button'))
+            if name(b) in ('Run', 'Stop', 'Force stop')]
+
+
+def test_W23_a_block_deleted_leaves_its_run_to_no_block_after_it(app, inp):
+    note = note_of(app, no_terminal('echo $$ > "$HOME/pid"; sleep 60'), no_terminal('echo second'))
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    leave(inp, note)
+    button(note, 'Stop')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Delete code block')
+    leave(inp, note)
+    settle(0.5)
+    assert buttons_shown(note) == ['Run']       # the block after keeps its own
+    assert not gone(pid)                        # going on, in the tray (W19)
+    end(pid)
+
+
+def test_W24_the_output_of_a_block_deleted_goes(app, inp):
+    note = note_of(app, no_terminal('echo x'))
+    press_run(app, note)
+    leave(inp, note)
+    button(note, 'Run')
+    wait_until(lambda: len(runs_files(app)) == 1, what='its output')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Delete code block')
+    wait_until(lambda: runs_files(app) == [], what='its output gone')
+
+
+def test_W24_the_output_of_a_block_deleted_while_it_runs_goes_once_it_ends(app, inp):
+    note = note_of(app, no_terminal('echo $$ > "$HOME/pid"; ' + WAIT_FOR_GO))
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    note.click_text(30, 10, button=3)
+    choose(app, 'Delete code block')
+    settle(0.5)
+    assert len(runs_files(app)) == 1            # followed from the tray meanwhile
+    go(app)
+    wait_until(lambda: gone(pid), what='the run to end')
+    wait_until(lambda: runs_files(app) == [], what='its output gone')
+
+
+def test_W24_the_output_of_a_note_deleted_goes(app, inp):
+    note = note_of(app, no_terminal('echo x'))
+    press_run(app, note)
+    leave(inp, note)
+    button(note, 'Run')
+    wait_until(lambda: len(runs_files(app)) == 1, what='its output')
+    note.press('Note menu')
+    choose(app, 'Delete note')
+    note.press('Delete')
+    wait_until(lambda: runs_files(app) == [], what='its output gone')
+
+
+def test_W25_quitting_deletes_every_runs_output_and_what_runs_goes_on(app, inp):
+    note = note_of(app, no_terminal('echo $$ > "$HOME/pid"; sleep 60'))
+    press_run(app, note)
+    pid = home_file(app, 'pid')
+    wait_until(lambda: len(runs_files(app)) == 1, what='its output')
+    app.quit()
+    assert runs_files(app) == []
+    assert not gone(pid)
+    end(pid)
+
+
+def stop_web_process(app):
+    """Stop the web process the pages of the notes run in, as when it
+    crashes: Ynote loads them again."""
+    pids = []
+    for p in filter(str.isdigit, os.listdir('/proc')):
+        try:
+            with open(f'/proc/{p}/comm') as f:
+                if f.read().startswith('WebKitWebProc'):
+                    pids.append(int(p))
+        except OSError:
+            pass
+    assert pids, 'no web process'
+    for p in pids:
+        os.kill(p, 9)
+
+
+def test_W26_a_page_loaded_again_takes_no_run_of_before_for_its_own(app, inp):
+    note = note_of(app, no_terminal('echo $$ > "$HOME/a"; sleep 60'), no_terminal('echo $$ > "$HOME/b"; sleep 60'))
+    press_run(app, note)
+    a = home_file(app, 'a')
+    leave(inp, note)
+    button(note, 'Stop')
+    stop_web_process(app)
+    wait_until(lambda: 'reloading' in app.output(), what='the page loaded again')
+    note = WebNote(app, wait_until(lambda: app.note('test'), what='the note').frame)
+    # Loaded again, the page knows no run: both blocks show Run.
+    wait_until(lambda: buttons_shown(note) == ['Run', 'Run'], what='Run on both blocks')
+    app.inp.click(*center(run_buttons(note)[1]))
+    b = home_file(app, 'b')
+    leave(inp, note)
+    inp.click(*center(button(note, 'Stop')))
+    wait_until(lambda: gone(b), what='the second run to end')
+    settle(0.5)
+    assert not gone(a)                          # the run of before goes on
+    end(a)
+
 
 # A terminal with a window, which the window manager stacks and focuses.
 WINDOW_TERMINAL = """#!/usr/bin/env python3

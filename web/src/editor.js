@@ -596,7 +596,7 @@ function dropRecommit(dom) {
 let locked = false;
 const lockPlugin = new Plugin({filterTransaction: tr => !(locked && tr.docChanged)});
 
-export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onStop, onSlashKey, onClipboard}) {
+export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onStop, onRunsGone, onSlashKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
   // right after Ctrl+A copies what it selected.
@@ -617,7 +617,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
-    shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin, shellPlugin,
+    shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,
     changes,
   ];
   const view = new EditorView(place, {
