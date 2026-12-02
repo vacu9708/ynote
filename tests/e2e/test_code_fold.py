@@ -187,3 +187,25 @@ def test_I25_a_title_changed_is_kept(app, inp):
     # The caret back where it was in the text, typing goes there.
     inp.type('Z')
     assert_saved(app, f"paragraph('x') code_block['build jetson' collapsed]({CODE!r}) paragraph('yZ')")
+
+
+def test_I17_collapsed_with_the_caret_in_it_the_caret_goes_after_it(app, inp):
+    note = typed(app, inp)
+    inp.key('ctrl+home')
+    inp.key('down')                         # into the code
+    note.press('Collapse block')
+    inp.type('build')
+    inp.key('enter')
+    inp.type('Z')
+    assert_saved(app, f"paragraph('x') code_block['build' collapsed]({CODE!r}) paragraph('Zy')")
+
+
+def test_I26_a_collapsed_block_copied_is_pasted_collapsed(app, inp):
+    collapsed(app, inp)
+    inp.key('home')
+    inp.key('backspace')                    # the block selected
+    inp.key('ctrl+c')
+    inp.key('ctrl+end')
+    inp.key('ctrl+v')
+    assert_saved(app, f"paragraph('x') code_block['build' collapsed]({CODE!r}) paragraph('y') "
+                      f"code_block['build' collapsed]({CODE!r})", last_line=False)

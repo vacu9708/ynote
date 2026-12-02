@@ -564,6 +564,13 @@ def hidden_titled(app, *titles):
     wait_until(lambda: len(app.notes()) == 1, what='the notes hidden')
     hidden_list(app, notes[0])
     wait_until(lambda: len(cards(app)) == len(titles), what='every hidden note listed')
+    # The field has the keys, the window active: keys, and the key that
+    # turns Korean on, sent before were lost.
+    def field_has_keys():
+        window = menu(app)
+        return window.get_state_set().contains(Atspi.StateType.ACTIVE) and find_all(
+            window, lambda a: name(a) == 'Find by title' and a.get_state_set().contains(Atspi.StateType.FOCUSED))
+    wait_until(field_has_keys, what='the field taking keys')
     return notes[0]
 
 

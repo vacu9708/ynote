@@ -247,3 +247,24 @@ def test_S12_a_korean_title_names_a_code_block(app, inp):
     inp.hangul()
     inp.key('enter')
     saved(app, f"paragraph('x') code_block['빌드' collapsed]({CODE!r}) paragraph('y')")
+
+
+def test_S12_enter_ends_korean_typed_in_a_code_blocks_title_and_names_it(app, inp):
+    from tests.e2e.test_code_fold import CODE, typed
+    from tests.e2e.web import assert_saved as saved
+    note = typed(app, inp)
+    note.press('Collapse block')
+    inp.hangul()
+    inp.type('qlfem')                     # 빌드, still being composed
+    inp.key('enter')
+    saved(app, f"paragraph('x') code_block['빌드' collapsed]({CODE!r}) paragraph('y')")
+
+
+def test_S11_enter_ends_korean_typed_in_hidden_notes_and_shows_the_note(app, inp):
+    from tests.e2e.test_arrange import cards, hidden_titled
+    hidden_titled(app, '카메라', 'yocto')
+    inp.hangul()
+    inp.type('zkapfk')                    # 카메라, still being composed
+    wait_until(lambda: cards(app) == ['카메라'], what='the Korean title alone')
+    inp.key('enter')
+    app.note('카메라')
