@@ -146,12 +146,10 @@ export function helpPage(actions, props) {
     items.push({static: true, label: a.label.replace('…', ''), md: a.md, keys: a.keys});
   }
   items.push({section: 'Insert anything'}, {static: true, label: 'Type / at the start of a line', md: '/table'});
-  items.push({about: [
-    {label: 'Version', value: props.version || ''},
-    {label: 'Made by', value: 'Youngsik Yang'},
-    {label: 'Notes', value: props.notesPath || '~/.config/ynote', path: true},
-    {label: 'Project', value: PROJECT_URL.replace('https://', ''), id: 'project'},
-  ]});
+  items.push({about: {
+    version: props.version || '', author: 'Youngsik Yang',
+    notes: props.notesPath || '~/.config/ynote', project: PROJECT_URL.replace('https://', ''),
+  }});
   return items;
 }
 

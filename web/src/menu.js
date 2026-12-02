@@ -157,20 +157,20 @@ function stepper(spec) {
 
 // Help's About, across both columns and lined up with them: a label and a
 // value each, the pairs in turn left and right, a link chosen by a click.
-function about(pairs) {
-  const column = half => el('div', {class: 'about-column'}, half.flatMap(pair => {
-      let value;
-      if (pair.id) {
-        value = el('span', {class: 'about-link', role: 'link'}, pair.value);
-        value.addEventListener('click', () => post({type: 'pick', id: pair.id}));
-      } else {
-        value = el('span', {class: pair.path ? 'md' : 'about-value'}, pair.value);
-      }
-      return [el('span', {class: 'about-label'}, pair.label), value];
-    }));
-  return el('div', {class: 'about'}, el('div', {class: 'section'}, 'About'),
-    el('div', {class: 'about-columns'}, column(pairs.filter((_p, i) => i % 2 === 0)),
-      column(pairs.filter((_p, i) => i % 2 === 1))));
+// Help's end: Ynote, its icon, version, and maker on the left; where the
+// notes are and the project, which a click opens, on the right.
+function about({version, author, notes, project}) {
+  const link = el('span', {class: 'about-link', role: 'link'}, project, strokeIcon('open', 12));
+  link.addEventListener('click', () => post({type: 'pick', id: 'project'}));
+  return el('div', {class: 'about'},
+    el('div', {class: 'about-name'},
+      el('img', {class: 'about-icon', src: '../../icon.png', alt: ''}),
+      el('div', {},
+        el('div', {}, el('span', {class: 'about-title'}, 'Ynote'), el('span', {class: 'about-version'}, version)),
+        el('div', {class: 'about-author'}, `by ${author}`))),
+    el('div', {class: 'about-places'},
+      el('span', {class: 'about-label'}, strokeIcon('folder', 14), 'Notes'), el('span', {class: 'md'}, notes),
+      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link));
 }
 
 function render(items) {

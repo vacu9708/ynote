@@ -22,7 +22,7 @@
 }
 html, body { margin: 0; background: transparent; overflow: hidden; }
 /* Without a compositor the corners would be black: square ones. */
-:root.flat #menu { border-radius: 0; }
+:root.flat #menu, :root.flat .about { border-radius: 0; }
 body { font: 13.5px/1.4 var(--body); color: var(--ink); -webkit-font-smoothing: antialiased;
   user-select: none; cursor: default; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; }
@@ -82,12 +82,20 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 #menu.columns .group { break-inside: avoid; }
 #menu.columns .section:first-child { padding-top: 2px; }
 .row.static { grid-template-columns: 1fr auto auto; padding: 3px 6px; }
-.about { column-span: all; margin-top: 8px; border-top: 1px solid var(--line); }
-.about-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-.about-column { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; padding: 3px 6px 2px; }
-.about-label { color: #5D6573; }
-.about-link { color: #2D6BE0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; justify-self: start; }
-.about-column > * { justify-self: start; }
+.about { column-span: all; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  margin: 10px -12px -8px; padding: 10px 18px 11px; background: #F7F8FA; border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px; }
+.about-name { display: flex; align-items: center; gap: 10px; }
+.about-icon { width: 34px; height: 34px; }
+.about-title { font-weight: 700; font-size: 15px; }
+.about-version { margin-left: 7px; font-size: 11.5px; color: #3F4654; background: #E6E9EE; border-radius: 9px; padding: 1px 7px;
+  vertical-align: 1px; }
+.about-author { color: #5D6573; font-size: 12.5px; }
+.about-places { display: grid; grid-template-columns: auto auto; align-items: center; gap: 5px 12px; }
+.about-places > * { justify-self: start; }
+.about-label { display: inline-flex; align-items: center; gap: 5px; color: #5D6573; }
+.about-link { display: inline-flex; align-items: center; gap: 4px; color: #2D6BE0; cursor: pointer; }
+.about-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* A menu's title, as the hidden notes' list has. */
 .menu-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px; font-weight: 700;

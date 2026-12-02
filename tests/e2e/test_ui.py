@@ -296,7 +296,7 @@ def test_T20_f1_shows_help_the_shortcuts_with_their_keys_and_the_version(app, in
                 return text
         return None
     text = wait_until(page_text, what='the shortcuts')
-    assert 'Version' in text and __version__ in text and 'Ctrl' in text, text[:400]
+    assert 'Ynote' in text and __version__ in text and 'Ctrl' in text, text[:400]
 
 
 def test_T21_a_collapsed_note_is_its_title_bar(app, inp):

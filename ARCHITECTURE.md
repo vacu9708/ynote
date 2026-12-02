@@ -378,7 +378,7 @@ sequenceDiagram
   note's colors, centered below the pointer that chose it
   (`web_note_window.HiddenList`), and
   Help, the keyboard shortcuts made from the actions (`menus.helpPage()`) in
-  two columns, then About: the version, where the notes are, and the project. The tray menu lists the
+  two columns, then About: Ynote, its version and maker, where the notes are, and the project. The tray menu lists the
   open and the hidden notes in a submenu each instead, which the desktop
   draws by the icon and closes. No menu opens from outside a note: on a Wayland desktop an X
   app knows neither where the pointer is over the shell nor of a click on
