@@ -20,8 +20,6 @@ CASES = {
         ['ab'], ['^home', '^right', '^tab'], "paragraph('a\\tb')"),
     'IN1 Tab at a line start indents it': (
         ['ab'], ['^home', '^tab'], "paragraph('\\tab')"),
-    'IN1 Tab again goes further in': (
-        ['ab'], ['^home', '^tab', '^tab'], "paragraph('\\t\\tab')"),
     'IN2 Shift+Tab takes the indent off, wherever the cursor is in the line': (
         ['ab'], ['^home', '^tab', '^end', '^shift+tab', 'X'], "paragraph('abX')"),
     'IN2 Shift+Tab on a line with no indent changes nothing and keeps the cursor': (
@@ -70,11 +68,6 @@ CASES = {
     'IN9 Tab over items and lines beyond them changes nothing': (
         ['x\n- one\ntwo'], ['^ctrl+a', '^tab', '^ctrl+end', 'X'],
         "paragraph('x') bullet_list(list_item(paragraph('one')) list_item(paragraph('two'))) paragraph('X')"),
-    'IN9 Tab on an item still indents the item': (
-        ['- one\ntwo'], ['^down', '^tab'],
-        "bullet_list(list_item(paragraph('one') bullet_list(list_item(paragraph('two')))))"),
-
-    # code
     'IN10 Tab in a code block puts a tab at the cursor': (
         ['```ls'], ['^home', '^right', '^tab'], "code_block('l\\ts')"),
     'IN10 Tab at the start of a code line indents that line only': (

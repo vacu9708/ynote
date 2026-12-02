@@ -508,7 +508,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - IN6 Headings and quote lines are indented as plain lines
 - IN7 Over text and code together, every line moves; Ctrl+Z gives all back in one step, apart from text typed just before
 - IN8 In an expand's title Tab and Shift+Tab do nothing; over a title and the lines below it, the lines move
-- IN9 Over list items and lines beyond them nothing changes; on an item, Tab indents the item (G4)
+- IN9 Over list items and lines beyond them nothing changes (G5b)
 - IN10 Tab in a code block puts a tab at the cursor
 - IN11 Shift+Tab in a code block takes the line's indent off, two spaces whole, four of five
 - IN12 Over code lines, Tab and Shift+Tab move each line, keep the selection, and leave empty lines empty
