@@ -214,11 +214,15 @@ def test_S9_tab_while_composing_in_a_list_indents_the_item(app, inp):
     assert_saved(app, "bullet_list(list_item(paragraph('a') bullet_list(list_item(paragraph('한글'))))) paragraph()")
 
 
-def test_S10_korean_typed_at_a_folder_links_start_goes_before_it_out_of_the_link(app, inp):
+def test_S10_korean_typed_by_a_folder_link_goes_out_of_the_link(app, inp):
     pasted_link(app, made(app, 'display/'))
     inp.key('home')
     inp.hangul()
-    inp.type('gksrmf')        # 한글
+    inp.type('gksrmf')        # 한글, before the link
     inp.hangul()
-    wait_until(lambda: first_line(app) == [('한글', False), ('display', True), (' end', False)],
-               what='한글 before the link', timeout=5)
+    inp.key('right')          # after the link
+    inp.hangul()
+    inp.type('dkssud')        # 안녕
+    inp.hangul()
+    wait_until(lambda: first_line(app) == [('한글', False), ('display', True), ('안녕 end', False)],
+               what='한글 before the link and 안녕 after it', timeout=5)

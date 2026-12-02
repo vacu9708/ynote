@@ -72,45 +72,117 @@ function linkify(trs, state) {
   return tr.steps.length ? tr : null;
 }
 
-// A file's or folder's link shows its icon before its name (FL3), drawn as
-// a widget in the link, not before the link's text by CSS: at a line's
-// start, the caret there was drawn after a CSS icon, while what is typed
-// goes before it, out of the link. A widget is a node the caret can stand
-// before, so it stands where the typing goes.
+// A file's or folder's link is one piece, a chip: its icon and its name on
+// a ground of their own (note.css), which the caret goes around and never
+// into, as its name is the file's and Edit link... changes it. Left and
+// Right go over it whole, Shift with them selects it whole, Backspace after
+// it and Delete before it take it whole, and a caret or a selection's end
+// put in it, as Up and Down put it, goes to its nearer end, or the end it
+// was going to. Its name could be typed into before, while the caret by its
+// icon stood where the typing did not go.
 
-// The file's or folder's link that starts at child index of a text block.
-function fileLinkAt(parent, index) {
-  const child = index < parent.childCount ? parent.child(index) : null;
-  const mark = child && child.isText
-    && child.marks.find(m => m.type === schema.marks.link && linkKind(m.attrs.href));
+// The file's or folder's link at pos: the one that ends there (side -1) or
+// starts there (side 1), or holds it. {from, to}, or null.
+function chipAt(doc, pos, side) {
+  const $pos = doc.resolve(pos);
+  const parent = $pos.parent;
+  if (!parent.isTextblock) return null;
+  const i = $pos.textOffset ? $pos.index() : $pos.index() + (side < 0 ? -1 : 0);
+  if (i < 0 || i >= parent.childCount) return null;
+  const isChip = n => n.isText && n.marks.find(m => m.type === schema.marks.link && linkKind(m.attrs.href));
+  const mark = isChip(parent.child(i));
   if (!mark) return null;
-  return index && mark.isInSet(parent.child(index - 1).marks) ? null : mark;
+  let first = i, last = i;
+  while (first > 0 && mark.isInSet(parent.child(first - 1).marks)) first--;
+  while (last + 1 < parent.childCount && mark.isInSet(parent.child(last + 1).marks)) last++;
+  let from = $pos.start();
+  for (let k = 0; k < first; k++) from += parent.child(k).nodeSize;
+  let to = from;
+  for (let k = first; k <= last; k++) to += parent.child(k).nodeSize;
+  return {from, to};
 }
 
-function linkIcon(kind) {
-  return () => {
-    // An image, as the caret stands on either side of one; beside a
-    // span that takes no text, Home stopped short of the line's start.
-    const icon = document.createElement('img');
-    icon.className = `link-icon ${kind}`;
-    icon.alt = '';
-    icon.draggable = false;
-    return icon;
-  };
+// The chip pos is strictly inside of, or null.
+function chipAround(doc, pos) {
+  for (const side of [-1, 1]) {
+    const chip = chipAt(doc, pos, side);
+    if (chip && chip.from < pos && pos < chip.to) return chip;
+  }
+  return null;
 }
 
-// Side 1 puts the icon in the link, as the text after it, and ProseMirror
-// puts the caret at the link's start before it.
-function linkIcons(doc) {
+// Left (dir -1) or Right over a chip whole, Shift with them (extend) too.
+export const overChip = (dir, extend = false) => (state, dispatch) => {
+  const sel = state.selection;
+  if (!(sel instanceof TextSelection) || (!extend && !sel.empty)) return false;
+  const chip = chipAt(state.doc, sel.head, dir);
+  if (!chip || (dir < 0 ? chip.to : chip.from) !== sel.head) return false;
+  const to = dir < 0 ? chip.from : chip.to;
+  if (dispatch) {
+    dispatch(state.tr.setSelection(TextSelection.create(state.doc, extend ? sel.anchor : to, to)).scrollIntoView());
+  }
+  return true;
+};
+
+// Backspace after a chip (dir -1) or Delete before it takes it whole.
+export const deleteChip = dir => (state, dispatch) => {
+  const {$cursor} = state.selection;
+  if (!$cursor) return false;
+  const chip = chipAt(state.doc, $cursor.pos, dir);
+  if (!chip || (dir < 0 ? chip.to : chip.from) !== $cursor.pos) return false;
+  if (dispatch) dispatch(state.tr.delete(chip.from, chip.to).scrollIntoView());
+  return true;
+};
+
+// A caret or a selection's end in a chip, out to its ends: a caret to the
+// end it was going to, else the nearer; a selection's ends outward, so the
+// chip is selected whole.
+function outOfChips(trs, old, state) {
+  const sel = state.selection;
+  if (!(sel instanceof TextSelection) || !trs.some(tr => tr.selectionSet || tr.docChanged)) return null;
+  const {doc} = state;
+  const {anchor, head} = sel;
+  const a = chipAround(doc, anchor), h = chipAround(doc, head);
+  if (!a && !h) return null;
+  let newAnchor = anchor, newHead = head;
+  if (sel.empty) {
+    const was = trs.some(tr => tr.docChanged) ? null : old.selection.head;
+    const near = head - h.from <= h.to - head ? h.from : h.to;
+    newAnchor = newHead = was === null || was === head ? near : was > head ? h.from : h.to;
+  } else {
+    if (a) newAnchor = anchor < head ? a.from : a.to;
+    if (h) newHead = head > anchor ? h.to : h.from;
+  }
+  return state.tr.setSelection(TextSelection.create(doc, newAnchor, newHead));
+}
+
+// The caret's places beside a chip, an empty image on each side, out of
+// the link: the browser can then draw the caret by the chip, out of its
+// ground, where what is typed goes (outsideChip()).
+function caretPlace() {
+  const img = document.createElement('img');
+  img.className = 'caret-place';
+  // A real image, one transparent pixel: one with no picture is not taken
+  // as a place by the caret.
+  img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  img.alt = '';
+  return img;
+}
+
+function caretPlaces(doc) {
   const decos = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     let at = pos + 1;
-    node.forEach((child, _offset, i) => {
-      const mark = fileLinkAt(node, i);
-      if (mark) {
-        const kind = linkKind(mark.attrs.href);
-        decos.push(Decoration.widget(at, linkIcon(kind), {side: 1, key: `link-icon-${kind}`}));
+    node.forEach(child => {
+      const chip = chipAt(doc, at, 1);
+      if (chip && chip.from === at) {
+        // Raw: an image ProseMirror leaves editable, as one in the text,
+        // which the browser takes as a place for the caret beside. Side -1
+        // for both, and no marks, out of the link: ProseMirror then puts
+        // its caret at either end after the image, not in the link.
+        decos.push(Decoration.widget(chip.from, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-before'}),
+          Decoration.widget(chip.to, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-after'}));
       }
       at += child.nodeSize;
     });
@@ -119,37 +191,33 @@ function linkIcons(doc) {
   return DecorationSet.create(doc, decos);
 }
 
-// The caret the browser puts after an icon, as a click on a name's start or
-// Up and Down put it, is at the link's start too, where typing goes before
-// the icon: it is drawn before the icon.
-function keepBeforeIcon(view) {
+// ProseMirror puts a caret at a chip's start or end in the link, where the
+// browser draws it in the chip's ground, by its icon or its name: it goes
+// out of the link, before or after it.
+function outsideChip(view) {
   if (view.composing || !view.hasFocus()) return;
   const sel = view.dom.ownerDocument.getSelection();
   if (!sel.isCollapsed || !sel.anchorNode) return;
-  const {anchorNode: node, anchorOffset: offset} = sel;
-  const before = node.nodeType === 3 ? (offset ? null : node.previousSibling)
-    : (offset ? node.childNodes[offset - 1] : null);
-  if (before && before.nodeType === 1 && before.classList.contains('link-icon')) {
-    sel.collapse(before.parentNode, Array.prototype.indexOf.call(before.parentNode.childNodes, before));
-  }
-}
-
-// Right at a file's or folder's link's start goes past its name's first
-// letter: the browser's own step stops after the icon, which keepBeforeIcon
-// takes back before it.
-export function rightPastLinkIcon(state, dispatch) {
-  const {$cursor} = state.selection;
-  if (!$cursor || $cursor.textOffset || !fileLinkAt($cursor.parent, $cursor.index())) return false;
-  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, $cursor.pos + 1)).scrollIntoView());
-  return true;
+  const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+  const link = node && node.closest('.link.file, .link.folder');
+  if (!link || !view.dom.contains(link)) return;
+  const {head} = view.state.selection;
+  const chip = chipAt(view.state.doc, head, 1);
+  // Before: after the image before it. After: after the image after it, as
+  // the browser draws a caret between the link and that image at the end
+  // of the link's text.
+  const nodes = link.parentNode.childNodes;
+  const index = Array.prototype.indexOf.call(nodes, link);
+  const after = nodes[index + 1] && nodes[index + 1].classList && nodes[index + 1].classList.contains('caret-place');
+  sel.collapse(link.parentNode, chip && chip.from === head ? index : index + (after ? 2 : 1));
 }
 
 export function linksPlugin(open) {
   return new Plugin({
-    appendTransaction(trs, _old, state) { return linkify(trs, state); },
+    appendTransaction(trs, old, state) { return linkify(trs, state) || outOfChips(trs, old, state); },
     state: {
-      init: (_config, state) => linkIcons(state.doc),
-      apply: (tr, set) => tr.docChanged ? linkIcons(tr.doc) : set,
+      init: (_config, state) => caretPlaces(state.doc),
+      apply: (tr, set) => tr.docChanged ? caretPlaces(tr.doc) : set,
     },
     props: {
       decorations(state) { return this.getState(state); },
@@ -161,9 +229,9 @@ export function linksPlugin(open) {
       },
     },
     view(view) {
-      const keep = () => keepBeforeIcon(view);
+      const keep = () => outsideChip(view);
       document.addEventListener('selectionchange', keep);
-      return {destroy: () => document.removeEventListener('selectionchange', keep)};
+      return {update: keep, destroy: () => document.removeEventListener('selectionchange', keep)};
     },
   });
 }

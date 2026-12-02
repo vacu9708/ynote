@@ -327,7 +327,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S7 A click while a syllable is composed keeps it once
 - S8 The same syllable typed twice stays twice, also when a click ends the second
 - S9 Tab and Shift+Tab while a syllable is composed keep it once: in code a tab goes after it, Shift+Tab takes the line's indent off, and in a list the item is indented
-- S10 Korean typed at a folder link's start goes before its icon, out of the link
+- S10 Korean typed before or after a folder's link goes there, out of the link
 
 ## T. A note's bars, menus, and find
 
@@ -520,7 +520,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 
 - FL1 A file dropped from a file manager is a link to it where it lands, named by the file; a name with spaces, Korean, `#`, `%`, `( )`, and `[ ]` too
 - FL2 Several files dropped go each on a line of its own, the first into the line where they land
-- FL3 A folder dropped is a link to it, drawn with a folder before it, a file's with a page
+- FL3 A folder dropped is a link to it, drawn with a folder before it, a file's with a page, on a ground of its own as one piece
 - FL4 An image file dropped shows in the note, a copy in images/, as one pasted does
 - FL5 A file dropped on code goes in as its path, as code takes no links
 - FL6 A collapsed note takes no files, nor one listing All notes' matches
@@ -537,12 +537,15 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL17 Files dropped go away with one undo
 - FL18 File… and Folder… open in the folder last chosen from, else home
 - FL19 Text dragged within a note still moves
-- FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it
+- FL20 A link is one whole: Link… on part of an address changes all of it, and on a file's link, selected whole, renames it
 - FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected
 - FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21)
 - FL24 A file a link opens comes up over the notes on top, the same
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines
-- FL25 At a file's or folder's link's start, at a line's start too, the caret is drawn before its icon, where what is typed goes, out of the link; Right goes into its name, and Left from there back before the icon
+- FL25 By a file's or folder's link, at a line's start too, the caret is drawn out of it, before or after, where what is typed goes, out of the link
+- FL26 Left and Right go over it whole, and with Shift select it whole
+- FL27 Backspace after it and Delete before it take it whole, and Ctrl+Z brings it back
+- FL28 Up or Down into it puts the caret at its nearer end, never in its name
 
 ## TB. The toolbar
 

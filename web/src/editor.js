@@ -13,7 +13,7 @@ import {dropCursor} from 'prosemirror-dropcursor';
 import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
-import {linksPlugin, rightPastLinkIcon} from './links.js';
+import {linksPlugin, overChip, deleteChip} from './links.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -577,12 +577,14 @@ const keys = keymap({
   'ArrowDown': outOfCode('down'),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
-  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, rightPastLinkIcon),
-  'ArrowLeft': leftOutOfBlock,
+  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1)),
+  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1)),
+  'Shift-ArrowLeft': overChip(-1, true),
+  'Shift-ArrowRight': overChip(1, true),
   'ArrowUp': outOfCode('up'),
-  'Backspace': chainCommands(deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
+  'Backspace': chainCommands(deleteChip(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
-  'Delete': chainCommands(deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
+  'Delete': chainCommands(deleteChip(1), deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
 });
 
 // --- The view --------------------------------------------------------------

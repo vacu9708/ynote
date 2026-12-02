@@ -393,25 +393,20 @@ def test_FL19_text_dragged_in_a_note_still_moves(app):
     assert len(blocks(app)) == 1
 
 
-def test_FL20_edit_link_on_part_of_a_files_name_changes_the_whole_link(app):
+def test_FL20_edit_link_on_a_file_selected_whole_renames_it(app):
     from tests.e2e.test_blocks import link_form
     path = made(app, 'display_datasheet.pdf')
-    href = file_uri(path)
-    note = started(app, doc=link_doc(href, 'display_datasheet.pdf'))
-    note.click_text(400, 10)                   # after the link, off it
+    pasted_link(app, path)
     app.inp.key('Home')
-    for _ in range(3):                         # the icon, then into the name
-        app.inp.key('Right')
-    for _ in range(4):
-        app.inp.key('shift+Right')             # "spla", inside the name
+    app.inp.key('shift+Right')                 # the whole link
     app.inp.key('ctrl+k')
     link_form(app)
     settle(0.3)
     app.inp.key('ctrl+a')
     app.inp.type('datasheet')
     app.inp.key('Return')
-    wait_until(lambda: blocks(app)[0][1][0] == ('datasheet', href), what='the whole link renamed')
-    assert blocks(app)[0][1] == [('datasheet', href), ' then more'], blocks(app)
+    wait_until(lambda: first_line(app) == [('datasheet', True), (' end', False)], what='the link renamed')
+    assert blocks(app)[0][1][0] == ('datasheet', file_uri(path)), blocks(app)
 
 
 def test_FL21_an_image_cannot_be_made_a_link(app):
@@ -463,28 +458,34 @@ def test_FL22_edit_link_from_a_selection_reaching_into_a_link_changes_that_link_
     assert blocks(app)[1] == ('paragraph', ['plain text here']), blocks(app)
 
 
-def pasted_link(app, path):
-    """A link to path at the start of an empty note's line, pasted as a file
-    manager copies it, then ' end' typed after it."""
+def pasted_link(app, path, above=''):
+    """A link to path at the start of a line, pasted as a file manager
+    copies it, then ' end' typed after it; above, a line typed before it."""
     note = started(app, text='')
     note.click_text(5, 10)
+    if above:
+        app.inp.type(above + '\n')
     source = file_manager('copy', path)
     try:
         app.inp.key('ctrl+v')
-        wait_until(lambda: blocks(app) and blocks(app)[0][1], what='the link')
+        wait_until(lambda: line_of(app, -1), what='the link')
     finally:
         source.terminate()
     app.inp.type(' end')
-    wait_until(lambda: (first_line(app) or [('', 0)])[-1][0] == ' end', what='the text after the link')
+    wait_until(lambda: (line_of(app, -1) or [('', 0)])[-1][0] == ' end', what='the text after the link')
     return note
 
 
-def first_line(app):
-    """The first line's text, each part with whether it is a link."""
+def line_of(app, index):
+    """A line's text, each part with whether it is a link."""
     try:
-        return [(n.get('text'), bool(n.get('marks'))) for n in saved_note(app)['doc']['content'][0]['content']]
+        return [(n.get('text'), bool(n.get('marks'))) for n in saved_note(app)['doc']['content'][index]['content']]
     except (OSError, ValueError, KeyError, IndexError):
         return None
+
+
+def first_line(app):
+    return line_of(app, 0)
 
 
 def line_shot(note):
@@ -513,7 +514,7 @@ def dark_columns(pb, other=None):
 
 
 @pytest.mark.parametrize('kind', ['folder', 'file'])
-def test_FL25_at_a_links_start_at_a_lines_start_the_caret_is_drawn_before_its_icon(app, kind):
+def test_FL25_at_a_chips_start_at_a_lines_start_the_caret_is_drawn_before_it(app, kind):
     path = made(app, 'display/' if kind == 'folder' else 'spec.pdf')
     note = pasted_link(app, path)
     app.inp.key('home')
@@ -531,14 +532,48 @@ def test_FL25_at_a_links_start_at_a_lines_start_the_caret_is_drawn_before_its_ic
                what='X typed before the link')
 
 
-def test_FL25_right_at_a_links_start_goes_into_its_name_and_left_back_before_its_icon(app):
+def test_FL25_at_a_chips_end_the_caret_is_drawn_after_it_out_of_its_ground(app):
+    from tests.e2e.test_more import box
     note = pasted_link(app, made(app, 'display/'))
-    for key in ('home', 'right'):
+    app.inp.key('home')
+    app.inp.key('right')                 # the chip's end
+    by_chip, left = line_shot(note)
+    app.inp.key('end')
+    at_end, _left = line_shot(note)
+    caret = [left + c for c in dark_columns(by_chip, at_end)]
+    x, _y, w, _h = box(note, 'y')        # the name's last letter
+    assert caret and min(caret) >= x + w + 3, (caret, x + w)
+
+
+def typed_by_chip(app, keys, text, expected, above=''):
+    """Keys from the end of the line with a chip, then text; the line as
+    expected."""
+    pasted_link(app, made(app, 'display/'), above)
+    for key in keys:
         app.inp.key(key)
-    app.inp.type('X')                    # after the name's first letter
-    app.inp.key('left')
-    app.inp.key('left')
-    app.inp.key('left')                  # before the icon
-    app.inp.type('Y')
-    wait_until(lambda: first_line(app) == [('Y', False), ('dXisplay', True), (' end', False)],
-               what='X in the name and Y before it')
+    app.inp.type(text)
+    wait_until(lambda: line_of(app, -1) == expected, what=f'the line as {expected}')
+
+
+CHIP_CASES = {
+    'FL25 typed at its end goes after it': (['home', 'right'], 'X', [('display', True), ('X end', False)]),
+    'FL26 Left from after it goes before it whole': (['left'] * 5, 'X', [('X', False), ('display', True), (' end', False)]),
+    'FL26 Right from before it goes after it whole': (['home', 'right'], 'X', [('display', True), ('X end', False)]),
+    'FL26 Shift+Left selects it whole': (['left'] * 4 + ['shift+left'], 'X', [('X end', False)]),
+    'FL26 Shift+Right selects it whole': (['home', 'shift+right'], 'X', [('X end', False)]),
+    'FL27 Backspace after it takes it whole': (['left'] * 4 + ['backspace'], 'X', [('X end', False)]),
+    'FL27 Delete before it takes it whole': (['home', 'delete'], 'X', [('X end', False)]),
+    'FL27 Ctrl+Z brings it back': (['left'] * 4 + ['backspace', 'ctrl+z'], 'X',
+                                   [('display', True), ('X end', False)]),
+}
+
+
+@pytest.mark.parametrize('case', list(CHIP_CASES))
+def test_chip(app, case):
+    typed_by_chip(app, *CHIP_CASES[case])
+
+
+def test_FL28_down_into_a_chip_goes_to_its_end_never_into_its_name(app):
+    # Down from above the middle of its name.
+    typed_by_chip(app, ['ctrl+home', 'right', 'right', 'right', 'right', 'down'], 'X',
+                  [('display', True), ('X end', False)], above='abcdefghij')
