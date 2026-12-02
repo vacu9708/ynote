@@ -373,6 +373,7 @@ note.
 - T10b A note with no title and nothing in it, as a new one, is deleted at once, without asking
 - T10c A note with a title, or anything in it, is asked about
 - T11 F2 renames the note
+- T11b A long title, renamed, shows from its start, ending in an ellipsis
 - T12 Find (Ctrl+F) moves through the matches with Enter, and Esc leaves the current one selected
 - T13 A match in a folded expand opens it
 - T14 A narrow note puts the end of the toolbar into ＋

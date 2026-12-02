@@ -668,6 +668,9 @@ export function setupChrome(editor, post) {
   function renderTitle() {
     titleText.textContent = props.title || 'Untitled';
     titleText.classList.toggle('untitled', !props.title);
+    // A long title typed scrolled the field to its end, and it stayed so,
+    // showing nothing: it shows from its start, ending in an ellipsis.
+    titleText.scrollLeft = 0;
   }
 
   // --- Delete: asked on the note itself, with Hide offered to keep it. A

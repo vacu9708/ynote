@@ -173,6 +173,29 @@ def test_T11_f2_renames_the_note(app, inp):
     app.note('Renamed')
 
 
+def title_start_ink(note):
+    """The share of dark pixels where the title starts, right of the title
+    bar's chevron."""
+    from tests.e2e.driver import screenshot
+    x, y, _w, _h = note.box
+    pb = screenshot('/tmp/e2e-title.png', (x + 32, y + 8, 120, 18))
+    n, rowstride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    dark = sum(1 for row in range(pb.get_height()) for col in range(pb.get_width())
+               if sum(data[row * rowstride + col * n + k] for k in range(3)) / 3 < 110)
+    return dark / (pb.get_width() * pb.get_height())
+
+
+def test_T11b_a_long_title_renamed_shows_from_its_start(app, inp):
+    note = start(app, 'hello')
+    long_title = 'A very long title ' * 8
+    inp.key('F2')
+    inp.type(long_title)
+    inp.key('enter')
+    saved_field(app, 'title', long_title.strip())
+    settle(0.3)
+    assert title_start_ink(note) > 0.03
+
+
 def test_T12_find_moves_through_matches_and_esc_leaves_the_current_selected(app, inp):
     start(app, 'aa bb aa')
     inp.key('ctrl+f')
