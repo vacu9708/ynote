@@ -553,6 +553,64 @@ def test_B6e_opacity_from_the_note_menu_is_saved(app, inp):
     wait_until(lambda: app.saved_note('test').get('opacity', 1) <= 0.1, what='the opacity saved low')
 
 
+def hidden_titled(app, *titles):
+    """A note shown, and notes of these titles hidden in turn, the last
+    hidden first in the list; Hidden notes open, its field taking keys."""
+    shown = [note('shown', x=40, w=300)]
+    others = [note(t, x=380 + 340 * i, w=300) for i, t in enumerate(titles)]
+    notes = started(app, *shown, *others)
+    for n in notes[1:]:
+        n.press('Hide note')
+    wait_until(lambda: len(app.notes()) == 1, what='the notes hidden')
+    hidden_list(app, notes[0])
+    wait_until(lambda: len(cards(app)) == len(titles), what='every hidden note listed')
+    return notes[0]
+
+
+def test_C20_typing_in_hidden_notes_keeps_the_notes_whose_title_holds_it(app, inp):
+    hidden_titled(app, 'jetson-build', 'yocto', 'Jetson-flash')
+    inp.type('jetson')
+    wait_until(lambda: cards(app) == ['Jetson-flash', 'jetson-build'], what='the jetson notes alone')
+    inp.key('down')                       # the second
+    inp.key('enter')
+    app.note('jetson-build')
+    assert not menu_open(app)
+
+
+def test_C21_enter_shows_the_first_note_found(app, inp):
+    hidden_titled(app, 'jetson-build', 'yocto')
+    inp.type('yoc')
+    wait_until(lambda: cards(app) == ['yocto'], what='yocto alone')
+    inp.key('enter')
+    app.note('yocto')
+
+
+def test_C22_nothing_found_says_so(app, inp):
+    hidden_titled(app, 'jetson-build', 'yocto')
+    inp.type('qqq')
+    wait_until(lambda: cards(app) == [], what='no card')
+    assert 'No notes found' in [i.get_name() for i in menu_items(app)]
+
+
+def test_C23_the_archive_is_found_in_by_title_too(app, inp):
+    shown = hidden_titled(app, 'jetson-build', 'yocto')
+    card_button(app, 'jetson-build', 'Archive')
+    card_button(app, 'yocto', 'Archive')
+    wait_until(lambda: cards(app) == [], what='both archived')
+    choose(app, 'Archive')
+    wait_until(lambda: len(cards(app)) == 2, what='the archive listed')
+    inp.type('yoc')                       # the field has the keys again
+    wait_until(lambda: cards(app) == ['yocto'], what='yocto alone')
+
+
+def test_C24_what_is_typed_stays_as_a_found_note_is_archived(app, inp):
+    hidden_titled(app, 'jetson-build', 'yocto', 'jetson-flash')
+    inp.type('jetson')
+    wait_until(lambda: cards(app) == ['jetson-flash', 'jetson-build'], what='the jetson notes alone')
+    card_button(app, 'jetson-flash', 'Archive')
+    wait_until(lambda: cards(app) == ['jetson-build'], what='the other jetson note alone')
+
+
 def test_C19_a_long_title_wraps_in_its_card_and_ends_in_an_ellipsis(app, inp):
     long = 'A very long note title about the staging rollout of orders-api and report-worker, ' * 2
     n = first_of(app, note('shown'), dict(note('b'), title=long.strip(), hidden=True))

@@ -1140,6 +1140,10 @@ class HiddenList:
         self.anchor = anchor
         self.centered = centered
         self.archive = False
+        # What is typed in its field, finding notes by title: kept as the
+        # list is shown again, after a card's button or going to the other
+        # list.
+        self.query = ''
 
     def show(self):
         hidden, archived = self.app.hidden_notes(), self.app.archived_notes()
@@ -1150,6 +1154,7 @@ class HiddenList:
         else:
             items = [{'header': 'Hidden notes', 'icon': 'hidden', 'count': len(hidden)}]
             action = {'id': 'archive', 'icon': 'archive', 'title': 'Archive'}
+        items.append({'search': {'id': 'find', 'placeholder': 'Find by title', 'value': self.query}})
         for note_id, window in notes:
             # The title alone; an untitled note goes by its first line.
             items.append({'id': 'note:' + note_id,
@@ -1175,9 +1180,12 @@ class HiddenList:
         elif item_id == 'show-all':
             self.app.show_all()
 
-    def popup_change(self, item_id, _value):
+    def popup_change(self, item_id, value):
         """A card's button, or the foot's way to the other list: the menu
         stays open, showing the list as it is now."""
+        if item_id == 'find':
+            self.query = value or ''
+            return
         kind, _, note_id = (item_id or '').partition(':')
         if kind == 'archive':
             self.app.archive_note(note_id)

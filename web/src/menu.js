@@ -14,6 +14,9 @@
 //   {slider: {id, label, value, min, max, step, unit}}
 //   {stepper: {id, label, value, min, max}}
 //   {toggle: {id, label, value}}
+//   {search: {id, placeholder, value}}: a field that keeps the note cards
+//   whose label holds what is typed; typing sends {type: 'change', id,
+//   value}, so the list, shown again, keeps it
 // Choosing an item sends {type: 'pick', id}; a swatch, slider, or stepper,
 // a card's button, or an item that stays sends {type: 'change', id, value}
 // and leaves the menu open.
@@ -44,12 +47,14 @@ function light(index) {
   }
 }
 
+const choosable = node => !node.classList.contains('off') && !node.hidden;
+
 function step(delta) {
   if (!rows.length) return;
   let i = current;
   for (let n = 0; n < rows.length; n++) {
     i = (i + delta + rows.length) % rows.length;
-    if (!rows[i].classList.contains('off')) { light(i); return; }
+    if (choosable(rows[i])) { light(i); return; }
   }
 }
 
@@ -173,6 +178,48 @@ function about({version, author, notes, project}) {
       el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link));
 }
 
+// A field over the note cards: they are kept to those whose label holds
+// what is typed, case aside, and the first of them is lit, so Enter shows
+// it. The keys stay in the field: Up and Down light the cards, Enter shows
+// the one lit.
+function searchField(spec) {
+  const field = el('input', {class: 'menu-find', type: 'text', placeholder: spec.placeholder || 'Find',
+    spellcheck: 'false', 'aria-label': spec.placeholder || 'Find'});
+  field.value = spec.value || '';
+  const none = el('div', {class: 'row off find-none', hidden: true, role: 'menuitem', 'aria-disabled': 'true'},
+    el('span', {class: 'ic'}),
+    el('span', {class: 'label'}, 'No notes found'), el('span'));
+  field.addEventListener('input', () => {
+    filterCards(field.value, none);
+    post({type: 'change', id: spec.id, value: field.value});
+  });
+  field.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    const move = {ArrowDown: 1, ArrowUp: -1}[event.key];
+    if (move) { event.preventDefault(); step(move); }
+    else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (rows[current] && choosable(rows[current])) rows[current].click();
+    }
+  });
+  return [field, none];
+}
+
+function filterCards(query, none) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const node of rows) {
+    if (!node.classList.contains('card')) continue;
+    const label = node.querySelector('.label').textContent.toLowerCase();
+    node.hidden = !words.every(w => label.includes(w));
+    if (!node.hidden) shown++;
+  }
+  none.hidden = shown > 0 || !rows.some(node => node.classList.contains('card'));
+  light(-1);
+  const first = rows.findIndex(node => node.classList.contains('card') && !node.hidden);
+  if (first >= 0) light(first);
+}
+
 function render(items) {
   rows = [];
   current = -1;
@@ -189,8 +236,14 @@ function render(items) {
     if (item.slider) return slider(item.slider);
     if (item.stepper) return stepper(item.stepper);
     if (item.toggle) return toggle(item.toggle);
+    if (item.search) return searchField(item.search);
     return row(item);
-  }));
+  }).flat());
+  const field = root.querySelector('.menu-find');
+  if (field) {
+    filterCards(field.value, root.querySelector('.find-none'));
+    field.focus();
+  }
 }
 
 function sendSize() {
@@ -320,7 +373,7 @@ window.menu = {
       root.replaceChildren(...groups.map(g => g.className ? g : g.firstChild));
     }
     if (spec.light !== undefined && spec.light >= 0) light(spec.light);
-    else if (spec.byKeys) step(1);
+    else if (spec.byKeys && !root.querySelector('.menu-find')) step(1);
     sendSize();
   },
   // Keys from the app, which has them while the menu is open, or from the
@@ -331,7 +384,7 @@ window.menu = {
     else if (name === 'home') { light(-1); step(1); }
     else if (name === 'end') { light(rows.length); step(-1); }
     else if (name === 'enter') {
-      if (rows[current] && !rows[current].classList.contains('off')) rows[current].click();
+      if (rows[current] && choosable(rows[current])) rows[current].click();
     } else if (name.length === 1) {
       // A letter goes to the next item that starts with it.
       const lower = name.toLowerCase();

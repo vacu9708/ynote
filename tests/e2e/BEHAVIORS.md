@@ -86,6 +86,11 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - C17 Find's All notes finds archived notes too, tagged archived
 - C18 Hidden notes opens centered below the pointer that chose it in the note menu, opened from its button or by a right click anywhere on the title bar
 - C19 A long title wraps to two lines in its card and ends in an ellipsis, all of it shown on hover
+- C20 Hidden notes has a field that keeps, as typed, the notes whose title holds it, case aside; Up and Down go through them, Enter shows the one lit
+- C21 Enter in the field shows the first note found
+- C22 A title found in no note says No notes found
+- C23 The archive has the field too
+- C24 What is typed stays as a card's button changes the list
 
 ## D. Arranging notes
 
@@ -331,6 +336,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S8 The same syllable typed twice stays twice, also when a click ends the second
 - S9 Tab and Shift+Tab while a syllable is composed keep it once: in code a tab goes after it, Shift+Tab takes the line's indent off, and in a list the item is indented
 - S10 Korean typed before or after a folder's link goes there, out of the link
+- S11 Korean typed in Hidden notes' field finds a Korean title
 
 ## T. A note's bars, menus, and find
 

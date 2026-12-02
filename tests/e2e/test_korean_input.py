@@ -226,3 +226,12 @@ def test_S10_korean_typed_by_a_folder_link_goes_out_of_the_link(app, inp):
     inp.hangul()
     wait_until(lambda: first_line(app) == [('한글', False), ('display', True), ('안녕 end', False)],
                what='한글 before the link and 안녕 after it', timeout=5)
+
+
+def test_S11_korean_typed_in_hidden_notes_finds_a_korean_title(app, inp):
+    from tests.e2e.test_arrange import cards, hidden_titled
+    hidden_titled(app, '카메라', 'yocto')
+    inp.hangul()
+    inp.type('zkapfk')                    # 카메라
+    inp.hangul()
+    wait_until(lambda: cards(app) == ['카메라'], what='the Korean title alone')

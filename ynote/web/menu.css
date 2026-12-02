@@ -131,6 +131,11 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 /* The emoji picker: a field to find them by name, a grid of the recent ones
    and every group, and the name of the one lit. */
 #menu.emoji { width: calc(9 * 34px + 12px); min-width: 0; max-width: none; padding: 6px; overflow: hidden; }
+/* The hidden notes' field, finding notes by title (menu.js searchField). */
+.menu-find { display: block; width: calc(100% - 4px); margin: 0 2px 4px; box-sizing: border-box; font: inherit;
+  padding: 6px 9px; border-radius: 7px; border: 1px solid #D5D9E0; outline: none; user-select: text; }
+.menu-find:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
+.row[hidden] { display: none; }
 .emoji-find { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 9px; border-radius: 7px;
   border: 1px solid #D5D9E0; outline: none; user-select: text; }
 .emoji-find:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }

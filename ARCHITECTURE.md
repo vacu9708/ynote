@@ -253,8 +253,9 @@ sequenceDiagram
   below, and grabs the seat and GTK's input as a `Gtk.Menu` does, so a click
   anywhere else closes it without acting. The menu page reports its size,
   measured whole before the window fits it, and what is chosen, which the
-  note hears before the menu closes. The emoji picker is a menu with a field,
-  so it takes the keys in its page instead.
+  note hears before the menu closes. A menu with a field, as the emoji
+  picker, the link form, and the hidden notes, takes the keys in its page
+  instead, through the input method, so Korean is typed there too.
 - **The right-click menu.** The editor does not see a right button's press,
   which would move the cursor and take away cells selected. A right click
   off the selection, in a cell that is not one of those selected too, moves
@@ -390,7 +391,11 @@ sequenceDiagram
   notes' list, count, Show all, and the tray. A card's button archives its
   note, or in the archive unarchives it, and Archive and Hidden notes at
   the list's foot switch lists; each sends a `change`, not a `pick`, so the
-  menu stays open and `HiddenList` shows it again as it is now.
+  menu stays open and `HiddenList` shows it again as it is now. A field over
+  either list keeps the cards whose title holds what is typed
+  (`searchField()` in `menu.js`); `HiddenList` keeps what is typed, so the list,
+  shown again, stays found in. It finds by title only: Find's All notes
+  finds in the text of every note.
 - **Opacity.** Everything below the title bar fades alike, text too, by
   the page (`--body-opacity`); the title bar stays solid, so a note is found
   and moved at any opacity, down to 0%. With Solid while in use
