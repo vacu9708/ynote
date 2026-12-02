@@ -3,6 +3,7 @@
 import {Plugin} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {setExpandOpen} from './commands.js';
+import {setCollapsed} from './codefold.js';
 import {stopState, failedStatus} from './runs.js';
 import {isShell} from './schema.js';
 import {strokeIcon} from './icons.js';
@@ -162,12 +163,22 @@ export class ListItemView {
   stopEvent(event) { return this.box.contains(event.target); }
 }
 
-// A code block, with a Copy button that shows while the mouse is over it.
-// The button sits over the block by a grid, not by positioning: in a
-// positioned box WebKit puts what Korean input composes on a line of its own.
+// A code block, with Collapse, Run, and Copy buttons that show while the
+// mouse is over it. The buttons sit over the block by a grid, not by
+// positioning: in a positioned box WebKit puts what Korean input composes
+// on a line of its own.
+//
+// A block with a title has a head above its code: a chevron that collapses
+// it, to its title alone, or expands it, and its title, a field to change.
+// Collapse on a block with no title shows the head with its field to name
+// it: Enter, or leaving it named, collapses it; Esc, or leaving it empty,
+// does not. A title emptied expands the block.
 export class CodeBlockView {
   constructor(node, view, getPos, onCopy, onRun, onStop, decorations) {
     this.node = node;
+    this.view = view;
+    this.getPos = getPos;
+    this.naming = false;
     this.runs = [];
     this.dom = document.createElement('div');
     this.dom.className = 'code-block';
@@ -192,7 +203,45 @@ export class CodeBlockView {
     this.runIcon = strokeIcon('run', 15);
     this.stopIcon = strokeIcon('stop', 15);
     this.run.append(this.runIcon, this.stopIcon);
-    this.dom.append(pre, this.run, this.copy);
+    this.fold = inertButton('code-collapse', () => this.startNaming());
+    this.fold.append(strokeIcon('up', 15));
+    this.fold.title = 'Collapse block';
+    this.fold.setAttribute('aria-label', 'Collapse block');
+    this.tools = document.createElement('div');
+    this.tools.className = 'code-tools';
+    this.tools.contentEditable = 'false';
+    this.tools.append(this.fold, this.run, this.copy);
+    this.head = document.createElement('div');
+    this.head.className = 'code-head';
+    this.head.contentEditable = 'false';
+    this.chevron = inertButton('code-fold', () => {
+      if (this.naming) return;
+      view.dispatch(setCollapsed(view.state.tr, getPos(), !this.node.attrs.collapsed));
+    });
+    this.chevron.append(strokeIcon('down', 15));
+    this.title = document.createElement('input');
+    this.title.className = 'code-title';
+    this.title.type = 'text';
+    this.title.spellcheck = false;
+    this.title.placeholder = 'Title';
+    this.title.setAttribute('aria-label', 'Code block title');
+    this.title.addEventListener('keydown', event => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Enter') { event.preventDefault(); this.done = true; this.commit(); view.focus(); }
+      else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.done = true;
+        this.title.value = this.node.attrs.title;
+        this.naming = false;
+        this.render();
+        view.focus();
+      }
+    });
+    this.title.addEventListener('focus', () => { this.done = false; });
+    this.title.addEventListener('blur', () => { if (!this.done) this.commit(); });
+    this.head.append(this.chevron, this.title);
+    this.dom.append(this.head, pre, this.tools);
     this.setRuns(decorations);
     this.render();
     // Whether it scrolls sideways is measured once it is laid out, as its
@@ -206,7 +255,37 @@ export class CodeBlockView {
     const pre = this.contentDOM;
     this.dom.classList.toggle('scrolls', pre.scrollWidth > pre.clientWidth);
   }
+  // Collapse on a block with no title: its field, to name it first.
+  startNaming() {
+    this.naming = true;
+    this.render();
+    this.title.focus();
+  }
+  // The title as typed: kept, and the block collapsed when it was named to
+  // be; an empty one expands it.
+  commit() {
+    const value = this.title.value.trim();
+    const naming = this.naming;
+    this.naming = false;
+    const {title, collapsed} = this.node.attrs;
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    const tr = this.view.state.tr;
+    if (value !== title) tr.setNodeAttribute(pos, 'title', value);
+    if (!value && collapsed) tr.setNodeAttribute(pos, 'collapsed', false);
+    else if (value && naming && !collapsed) tr.setNodeAttribute(pos, 'collapsed', true);
+    if (tr.steps.length) this.view.dispatch(tr);
+    else this.render();
+  }
   render() {
+    const {title, collapsed} = this.node.attrs;
+    const head = !!title || collapsed || this.naming;
+    this.dom.classList.toggle('titled', head);
+    this.dom.classList.toggle('collapsed', !!collapsed);
+    this.fold.hidden = head;
+    if (document.activeElement !== this.title) this.title.value = title;
+    this.chevron.title = collapsed ? 'Expand block' : 'Collapse block';
+    this.chevron.setAttribute('aria-label', this.chevron.title);
     const stop = stopState(this.runs);
     this.run.hidden = !isShell(this.node) && !stop;
     this.runIcon.style.display = stop ? 'none' : '';
@@ -236,11 +315,11 @@ export class CodeBlockView {
     return true;
   }
   destroy() { this.resized.disconnect(); }
-  // The buttons change by themselves; anything else taken from the block,
-  // as its text was, is read again.
+  // The buttons and the head change by themselves; anything else taken from
+  // the block, as its text was, is read again.
   ignoreMutation(mutation) {
     if (mutation.target === this.dom && mutation.type === 'childList') return false;
     return !this.contentDOM.contains(mutation.target);
   }
-  stopEvent(event) { return this.copy.contains(event.target) || this.run.contains(event.target); }
+  stopEvent(event) { return this.tools.contains(event.target) || this.head.contains(event.target); }
 }

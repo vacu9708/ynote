@@ -13,7 +13,8 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
 
 - **Commands a click away**, in colors: copy a code block, or one command by
   double-clicking its line, or run it in your terminal, or in the background
-  with a Stop button for when it hangs
+  with a Stop button for when it hangs; a block you run but never read
+  collapses to its title
 - **Everything a note needs:** tables whose cells hold lists and code,
   expands (sections that fold away), checklists and numbered steps, headings,
   links, emoji, pasted images, and links to files and folders, which you drop
@@ -26,7 +27,8 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
   gives back as typed
 - **Find in every note**, hidden and archived ones too, plain or as a regular
   expression: hidden notes stay out of the way until you need them, as
-  runbooks do, and old ones rest in an archive
+  runbooks do, listed with a field that finds them by title, and old ones
+  rest in an archive
 - **Markdown in and out:** copy a note to other apps as Markdown (a code
   block alone as plain code), or export every note as a Markdown file;
   pasted Markdown becomes formatted text

@@ -14,6 +14,7 @@ import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin, overChip, deleteChip} from './links.js';
+import {codeFoldPlugin, overCollapsed, selectCollapsed} from './codefold.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -574,17 +575,17 @@ const keys = keymap({
   'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
-  'ArrowDown': outOfCode('down'),
+  'ArrowDown': chainCommands(outOfCode('down'), overCollapsed(1, 'down')),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
-  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1)),
-  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1)),
+  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), overCollapsed(1, 'right')),
+  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
   'Shift-ArrowLeft': overChip(-1, true),
   'Shift-ArrowRight': overChip(1, true),
-  'ArrowUp': outOfCode('up'),
-  'Backspace': chainCommands(deleteChip(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
+  'ArrowUp': chainCommands(outOfCode('up'), overCollapsed(-1, 'up')),
+  'Backspace': chainCommands(deleteChip(-1), selectCollapsed(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
-  'Delete': chainCommands(deleteChip(1), deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
+  'Delete': chainCommands(deleteChip(1), selectCollapsed(1), deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
 });
 
 // --- The view --------------------------------------------------------------
@@ -653,7 +654,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
   const plugins = [
     lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
-    linksPlugin(onOpenLink), placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
+    linksPlugin(onOpenLink), codeFoldPlugin, placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,
     changes,
   ];

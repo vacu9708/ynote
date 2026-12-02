@@ -65,7 +65,7 @@ flowchart LR
 | `ynote/web_popup.py` | `WebPopup`, the one popup window that shows every note's menus, so a menu may reach past its note. |
 | `ynote/web_view.py` | Makes the web views: one web process for all, a content manager each, nothing navigating away. |
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
-| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
+| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `codefold.js` (a collapsed code block), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
 | `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which `markdown.py` reads. |
 | `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
@@ -285,6 +285,15 @@ sequenceDiagram
   for Delete and Backspace: they move the cursor over it, never anything
   into or out of the expand, nor select it whole, nor change its folded
   lines, which are not seen (`editor.js`).
+- **A collapsed code block.** A code block has a `title` and whether it is
+  `collapsed`: collapsed, its head alone shows, its chevron and title, with
+  Run and Copy, as a command run often and seldom read (`CodeBlockView` in
+  `views.js`). Its code, unseen, is never where the caret is: arrows go
+  over it, a selection's end takes it whole, and Backspace or Delete beside
+  it selects it before taking it (`codefold.js`). Find opens it while a
+  match in it is the current one, as a folded expand. Collapsing is not an
+  edit to undo, but naming is; Markdown, in a copy or an export, has the
+  code alone.
 - **Confluence as the reference.** The editor mostly does as Confluence
   does, and otherwise where that works better: Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,

@@ -1,10 +1,12 @@
 // Find in a note (Ctrl+F): every match lit, the current one brighter, as
 // a browser or VS Code finds. Matches are found in each block's text, so a
 // match may cross bold or code, but not a line. A match in a folded expand
-// opens it while it is the current match, and it folds again after.
+// or a collapsed code block opens it while it is the current match, and it
+// folds again after.
 import {Plugin, PluginKey, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {setExpandOpen} from './commands.js';
+import {setCollapsed} from './codefold.js';
 
 export const findKey = new PluginKey('find');
 
@@ -71,8 +73,17 @@ export const findPlugin = new Plugin({
   },
 });
 
-// The expands opened to show a match, folded again when it moves on.
+// The expands and code blocks opened to show a match, folded again when it
+// moves on.
 let opened = [];
+
+// Whether a node folds, an expand or a code block, and whether it is shown.
+const folds = node => node && (node.type.name === 'expand' || node.type.name === 'code_block');
+const shown = node => (node.type.name === 'expand' ? node.attrs.open : !node.attrs.collapsed);
+
+function setShown(tr, pos, show) {
+  return tr.doc.nodeAt(pos).type.name === 'expand' ? setExpandOpen(tr, pos, show) : setCollapsed(tr, pos, !show);
+}
 
 function foldBack(view, keep = []) {
   if (!opened.length) return;
@@ -80,32 +91,33 @@ function foldBack(view, keep = []) {
   for (const pos of opened) {
     if (keep.includes(pos)) continue;
     const node = tr.doc.nodeAt(pos);
-    if (node && node.type.name === 'expand' && node.attrs.open) setExpandOpen(tr, pos, false);
+    if (folds(node) && shown(node)) setShown(tr, pos, false);
   }
   opened = opened.filter(pos => keep.includes(pos));
   if (tr.docChanged || tr.steps.length) view.dispatch(tr);
 }
 
-function expandsAround(doc, pos) {
+function foldsAround(doc, pos) {
   const $pos = doc.resolve(pos);
   const around = [];
   for (let d = $pos.depth; d > 0; d--) {
-    if ($pos.node(d).type.name === 'expand') around.push($pos.before(d));
+    if (folds($pos.node(d))) around.push($pos.before(d));
   }
   return around;
 }
 
-// Show the current match: open the folded expands around it, scroll to it.
+// Show the current match: open the folded expands and the collapsed code
+// blocks around it, scroll to it.
 export function reveal(view) {
   const {matches, current} = findKey.getState(view.state);
   const match = matches[current];
   if (!match) { foldBack(view); return; }
-  const around = expandsAround(view.state.doc, match.from);
+  const around = foldsAround(view.state.doc, match.from);
   foldBack(view, around);
   const tr = view.state.tr;
   for (const pos of around) {
-    if (!tr.doc.nodeAt(pos).attrs.open) {
-      setExpandOpen(tr, pos, true);
+    if (!shown(tr.doc.nodeAt(pos))) {
+      setShown(tr, pos, true);
       opened.push(pos);
     }
   }
@@ -127,12 +139,12 @@ export function step(view, delta) {
 }
 
 // Ends finding: the matches unlit and the current match selected, as a
-// browser leaves it. The expands opened for other matches fold again; the
+// browser leaves it. The blocks opened for other matches fold again; the
 // current match's stay open, as it is where the cursor is.
 export function endFind(view) {
   const {matches, current} = findKey.getState(view.state);
   const match = matches[current];
-  foldBack(view, match ? expandsAround(view.state.doc, match.from) : []);
+  foldBack(view, match ? foldsAround(view.state.doc, match.from) : []);
   opened = [];
   const tr = view.state.tr.setMeta(findKey, {query: ''});
   if (match) tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));

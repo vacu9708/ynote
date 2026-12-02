@@ -33,14 +33,20 @@ const nodes = {
   code_block: {
     content: 'text*', marks: '', group: 'block cellblock', code: true, defining: true,
     // terminal: whether Run runs it in a terminal; off for commands that
-    // start an app and leave it.
-    attrs: {language: {default: null}, terminal: {default: true}},
+    // start an app and leave it. title and collapsed: a block collapsed
+    // shows its title alone, with Run and Copy (codefold.js); Markdown
+    // knows neither, so a copy or an export is the code alone.
+    attrs: {language: {default: null}, terminal: {default: true}, title: {default: ''}, collapsed: {default: false}},
     parseDOM: [{tag: 'pre', preserveWhitespace: 'full', getAttrs: dom => ({
       language: dom.getAttribute('data-language') || null,
-      terminal: !dom.hasAttribute('data-no-terminal')})}],
+      terminal: !dom.hasAttribute('data-no-terminal'),
+      title: dom.getAttribute('data-title') || '',
+      collapsed: !!dom.getAttribute('data-title') && dom.hasAttribute('data-collapsed')})}],
     toDOM: node => ['pre', {
       ...(node.attrs.language ? {'data-language': node.attrs.language} : {}),
-      ...(node.attrs.terminal ? {} : {'data-no-terminal': ''})}, ['code', 0]],
+      ...(node.attrs.terminal ? {} : {'data-no-terminal': ''}),
+      ...(node.attrs.title ? {'data-title': node.attrs.title} : {}),
+      ...(node.attrs.collapsed ? {'data-collapsed': ''} : {})}, ['code', 0]],
   },
 
   blockquote: {

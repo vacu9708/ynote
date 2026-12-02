@@ -208,10 +208,40 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 /* Bold inline code, as font above set its weight: the heaviest of its
    font, as code is a little heavier than regular, near bold. */
 .ProseMirror strong code { font-weight: 800; }
-/* A code block and its Copy button share one grid cell: the button over the
-   block's top right, without positioning (see views.js CodeBlockView). */
-.code-block { display: grid; margin: 5px 0; }
-.code-block > * { grid-area: 1 / 1; }
+/* A code block and its buttons share one grid cell: the buttons over the
+   block's top right, without positioning (see views.js CodeBlockView). A
+   head, with a title, is the row above; collapsed, the head alone shows,
+   with Run and Copy on it. */
+.code-block { display: grid; grid-template-columns: minmax(0, 1fr); margin: 5px 0; }
+.code-block > * { grid-area: 2 / 1; }
+.code-block > .code-head { grid-area: 1 / 1; display: none; }
+.code-block.titled > .code-head { display: flex; }
+.code-block.collapsed > pre { display: none; }
+.code-block.collapsed > .code-tools { grid-area: 1 / 1; align-self: center; }
+.code-head {
+  align-items: center; gap: 2px; min-height: 32px; padding: 0 6px 0 4px; box-sizing: border-box;
+  background: rgba(255, 255, 255, .6); border: 1px solid rgba(0, 0, 0, .12); border-bottom-color: rgba(0, 0, 0, .07);
+  border-radius: 7px 7px 0 0; user-select: none;
+}
+.code-block.collapsed > .code-head { border-radius: 7px; border-bottom-color: rgba(0, 0, 0, .12); padding-right: 70px; }
+.code-block.titled:not(.collapsed) > pre { border-top: none; border-radius: 0 0 7px 7px; }
+.code-fold {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px;
+  border-radius: 5px; color: #444; cursor: pointer; transition: transform .12s;
+}
+.code-fold:hover { background: rgba(0, 0, 0, .07); color: #000; }
+.code-block.collapsed .code-fold { transform: rotate(-90deg); }
+.code-title {
+  flex: 1; min-width: 0; font: 600 .95em var(--body); color: var(--ink); background: transparent;
+  border: none; border-radius: 4px; outline: none; padding: 3px 5px; user-select: text;
+}
+.code-title:hover { background: rgba(0, 0, 0, .04); }
+.code-title:focus { background: #fff; box-shadow: 0 0 0 1px var(--accent); }
+.code-title::placeholder { color: #8A8F98; font-weight: 500; }
+.code-tools {
+  justify-self: end; align-self: start; margin: 4px; z-index: 1; display: flex; gap: 4px;
+}
+.code-collapse[hidden] { display: none; }
 /* Lines of code do not wrap, as in Confluence: the block scrolls
    sideways, so a long command reads as one line. */
 .ProseMirror pre {
@@ -228,27 +258,24 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 .ProseMirror pre::-webkit-scrollbar-track { margin: 0 6px; }
 .ProseMirror pre::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .2); border-radius: 3px; }
 .ProseMirror pre::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, .34); }
-.code-copy, .code-run {
-  justify-self: end; align-self: start; margin: 4px; z-index: 1;
+.code-copy, .code-run, .code-collapse {
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
   color: #444; background: #fff; cursor: pointer;
   border: 1px solid rgba(0, 0, 0, .14); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
   opacity: 0; transition: opacity .12s; user-select: none;
 }
-/* Run, left of Copy. */
-.code-run { margin-right: 34px; }
 /* Stop, in Run's place while a run without a terminal goes on: shown, not
    only on hover, so it is seen that something runs. */
-.code-block > .code-run.running { opacity: 1; color: var(--danger); border-color: rgba(196, 43, 50, .45); }
-.code-block > .code-run.waiting { color: #9AA0A8; border-color: rgba(0, 0, 0, .14); cursor: default; }
+.code-block .code-run.running { opacity: 1; color: var(--danger); border-color: rgba(196, 43, 50, .45); }
+.code-block .code-run.waiting { color: #9AA0A8; border-color: rgba(0, 0, 0, .14); cursor: default; }
 /* The last run without a terminal ended in an error: Run, shown, red on a
    red tint, until run again. Not a positioned mark: see .code-block. */
-.code-block > .code-run.failed { opacity: 1; color: var(--danger); background: #FCE8E8; border-color: rgba(196, 43, 50, .45); }
+.code-block .code-run.failed { opacity: 1; color: var(--danger); background: #FCE8E8; border-color: rgba(196, 43, 50, .45); }
 /* Asked to end and still going: Force stop, filled, as it ends it at once. */
-.code-block > .code-run.force { color: #fff; background: var(--danger); border-color: var(--danger); }
-.code-block > .code-run.force:hover { background: #A8232A; }
-.code-block:hover > .code-copy, .code-block:hover > .code-run { opacity: 1; }
-.code-copy:hover, .code-run:hover { background: #F3F4F6; }
+.code-block .code-run.force { color: #fff; background: var(--danger); border-color: var(--danger); }
+.code-block .code-run.force:hover { background: #A8232A; }
+.code-block:hover .code-tools > *, .code-block.collapsed .code-tools > * { opacity: 1; }
+.code-copy:hover, .code-run:hover, .code-collapse:hover { background: #F3F4F6; }
 .code-run[hidden] { display: none; }
 /* Pressed, until the pointer leaves it (views.js, doneButton()). */
 .code-copy.done, .code-run.done { background: #D5D9DF; border-color: rgba(0, 0, 0, .22); box-shadow: none; cursor: default; }

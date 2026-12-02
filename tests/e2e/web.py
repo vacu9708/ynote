@@ -123,6 +123,9 @@ def brief(node):
         kind = 'done' if node['attrs']['checked'] else 'todo'
     if kind == 'expand' and (node.get('attrs') or {}).get('open') is False:
         kind = 'expand[closed]'
+    attrs = node.get('attrs') or {}
+    if kind == 'code_block' and (attrs.get('title') or attrs.get('collapsed')):
+        kind = f"code_block[{attrs.get('title')!r}{' collapsed' if attrs.get('collapsed') else ''}]"
     inner = ' '.join(brief(c) for c in node.get('content', []))
     return f'{kind}({inner})'
 

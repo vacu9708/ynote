@@ -195,6 +195,15 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - I14 Backspace held in a code block empties it, at the end of a note or between lines, leaving no letter behind and no undrawn block
 - I15 A code block that scrolls sideways has a thin scrollbar of its own below its last line, 1px from it, along the block's bottom
 - I16 Code, in a block or inline, is in Ubuntu Sans Mono, which Ynote brings, a little heavier than regular (on 26.04, whose WebKit takes the font's weights; 22.04 draws it regular), and bold code the heaviest
+- I17 Collapse block, on a block, asks for its title in place; Enter collapses the block to it, with Run and Copy, and it opens collapsed
+- I18 Esc, or Enter with no title, leaves the block as it was
+- I19 A titled block's chevron expands and collapses it, keeping the title; Ctrl+Z takes back naming and collapsing in one step
+- I20 Left, Right, Up, and Down go over a collapsed block, as over one line
+- I21 Backspace after a collapsed block, or Delete before it, selects it, and the next takes it away: its code never joins a line
+- I22 A find match in a collapsed block opens it while it is the current match, and it collapses again after
+- I23 Copy as Markdown takes a collapsed block as plain code, without its title
+- I24 A title emptied expands the block
+- I25 A title changed is kept, and Enter puts the caret back in the text
 
 ## J. Dividers, links, emoji
 
@@ -337,6 +346,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S9 Tab and Shift+Tab while a syllable is composed keep it once: in code a tab goes after it, Shift+Tab takes the line's indent off, and in a list the item is indented
 - S10 Korean typed before or after a folder's link goes there, out of the link
 - S11 Korean typed in Hidden notes' field finds a Korean title
+- S12 A Korean title names a code block
 
 ## T. A note's bars, menus, and find
 

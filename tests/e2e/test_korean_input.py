@@ -235,3 +235,15 @@ def test_S11_korean_typed_in_hidden_notes_finds_a_korean_title(app, inp):
     inp.type('zkapfk')                    # 카메라
     inp.hangul()
     wait_until(lambda: cards(app) == ['카메라'], what='the Korean title alone')
+
+
+def test_S12_a_korean_title_names_a_code_block(app, inp):
+    from tests.e2e.test_code_fold import CODE, typed
+    from tests.e2e.web import assert_saved as saved
+    note = typed(app, inp)
+    note.press('Collapse block')
+    inp.hangul()
+    inp.type('qlfem')                     # 빌드
+    inp.hangul()
+    inp.key('enter')
+    saved(app, f"paragraph('x') code_block['빌드' collapsed]({CODE!r}) paragraph('y')")
