@@ -620,14 +620,16 @@ const keys = keymap({
 
 // --- The view --------------------------------------------------------------
 
-// A divider in a selection is drawn as selected, as it has no text for the
-// selection's color to show on.
+// A divider or a collapsed code block in a selection is drawn as selected,
+// as it has no text shown for the selection's color to show on: a
+// collapsed block selected by Backspace or Delete beside it, or taken
+// whole by a selection, was not seen to be.
 const dividersSelected = new Plugin({props: {decorations(state) {
   const {from, to, empty} = state.selection;
   if (empty) return null;
   const decos = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type === horizontal_rule && pos >= from && pos + node.nodeSize <= to) {
+    if ((node.type === horizontal_rule || isCollapsed(node)) && pos >= from && pos + node.nodeSize <= to) {
       decos.push(Decoration.node(pos, pos + node.nodeSize, {class: 'in-selection'}));
     }
   });

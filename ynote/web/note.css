@@ -225,6 +225,10 @@ td > :first-child, th > :first-child, blockquote > :first-child { margin-top: 0;
 }
 .code-block.collapsed > .code-head { border-radius: 7px; border-bottom-color: rgba(0, 0, 0, .12); padding-right: 70px; }
 .code-block.titled:not(.collapsed) > pre { border-top: none; border-radius: 0 0 7px 7px; }
+/* A collapsed block selected, its code unseen, shows it on its head. */
+.code-block.collapsed.in-selection > .code-head {
+  background: var(--select); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
 .code-fold {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px;
   border-radius: 5px; color: #444; cursor: pointer; transition: transform .12s;

@@ -48,10 +48,20 @@ function outOfCollapsed(trs, old, state) {
   const forward = sel.head > sel.anchor;
   const anchor = a ? (forward ? a.pos : a.pos + a.node.nodeSize) : sel.anchor;
   const head = h ? (forward ? h.pos + h.node.nodeSize : h.pos) : sel.head;
-  const near = (pos, dir) => Selection.findFrom(doc.resolve(pos), dir, true);
-  const $anchor = near(anchor, forward ? -1 : 1), $head = near(head, forward ? 1 : -1);
-  if (!$anchor || !$head) return state.tr.setSelection(NodeSelection.create(doc, (h || a).pos));
-  return state.tr.setSelection(TextSelection.create(doc, $anchor.anchor, $head.head));
+  // The nearest place for the end on the way out, past the block: the
+  // next line; but right against another collapsed block, the end stays
+  // between the two, so each block is taken by itself, not the next with
+  // it, whose code would be where the end went.
+  const near = (pos, dir) => {
+    const $pos = doc.resolve(pos);
+    const next = dir > 0 ? $pos.nodeAfter : $pos.nodeBefore;
+    if (next && isCollapsed(next)) return pos;
+    const found = Selection.findFrom($pos, dir, true);
+    return found ? found.head : null;
+  };
+  const outAnchor = near(anchor, forward ? -1 : 1), outHead = near(head, forward ? 1 : -1);
+  if (outAnchor === null || outHead === null) return state.tr.setSelection(NodeSelection.create(doc, (h || a).pos));
+  return state.tr.setSelection(TextSelection.create(doc, outAnchor, outHead));
 }
 
 // The collapsed block right before the caret's line (dir -1) or right
@@ -69,13 +79,26 @@ export function collapsedBeside($cursor, dir) {
 
 // Backspace at the start of the line right after a collapsed block (dir
 // -1), or Delete at the end of the line right before one, selects it, so
-// the next takes it away: its text, unseen, never joins the line.
+// the next takes it away: its text, unseen, never joins the line. An
+// empty line, with nothing to join, goes instead, as an empty line does,
+// and the caret over the block, as Left or Right puts it: so a line made
+// between two collapsed blocks is taken away as it was made.
 export const selectCollapsed = dir => (state, dispatch) => {
   const {$cursor} = state.selection;
   if (!$cursor) return false;
   if (dir < 0 ? $cursor.parentOffset : $cursor.parentOffset < $cursor.parent.content.size) return false;
   const block = collapsedBeside($cursor, dir);
   if (!block) return false;
+  const line = $cursor.parent, d = $cursor.depth;
+  if (line.type === schema.nodes.paragraph && !line.content.size
+      && $cursor.node(d - 1).canReplace($cursor.index(d - 1), $cursor.indexAfter(d - 1))) {
+    if (dispatch) {
+      const tr = state.tr.delete($cursor.before(d), $cursor.after(d));
+      const moved = {pos: tr.mapping.map(block.pos, dir < 0 ? -1 : 1), node: block.node};
+      dispatch(tr.setSelection(besideBlock(tr.doc, moved, dir)).scrollIntoView());
+    }
+    return true;
+  }
   if (dispatch) dispatch(state.tr.setSelection(NodeSelection.create(state.doc, block.pos)).scrollIntoView());
   return true;
 };

@@ -1,9 +1,9 @@
-"""I17-I25. A code block collapsed to its title: see BEHAVIORS.md.
+"""I17-I29. A code block collapsed to its title: see BEHAVIORS.md.
 
 Each note is typed: a line, a code block, and a line after it.
 """
-from tests.e2e.driver import Atspi, center, clipboard_text, find_all, name, role, set_clipboard, settle, showing, \
-    wait_until
+from tests.e2e.driver import Atspi, center, clipboard_text, extents, find_all, name, role, screenshot, \
+    set_clipboard, settle, showing, wait_until
 from tests.e2e.web import assert_saved, start, text_holding
 
 CODE = 'make all'
@@ -145,6 +145,51 @@ def test_I21_delete_before_a_collapsed_block_selects_it_then_takes_it(app, inp):
     assert_saved(app, f"paragraph('x') code_block['build' collapsed]({CODE!r}) paragraph('y')")
     inp.key('delete')
     assert_saved(app, "paragraph('x') paragraph('y')")
+
+
+def test_I21_backspace_on_a_line_made_between_collapsed_blocks_takes_the_line(app, inp):
+    two_collapsed(app, inp)
+    inp.key('ctrl+home')
+    inp.key('end')
+    inp.key('right')                        # a line made between A and B
+    inp.key('backspace')                    # the line goes, A stays unselected
+    inp.type('Z')
+    assert_saved(app, "paragraph('xZ') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "paragraph('y')")
+
+
+def test_I21_delete_on_an_empty_line_between_collapsed_blocks_takes_the_line(app, inp):
+    two_collapsed(app, inp)
+    inp.key('ctrl+home')
+    inp.key('end')
+    inp.key('right')
+    inp.type('M')
+    inp.key('backspace')                    # an empty line now kept
+    inp.key('delete')                       # it goes, B stays unselected
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "paragraph('Zy')")
+
+
+def accent_pixels(box):
+    """How many pixels in box are of the accent's blue, as a selected
+    block's edge."""
+    pb = screenshot('/tmp/e2e-area.png', box)
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    return sum(1 for y in range(pb.get_height()) for x in range(pb.get_width())
+               if data[y * stride + x * n + 2] > data[y * stride + x * n] + 100)
+
+
+def test_I29_a_collapsed_block_selected_is_drawn_selected(app, inp):
+    note = collapsed(app, inp)
+    x, y, w, h = extents(title_field(note))
+    head = (x - 40, y - 10, w + 60, h + 20)   # the head's edge around its title
+    assert accent_pixels(head) == 0
+    inp.key('home')
+    inp.key('backspace')                    # the block selected
+    wait_until(lambda: accent_pixels(head) > w, what='the block drawn selected')
+    inp.key('right')                        # the caret back on y
+    wait_until(lambda: accent_pixels(head) == 0, what='the block drawn as before')
 
 
 def test_I22_a_find_match_in_a_collapsed_block_opens_it_while_current(app, inp):
@@ -391,6 +436,28 @@ def test_I28_a_drag_up_ending_on_a_collapsed_blocks_title_takes_it_whole(app, in
     # The block whole, never a part of its code unseen, and what is typed
     # goes in place of it and of the line.
     assert_saved(app, "paragraph('firstZ')")
+
+
+def titles(note):
+    """The titles of the note's titled blocks, top first."""
+    fields = wait_until(lambda: [a for a in find_all(note.frame, lambda a: name(a) == 'Code block title'
+                                                     and role(a) in ('entry', 'embedded')) if showing(a)],
+                        what='the title fields')
+    return sorted(fields, key=lambda a: extents(a)[1])
+
+
+def test_I28_a_drag_ending_on_the_first_of_two_collapsed_blocks_takes_it_alone(app, inp):
+    note = two_collapsed(app, inp)
+    inp.drag(char_point(note, 'x', 0), center(titles(note)[0]))
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['B' collapsed]('two') paragraph('y')")
+
+
+def test_I28_a_drag_up_ending_on_the_second_of_two_collapsed_blocks_takes_it_alone(app, inp):
+    note = two_collapsed(app, inp)
+    inp.drag(past_the_end(note, 'y'), center(titles(note)[1]))
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph('Z')")
 
 
 def test_I28_a_drag_in_a_titled_blocks_code_selects_what_it_passes(app, inp):
