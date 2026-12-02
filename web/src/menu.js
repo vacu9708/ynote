@@ -184,26 +184,41 @@ function about({version, author, notes, project}) {
 
 // Check for updates, asked only when clicked (ynote/updates.py): Checking…,
 // then that this is the latest, that GitHub could not be reached, with Try
-// again, or the newer versions, each with what it changed, and the way to
-// the release.
+// again, or the newer versions, each with what it changed. A Ynote its .deb
+// installed then downloads the newest one, and installs it in a terminal
+// (web_popup.py); run otherwise, Get it opens the release page.
 function updateState(state = {}) {
   const box = el('span', {class: 'about-update'});
-  const check = label => {
+  const act = (label, message, then) => {
     const button = el('span', {class: 'about-link', role: 'button'}, label);
     button.addEventListener('click', () => {
-      root.querySelector('.about-update').replaceWith(updateState({state: 'checking'}));
-      post({type: 'check-updates'});
+      if (then) root.querySelector('.about-update').replaceWith(updateState({state: then}));
+      post({type: message});
     });
     return button;
   };
-  if (state.state === 'checking') box.append(el('span', {class: 'about-dim'}, 'Checking…'));
-  else if (state.state === 'latest') box.append(el('span', {}, 'This is the latest version'));
-  else if (state.state === 'error') box.append(el('span', {class: 'about-dim'}, 'Could not reach GitHub'), check('Try again'));
-  else if (state.state === 'new') {
-    const open = el('span', {class: 'about-link', role: 'link'}, 'Get it', strokeIcon('open', 12));
-    open.addEventListener('click', () => post({type: 'pick', id: 'release'}));
-    box.append(el('span', {class: 'about-new'}, `Ynote ${state.releases[0].version} is out`), open);
-  } else box.append(check('Check for updates'));
+  const dim = text => el('span', {class: 'about-dim'}, text);
+  const out = () => el('span', {class: 'about-new'}, `Ynote ${state.version} is out`);
+  switch (state.state) {
+    case 'checking': box.append(dim('Checking…')); break;
+    case 'latest': box.append(el('span', {}, 'This is the latest version')); break;
+    case 'error': box.append(dim('Could not reach GitHub'), act('Try again', 'check-updates', 'checking')); break;
+    case 'new': {
+      if (state.canInstall) { box.append(out(), act('Download', 'download-update')); break; }
+      const open = el('span', {class: 'about-link', role: 'link'}, 'Get it', strokeIcon('open', 12));
+      open.addEventListener('click', () => post({type: 'pick', id: 'release'}));
+      box.append(out(), open);
+      break;
+    }
+    case 'downloading': box.append(dim(`Downloading Ynote ${state.version}…`)); break;
+    case 'download-failed': box.append(dim('The download failed'), act('Try again', 'download-update')); break;
+    case 'downloaded':
+      box.append(el('span', {title: state.file}, `${state.file} is in Downloads`), act('Install', 'install-update'));
+      break;
+    case 'installing': box.append(dim('Installing in a terminal…')); break;
+    case 'no-terminal': box.append(dim(`No terminal to install in. Run ${state.command}`)); break;
+    default: box.append(act('Check for updates', 'check-updates', 'checking'));
+  }
   return box;
 }
 
@@ -233,9 +248,9 @@ function releaseNotes(text) {
 function showUpdates(state) {
   const now = root.querySelector('.about-update');
   if (!now) return;
-  now.replaceWith(updateState(state));
+  const list = state.releases || [];
+  now.replaceWith(updateState({...state, version: list.length ? list[0].version : ''}));
   const releases = root.querySelector('.about-releases');
-  const list = state.state === 'new' ? state.releases : [];
   releases.hidden = !list.length;
   releases.replaceChildren(...list.map(r => el('div', {class: 'about-release'},
     el('div', {class: 'about-release-version'}, r.version),

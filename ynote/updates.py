@@ -1,13 +1,20 @@
-"""Whether a newer Ynote is out, and what each newer release changed.
+"""Whether a newer Ynote is out, what each newer release changed, and its
+package, downloaded and installed when asked.
 
 GitHub is asked only when Help's Check for updates is clicked, never by
-itself: Ynote does not reach the network unasked. Nothing is installed; the
-release page, which the result offers, has the package.
+itself: Ynote does not reach the network unasked. A Ynote installed from its
+.deb downloads the newest one into the Downloads folder when asked, and
+installs it in a terminal, where apt asks for the password, in sight; run
+otherwise, as from source, it offers the release page.
 """
 import json
 import os
 import re
+import shlex
+import urllib.parse
 import urllib.request
+
+from gi.repository import GLib
 
 from . import __version__
 
@@ -16,6 +23,10 @@ from . import __version__
 RELEASES_URL = 'https://api.github.com/repos/vacu9708/ynote/releases?per_page=30'
 # The release notes shown, at most: enough for any release.
 NOTES_CHARS = 4000
+# Where the project's packages are; a package anywhere else is not taken.
+PACKAGES_URL = 'https://github.com/vacu9708/ynote/releases/download/'
+# Where the .deb installs Ynote.
+INSTALLED_DIR = '/usr/share/ynote/'
 
 
 def version_of(text):
@@ -36,9 +47,72 @@ def newer_releases(releases, current=None):
         version = version_of(release.get('tag_name'))
         if version and version > mine:
             notes = release.get('body') if isinstance(release.get('body'), str) else ''
-            found.append((version, notes.strip()[:NOTES_CHARS]))
+            found.append((version, notes.strip()[:NOTES_CHARS], deb_url(release)))
     found.sort(reverse=True)
-    return [{'version': '.'.join(map(str, v)), 'notes': notes} for v, notes in found]
+    return [{'version': '.'.join(map(str, v)), 'notes': notes, 'deb': deb}
+            for v, notes, deb in found]
+
+
+def deb_url(release):
+    """The address of a release's .deb, where the project's packages are,
+    or ''. The tests serve releases of their own, with packages beside them
+    (YNOTE_RELEASES_URL)."""
+    for asset in release.get('assets') or []:
+        if not isinstance(asset, dict):
+            continue
+        url = asset.get('browser_download_url')
+        if not isinstance(url, str) or not url.endswith('.deb'):
+            continue
+        if url.startswith(PACKAGES_URL) or os.environ.get('YNOTE_RELEASES_URL'):
+            return url
+    return ''
+
+
+def installed_from_deb():
+    """Whether this Ynote is the one its .deb installed."""
+    return os.path.realpath(__file__).startswith(INSTALLED_DIR)
+
+
+def downloads_folder():
+    folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+    if not folder or os.path.realpath(folder) == os.path.realpath(os.path.expanduser('~')):
+        folder = os.path.expanduser('~/Downloads')
+    return folder
+
+
+def download(url, timeout=60):
+    """The package at url saved in the Downloads folder, under its own name,
+    as its path; OSError when it cannot be had, or is not a .deb (an error
+    page, say)."""
+    name = os.path.basename(urllib.parse.urlparse(url).path)
+    if not re.fullmatch(r'[\w.+-]+\.deb', name):
+        raise OSError(f'not a package name: {name!r}')
+    folder = downloads_folder()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name)
+    part = path + '.part'
+    request = urllib.request.Request(url, headers={'User-Agent': 'Ynote'})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response, open(part, 'wb') as f:
+            while True:
+                chunk = response.read(65536)
+                if not chunk:
+                    break
+                f.write(chunk)
+        with open(part, 'rb') as f:
+            # A .deb is an ar archive.
+            if f.read(8) != b'!<arch>\n':
+                raise OSError('not a .deb')
+        os.replace(part, path)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+    return path
+
+
+def install_command(path):
+    """What installs the package at path, run in a terminal."""
+    return f'sudo apt install {shlex.quote(path)}'
 
 
 def check(timeout=10):
@@ -55,4 +129,7 @@ def check(timeout=10):
     if not isinstance(releases, list):
         return {'state': 'error'}
     newer = newer_releases(releases)
-    return {'state': 'new', 'releases': newer} if newer else {'state': 'latest'}
+    if not newer:
+        return {'state': 'latest'}
+    return {'state': 'new', 'releases': newer,
+            'canInstall': bool(newer[0]['deb']) and installed_from_deb()}

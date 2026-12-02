@@ -11,6 +11,7 @@ GTK menu does: a click anywhere else closes it, and its keys are its own. The
 menu that follows typed text takes nothing: the note keeps the keys and
 passes on the ones that move in the menu (key()).
 """
+import os
 import sys
 import threading
 
@@ -19,7 +20,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib, Gtk
 
-from . import updates
+from . import run, updates
 from .web_view import call_js, new_web_view, unhandled
 
 # Between the menu and what it hangs from.
@@ -47,6 +48,8 @@ class WebPopup(Gtk.Window):
         self.view.show()
         self._ready = False
         self._waiting = None
+        # What Check for updates found, and the package once downloaded.
+        self._update = None
         self._owner = None
         self._anchor = None
         self._side = 'below'
@@ -278,6 +281,13 @@ class WebPopup(Gtk.Window):
             # Help's Check for updates: asked of GitHub away from the
             # window, which stays drawn meanwhile.
             threading.Thread(target=self._check_updates, daemon=True).start()
+        elif kind == 'download-update' and self._update and self._update.get('canInstall'):
+            # The page says what to do; the package, and where it goes, are
+            # the app's, from what GitHub said.
+            self._show_update(state='downloading')
+            threading.Thread(target=self._download_update, daemon=True).start()
+        elif kind == 'install-update' and self._update and self._update.get('path'):
+            self._install_update()
         else:
             unhandled(kind, 'menu.html')
 
@@ -286,10 +296,33 @@ class WebPopup(Gtk.Window):
         GLib.idle_add(self._updates_checked, result)
 
     def _updates_checked(self, result):
-        # Shown in Help's About, if Help is still open (menu.updates()).
-        if self._owner is not None:
-            call_js(self.view, 'menu.updates', result)
+        self._update = result
+        self._show_update()
         return False
+
+    def _show_update(self, **changes):
+        # Shown in Help's About, if Help is still open (menu.updates()).
+        self._update = dict(self._update or {}, **changes)
+        if self._owner is not None:
+            call_js(self.view, 'menu.updates', {k: v for k, v in self._update.items() if k != 'path'})
+
+    def _download_update(self):
+        try:
+            path = updates.download(self._update['releases'][0]['deb'])
+        except OSError as error:
+            print(f'ynote: the update could not be downloaded ({error})', file=sys.stderr)
+            GLib.idle_add(lambda: self._show_update(state='download-failed'))
+            return
+        GLib.idle_add(lambda: self._show_update(state='downloaded', path=path,
+                                                file=os.path.basename(path)))
+
+    def _install_update(self):
+        try:
+            run.run_in_terminal(updates.install_command(self._update['path']))
+        except run.NoTerminal:
+            self._show_update(state='no-terminal', command=updates.install_command(self._update['path']))
+            return
+        self._show_update(state='installing')
 
 
 _popup = None

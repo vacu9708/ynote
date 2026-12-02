@@ -67,10 +67,16 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - B15 Start at login turned off turns the autostart entry off, and it stays off on later starts
 - B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, and its project, which a click opens (T20)
 - B17 Help lists every action with keys or Markdown (T20)
-- B18 Check for updates, in Help's About, says when a newer Ynote is out, with what each newer release changed, newest first, and Get it opens the release
+- B18 Check for updates, in Help's About, says when a newer Ynote is out, with what each newer release changed, newest first, and Get it opens the release (B25, B26)
 - B19 Check for updates says when this is the latest version
 - B20 Check for updates says when GitHub cannot be reached, and Try again asks again
 - B21 Nothing is asked of GitHub until Check for updates is clicked
+- B22 Download, on a newer Ynote with a package, saves the newest .deb in the Downloads folder, and says so
+- B23 Install, once downloaded, installs it in a terminal, where apt asks for the password, in sight
+- B24 A download that is not a package is dropped, and Try again asks again
+- B25 A release with no package offers its page, as Get it
+- B26 A Ynote run from source, not installed from its .deb, offers the release page, not Download
+- B27 With no terminal to install in, the command to run is shown
 
 ## C. Hidden notes
 

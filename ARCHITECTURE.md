@@ -74,7 +74,7 @@ flowchart LR
 | `ynote/export.py` | Writes every note as a Markdown file of its own, with its images, into a new folder. |
 | `ynote/tray.py` | Loads the application indicator library and makes the tray indicator, which the desktop draws and positions. Also words the tray menu's labels. |
 | `ynote/run.py` | Runs a code block of shell commands in the user's terminal and shell, or without a terminal. |
-| `ynote/updates.py` | Whether a newer Ynote is out, and what each newer release changed, asked of GitHub when Help's Check for updates is clicked. |
+| `ynote/updates.py` | Whether a newer Ynote is out, what each newer release changed, and its package, downloaded and installed when asked, all when Help's Check for updates is clicked. |
 | `ynote/focus.py` | Brings a window forward at the X server's time, which GNOME takes as the user's own request. |
 | `ynote/wheel.py` | Where the X server has each mouse wheel, for the way a scroll went that GTK gives no amount. |
 | `ynote/models.py` | Fills defaults into saved note data, so older files still load. |
@@ -398,7 +398,11 @@ sequenceDiagram
   Help, the keyboard shortcuts made from the actions (`menus.helpPage()`) in
   two columns, then About: Ynote, its version and maker, where the notes are, the project, and
   Check for updates, which asks GitHub for the releases only when clicked, away from the window
-  (`updates.py`, from `web_popup.py`), and shows each newer one's notes. The tray menu lists the
+  (`updates.py`, from `web_popup.py`), and shows each newer one's notes. A Ynote its .deb installed
+  (under `/usr/share/ynote/`) then offers Download, which saves the newest package, from the
+  project's releases alone, in the Downloads folder after checking it is a .deb, and Install, which
+  runs `sudo apt install` on it in the user's terminal (`run.run_in_terminal()`), where the password
+  is asked in sight: Ynote never holds it. Run from source, it offers the release page. The tray menu lists the
   open and the hidden notes in a submenu each instead, which the desktop
   draws by the icon and closes. No menu opens from outside a note: on a Wayland desktop an X
   app knows neither where the pointer is over the shell nor of a click on
