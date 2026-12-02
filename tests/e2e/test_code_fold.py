@@ -44,7 +44,7 @@ def code_shown(note):
 
 def title_field(note):
     return wait_until(lambda: next((a for a in find_all(note.frame, lambda a: name(a) == 'Code block title'
-                                                        and role(a) in ('entry', 'text'))
+                                                        and role(a) in ('entry', 'embedded'))
                                     if showing(a)), None), what='the title field')
 
 
