@@ -560,19 +560,23 @@ def test_J3_a_question_mark_ends_an_address_pasted_stays_in_the_link(app, inp):
     wait_until(lambda: saved_link(app) == ('https://e.com/a/90?', 'https://e.com/a/90?'), what='the ? in the link')
 
 
-# By an address's link: keys from the start of 'ab https://e.com/a cd', then
-# X typed, and the line, each part with whether it is a link.
+# By an address's link, one piece as a file's is: keys from the start of
+# 'ab https://e.com/a cd', then X typed, and the line, each part with whether
+# it is a link.
+AB_, ADDR, CD_ = ('ab ', False), ('https://e.com/a', True), (' cd', False)
 BY_ADDRESS = {
-    'J2c Left from just before it goes one letter back': (['home'] + ['right'] * 3 + ['left'],
-                                                         [('abX ', False), ('https://e.com/a', True), (' cd', False)]),
-    'J2c Left from just after it goes into its last letter': (['end'] + ['left'] * 4,
-                                                             [('ab ', False), ('https://e.com/Xa', True), (' cd', False)]),
-    'J2c Shift+Left from just before it selects a letter back': (['home'] + ['right'] * 3 + ['shift+left'],
-                                                                [('abX', False), ('https://e.com/a', True), (' cd', False)]),
-    'J2c typed at its start goes before it': (['home'] + ['right'] * 3,
-                                             [('ab X', False), ('https://e.com/a', True), (' cd', False)]),
-    'J2c typed at its end goes after it': (['end'] + ['left'] * 3,
-                                          [('ab ', False), ('https://e.com/a', True), ('X cd', False)]),
+    'J2c Left from just before it goes one letter back': (
+        ['home'] + ['right'] * 3 + ['left'], [('abX ', False), ADDR, CD_]),
+    'J2c Left from just after it goes before it whole': (
+        ['end'] + ['left'] * 4, [('ab X', False), ADDR, CD_]),
+    'J2c Right from just before it goes after it whole': (
+        ['home'] + ['right'] * 4, [AB_, ADDR, ('X cd', False)]),
+    'J2c Shift+Left from just after it selects it whole': (
+        ['end'] + ['left'] * 3 + ['shift+left'], [('ab X cd', False)]),
+    'J2c Backspace after it takes it whole': (
+        ['end'] + ['left'] * 3 + ['backspace'], [('ab X cd', False)]),
+    'J2c Delete before it takes it whole': (
+        ['home'] + ['right'] * 3 + ['delete'], [('ab X cd', False)]),
 }
 
 
@@ -583,20 +587,21 @@ def test_by_an_address(app, inp, case):
     start(app, '', at=(200, 10))
     inp.type('ab https://e.com/a cd')
     wait_until(lambda: line_of(app, 0) and len(line_of(app, 0)) == 3, what='the address linked')
+    inp.key('home')
     for key in keys:
         inp.key(key)
     inp.type('X')
     wait_until(lambda: line_of(app, 0) == expected, what=f'the line as {expected}')
 
 
-def test_J2c_at_an_addresss_end_the_caret_is_drawn_after_it_out_of_its_frame(app, inp):
+def test_J2c_at_an_addresss_end_the_caret_is_drawn_after_it_out_of_its_ground(app, inp):
     from tests.e2e.test_files import dark_columns, line_of, line_shot
     from tests.e2e.test_more import box
     note = start(app, '', at=(200, 10))
     inp.type('ab https://e.com/a cd')
     wait_until(lambda: line_of(app, 0) and len(line_of(app, 0)) == 3, what='the address linked')
     inp.key('home')
-    for _ in range(3 + 15):              # the address's end
+    for _ in range(4):                   # past 'ab ', then over the address
         inp.key('right')
     by_it, left = line_shot(note)
     inp.key('end')
@@ -604,6 +609,20 @@ def test_J2c_at_an_addresss_end_the_caret_is_drawn_after_it_out_of_its_frame(app
     caret = [left + c for c in dark_columns(by_it, at_end)]
     x, _y, w, _h = box(note, '/a')
     assert caret and min(caret) >= x + w + 2, (caret, x + w)
+
+
+def test_J2c_up_into_an_address_puts_the_caret_at_its_nearer_end_never_in_its_text(app, inp):
+    from tests.e2e.test_files import line_of
+    start(app, '', at=(200, 10))
+    inp.type('abcdefghijkl\nab https://e.com/a cd')
+    wait_until(lambda: line_of(app, 1) and len(line_of(app, 1)) == 3, what='the address linked')
+    inp.key('ctrl+home')
+    for _ in range(9):                   # in the line's text, above the address's middle
+        inp.key('right')
+    inp.key('down')
+    inp.type('X')
+    wait_until(lambda: line_of(app, 1) in ([('ab X', False), ADDR, CD_], [AB_, ADDR, ('X cd', False)]),
+               what='X beside the address, not in it')
 
 
 def test_J2a_an_address_typed_becomes_a_link_as_a_space_ends_it(app, inp):
@@ -646,8 +665,9 @@ def test_J2b_a_link_shows_the_hand(app, inp):
 def test_J6_an_address_gets_text_of_its_own(app, inp):
     start(app, 'see https://e.com/a now', at=(200, 10))
     inp.key('home')
-    for _ in range(6):
+    for _ in range(4):
         inp.key('right')
+    inp.key('shift+right')               # the address, whole
     inp.key('ctrl+k')
     link_form(app)
     settle(0.3)
@@ -662,8 +682,9 @@ def test_J6_remove_link_leaves_text_that_a_click_does_not_open(app, inp):
     fake_browser(app.home)
     note = start(app, 'see https://e.com/a now', at=(200, 10))
     inp.key('home')
-    for _ in range(6):
+    for _ in range(4):
         inp.key('right')
+    inp.key('shift+right')               # the address, whole
     inp.key('ctrl+k')
     form = link_form(app)
     remove = wait_until(lambda: next(iter(find_all(form, lambda a: name(a) == 'Remove link')), None),

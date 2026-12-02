@@ -13,7 +13,7 @@ import {dropCursor} from 'prosemirror-dropcursor';
 import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
-import {linksPlugin, overChip, besideLink, deleteChip} from './links.js';
+import {linksPlugin, overChip, deleteChip} from './links.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -577,10 +577,10 @@ const keys = keymap({
   'ArrowDown': outOfCode('down'),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
-  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), besideLink(1)),
-  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1), besideLink(-1)),
-  'Shift-ArrowLeft': chainCommands(overChip(-1, true), besideLink(-1, true)),
-  'Shift-ArrowRight': chainCommands(overChip(1, true), besideLink(1, true)),
+  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1)),
+  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1)),
+  'Shift-ArrowLeft': overChip(-1, true),
+  'Shift-ArrowRight': overChip(1, true),
   'ArrowUp': outOfCode('up'),
   'Backspace': chainCommands(deleteChip(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
