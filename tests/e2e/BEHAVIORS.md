@@ -193,9 +193,10 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 
 - J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it
 - J2 A click on a link opens it, once; right-click changes it, so a click need not place the cursor
-- J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
+- J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports, and a ? it ends in, typed or pasted
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
+- J2c An address's link is drawn as a file's is, a chip with its icon, a link's, and its text edited as any text; by its start or end the caret is drawn out of it, where what is typed goes, and Left and Right step one letter from there
 - J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys (Ctrl+. is the input method's own emoji). The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white [px]
 - J5b Emoji are drawn larger than the text, without making their line taller [px]

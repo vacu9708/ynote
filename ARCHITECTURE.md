@@ -299,9 +299,10 @@ sequenceDiagram
   (`links.js`); Link… (Ctrl+K) gives a link text of its own, or changes or
   takes it away, in a form in the popup (`chrome.js` `openLink()`), and
   `[text](address)` typed makes one too. A click opens a link: its
-  right-click menu changes it. A file's or folder's link is drawn as one
-  piece, a chip, and edited as one: the caret goes around it, by images
-  that take no room on either side of it, never into its name. On the
+  right-click menu changes it. A link is drawn as a chip, its icon and
+  text on a ground: an address's text is edited as any text, a file's or
+  folder's link as one piece, the caret never in its name. By either end of a link
+  the caret is drawn out of it, by images that take no room beside it. On the
   clipboard, a link is a `links` range of the rich state, which
   `markdown.py` writes as `[text](address)` and reads back.
 - **Copy and paste.** The window keeps the clipboard. The page takes Ctrl+C,

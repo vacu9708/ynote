@@ -4,14 +4,15 @@
 // opens a link; its right-click menu changes it or takes it away, which
 // leaves its text as text. Notes saved before links were marks have their
 // addresses made links once as they open (convert.linkify()).
-import {Plugin, TextSelection} from 'prosemirror-state';
+import {Plugin, Selection, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {schema, linkKind} from './schema.js';
 
 // The same rules as ynote/links.py: a URL runs to a space or a character
-// that rarely ends one, and leaves out punctuation that ends the sentence.
+// that rarely ends one, and leaves out punctuation that ends the sentence,
+// not a ?, which an address can end in, as Confluence's edit addresses do.
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`]+/gi;
-const TRAILING = '.,;:!?\'"]}>';
+const TRAILING = '.,;:!\'"]}>';
 
 export function trimUrl(url) {
   for (;;) {
@@ -81,16 +82,16 @@ function linkify(trs, state) {
 // was going to. Its name could be typed into before, while the caret by its
 // icon stood where the typing did not go.
 
-// The file's or folder's link at pos: the one that ends there (side -1) or
-// starts there (side 1), or holds it. {from, to}, or null.
-function chipAt(doc, pos, side) {
+// The link at pos, a file's or folder's only if chips: the one that ends
+// there (side -1) or starts there (side 1), or holds it. {from, to}, or null.
+function linkAt(doc, pos, side, chips = false) {
   const $pos = doc.resolve(pos);
   const parent = $pos.parent;
   if (!parent.isTextblock) return null;
   const i = $pos.textOffset ? $pos.index() : $pos.index() + (side < 0 ? -1 : 0);
   if (i < 0 || i >= parent.childCount) return null;
-  const isChip = n => n.isText && n.marks.find(m => m.type === schema.marks.link && linkKind(m.attrs.href));
-  const mark = isChip(parent.child(i));
+  const child = parent.child(i);
+  const mark = child.isText && child.marks.find(m => m.type === schema.marks.link && (!chips || linkKind(m.attrs.href)));
   if (!mark) return null;
   let first = i, last = i;
   while (first > 0 && mark.isInSet(parent.child(first - 1).marks)) first--;
@@ -100,6 +101,14 @@ function chipAt(doc, pos, side) {
   let to = from;
   for (let k = first; k <= last; k++) to += parent.child(k).nodeSize;
   return {from, to};
+}
+
+const chipAt = (doc, pos, side) => linkAt(doc, pos, side, true);
+
+// Whether pos is at a link's start or end.
+function atLinkEdge(doc, pos) {
+  const before = linkAt(doc, pos, -1), after = linkAt(doc, pos, 1);
+  return (before && before.to === pos) || (after && after.from === pos);
 }
 
 // The chip pos is strictly inside of, or null.
@@ -121,6 +130,25 @@ export const overChip = (dir, extend = false) => (state, dispatch) => {
   if (dispatch) {
     dispatch(state.tr.setSelection(TextSelection.create(state.doc, extend ? sel.anchor : to, to)).scrollIntoView());
   }
+  return true;
+};
+
+// Left (dir -1) or Right one step from a link's start or end, Shift with
+// them (extend) too: the browser's own step there went over the image beside
+// the link (caretPlaces()), where the caret stays, and seemed to do nothing.
+export const besideLink = (dir, extend = false) => (state, dispatch) => {
+  const sel = state.selection;
+  if (!(sel instanceof TextSelection) || (!extend && !sel.empty)) return false;
+  const {doc} = state;
+  const {$head, head} = sel;
+  if (!atLinkEdge(doc, head)) return false;
+  let to = head + dir;
+  if ($head.parentOffset + dir < 0 || $head.parentOffset + dir > $head.parent.content.size) {
+    const next = Selection.findFrom(doc.resolve(dir < 0 ? $head.before() : $head.after()), dir, true);
+    if (!next) return false;
+    to = next.head;
+  }
+  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(doc, extend ? sel.anchor : to, to)).scrollIntoView());
   return true;
 };
 
@@ -156,9 +184,10 @@ function outOfChips(trs, old, state) {
   return state.tr.setSelection(TextSelection.create(doc, newAnchor, newHead));
 }
 
-// The caret's places beside a chip, an empty image on each side, out of
-// the link: the browser can then draw the caret by the chip, out of its
-// ground, where what is typed goes (outsideChip()).
+// The caret's places beside a link, an empty image on each side, out of
+// it: the browser can then draw the caret by the link, out of its frame,
+// where what is typed goes, as a link does not grow by what is typed at its
+// ends (outsideLink()).
 function caretPlace() {
   const img = document.createElement('img');
   img.className = 'caret-place';
@@ -175,14 +204,14 @@ function caretPlaces(doc) {
     if (!node.isTextblock) return true;
     let at = pos + 1;
     node.forEach(child => {
-      const chip = chipAt(doc, at, 1);
-      if (chip && chip.from === at) {
+      const link = linkAt(doc, at, 1);
+      if (link && link.from === at) {
         // Raw: an image ProseMirror leaves editable, as one in the text,
         // which the browser takes as a place for the caret beside. Side -1
         // for both, and no marks, out of the link: ProseMirror then puts
         // its caret at either end after the image, not in the link.
-        decos.push(Decoration.widget(chip.from, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-before'}),
-          Decoration.widget(chip.to, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-after'}));
+        decos.push(Decoration.widget(link.from, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-before'}),
+          Decoration.widget(link.to, caretPlace, {side: -1, marks: [], raw: true, key: 'caret-after'}));
       }
       at += child.nodeSize;
     });
@@ -191,25 +220,25 @@ function caretPlaces(doc) {
   return DecorationSet.create(doc, decos);
 }
 
-// ProseMirror puts a caret at a chip's start or end in the link, where the
-// browser draws it in the chip's ground, by its icon or its name: it goes
-// out of the link, before or after it.
-function outsideChip(view) {
+// The browser puts a caret at a link's start or end in the link, as Up,
+// Down, or a step in from its name put it, and draws it in the link's
+// frame, by its icon or its text: it goes out of the link, before or after
+// it. A caret within an address's text stays.
+function outsideLink(view) {
   if (view.composing || !view.hasFocus()) return;
   const sel = view.dom.ownerDocument.getSelection();
-  if (!sel.isCollapsed || !sel.anchorNode) return;
+  if (!sel.isCollapsed || !sel.anchorNode || !view.state.selection.empty) return;
   const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-  const link = node && node.closest('.link.file, .link.folder');
+  const link = node && node.closest('.link');
   if (!link || !view.dom.contains(link)) return;
   const {head} = view.state.selection;
-  const chip = chipAt(view.state.doc, head, 1);
-  // Before: after the image before it. After: after the image after it, as
-  // the browser draws a caret between the link and that image at the end
-  // of the link's text.
+  const start = view.posAtDOM(link, 0), end = view.posAtDOM(link, link.childNodes.length);
+  if (head !== start && head !== end) return;
+  // Before: after the image before it. After: after the image after it.
   const nodes = link.parentNode.childNodes;
   const index = Array.prototype.indexOf.call(nodes, link);
   const after = nodes[index + 1] && nodes[index + 1].classList && nodes[index + 1].classList.contains('caret-place');
-  sel.collapse(link.parentNode, chip && chip.from === head ? index : index + (after ? 2 : 1));
+  sel.collapse(link.parentNode, head === start ? index : index + (after ? 2 : 1));
 }
 
 export function linksPlugin(open) {
@@ -229,7 +258,7 @@ export function linksPlugin(open) {
       },
     },
     view(view) {
-      const keep = () => outsideChip(view);
+      const keep = () => outsideLink(view);
       document.addEventListener('selectionchange', keep);
       return {update: keep, destroy: () => document.removeEventListener('selectionchange', keep)};
     },

@@ -546,6 +546,66 @@ def test_J3_a_link_leaves_out_the_punctuation_after_it(app, inp):
     assert opened_by_click(app, inp, note, 70) == 'https://example.com:8080/a?b=(c)'
 
 
+def test_J3_a_question_mark_ends_an_address_typed_stays_in_the_link(app, inp):
+    start(app, '', at=(200, 10))
+    inp.type('https://e.com/a/90? ok')
+    wait_until(lambda: saved_link(app) == ('https://e.com/a/90?', 'https://e.com/a/90?'), what='the ? in the link')
+
+
+def test_J3_a_question_mark_ends_an_address_pasted_stays_in_the_link(app, inp):
+    from tests.e2e.driver import set_clipboard
+    start(app, '', at=(200, 10))
+    set_clipboard('https://e.com/a/90?')
+    inp.key('ctrl+v')
+    wait_until(lambda: saved_link(app) == ('https://e.com/a/90?', 'https://e.com/a/90?'), what='the ? in the link')
+
+
+# By an address's link: keys from the start of 'ab https://e.com/a cd', then
+# X typed, and the line, each part with whether it is a link.
+BY_ADDRESS = {
+    'J2c Left from just before it goes one letter back': (['home'] + ['right'] * 3 + ['left'],
+                                                         [('abX ', False), ('https://e.com/a', True), (' cd', False)]),
+    'J2c Left from just after it goes into its last letter': (['end'] + ['left'] * 4,
+                                                             [('ab ', False), ('https://e.com/Xa', True), (' cd', False)]),
+    'J2c Shift+Left from just before it selects a letter back': (['home'] + ['right'] * 3 + ['shift+left'],
+                                                                [('abX', False), ('https://e.com/a', True), (' cd', False)]),
+    'J2c typed at its start goes before it': (['home'] + ['right'] * 3,
+                                             [('ab X', False), ('https://e.com/a', True), (' cd', False)]),
+    'J2c typed at its end goes after it': (['end'] + ['left'] * 3,
+                                          [('ab ', False), ('https://e.com/a', True), ('X cd', False)]),
+}
+
+
+@pytest.mark.parametrize('case', list(BY_ADDRESS))
+def test_by_an_address(app, inp, case):
+    from tests.e2e.test_files import line_of
+    keys, expected = BY_ADDRESS[case]
+    start(app, '', at=(200, 10))
+    inp.type('ab https://e.com/a cd')
+    wait_until(lambda: line_of(app, 0) and len(line_of(app, 0)) == 3, what='the address linked')
+    for key in keys:
+        inp.key(key)
+    inp.type('X')
+    wait_until(lambda: line_of(app, 0) == expected, what=f'the line as {expected}')
+
+
+def test_J2c_at_an_addresss_end_the_caret_is_drawn_after_it_out_of_its_frame(app, inp):
+    from tests.e2e.test_files import dark_columns, line_of, line_shot
+    from tests.e2e.test_more import box
+    note = start(app, '', at=(200, 10))
+    inp.type('ab https://e.com/a cd')
+    wait_until(lambda: line_of(app, 0) and len(line_of(app, 0)) == 3, what='the address linked')
+    inp.key('home')
+    for _ in range(3 + 15):              # the address's end
+        inp.key('right')
+    by_it, left = line_shot(note)
+    inp.key('end')
+    at_end, _left = line_shot(note)
+    caret = [left + c for c in dark_columns(by_it, at_end)]
+    x, _y, w, _h = box(note, '/a')
+    assert caret and min(caret) >= x + w + 2, (caret, x + w)
+
+
 def test_J2a_an_address_typed_becomes_a_link_as_a_space_ends_it(app, inp):
     start(app, '', at=(200, 10))
     inp.type('see https://e.com/a')

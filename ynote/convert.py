@@ -30,9 +30,9 @@ def paragraph(content=None):
 
 # An http or https address in text, as links.js finds one: it runs to a
 # space or a character that rarely ends one, and leaves out punctuation that
-# ends the sentence.
+# ends the sentence, not a ?, which an address can end in.
 _URL_RE = re.compile(r'\bhttps?://[^\s<>"\'`]+', re.I)
-_TRAILING = '.,;:!?\'"]}>'
+_TRAILING = '.,;:!\'"]}>'
 
 
 def _trim_url(url):
