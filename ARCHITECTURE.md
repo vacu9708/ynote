@@ -292,9 +292,12 @@ sequenceDiagram
   `views.js`). Its code, unseen, is never where the caret is: arrows go
   over it, making an empty line where none is past it, as at a code
   block's edge (`overCollapsed()` in `editor.js`), a selection's end takes
-  it whole, and not a collapsed block right after it, and it is drawn
-  selected; Backspace or Delete beside it selects it before taking it, or
-  takes away an empty line instead (`codefold.js`). A drag over a block's
+  it whole and goes on into a line next to it, or else stays at its edge,
+  taking in nothing beyond, and it is drawn selected; Shift with Up or Down
+  goes over it so too (`extendOverCollapsed()`), as the browser, finding no
+  text in it, went on into what came after. Backspace or Delete beside it
+  selects it before taking it, taking away an empty line first
+  (`codefold.js`). A drag over a block's
   head, which is not text, is the note's, not the browser's, which lost
   the caret there: it ends at the block's code. Find opens it while a
   match in it is the current one, as a folded expand. Collapsing is not an

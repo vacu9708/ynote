@@ -269,9 +269,14 @@ function extendDivider(dir, state, dispatch, view) {
   const beside = dir === 'down' ? $edge.nodeAfter : $edge.nodeBefore;
   if (!beside || beside.type !== horizontal_rule) return false;
   const past = dir === 'down' ? $edge.pos + beside.nodeSize : $edge.pos - beside.nodeSize;
-  const next = Selection.findFrom(state.doc.resolve(past), dir === 'down' ? 1 : -1, true);
+  // A collapsed code block past it is a line of its own too: the end stops
+  // at its edge, not taking it in (extendOverCollapsed()).
+  const $past = state.doc.resolve(past);
+  const then = dir === 'down' ? $past.nodeAfter : $past.nodeBefore;
+  const next = then && isCollapsed(then) ? $past : Selection.findFrom($past, dir === 'down' ? 1 : -1, true);
   if (!next) return false;
-  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, next.head)).scrollIntoView());
+  const head = next instanceof Selection ? next.head : next.pos;
+  if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, head)).scrollIntoView());
   return true;
 }
 
@@ -289,12 +294,23 @@ function cursorAfter(state, dispatch, pos) {
     if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, pos + 1)).scrollIntoView());
     return true;
   }
-  if (dispatch) {
-    const tr = state.tr.insert(pos, paragraph.create());
-    tr.setSelection(TextSelection.create(tr.doc, pos + 1));
-    dispatch(tr.setMeta(tempKey, pos).setMeta('addToHistory', false).scrollIntoView());
-  }
+  if (dispatch) dispatch(tempLineAt(state, pos));
   return true;
+}
+
+// An empty line made at pos, with the cursor on it, that goes again if
+// left as it is. One made before it, still empty, goes now: it was left
+// for this one, as Left twice from between two collapsed blocks first in a
+// note, and was left behind.
+function tempLineAt(state, pos) {
+  const tr = state.tr;
+  const old = tempKey.getState(state);
+  const oldLine = old == null ? null : state.doc.nodeAt(old);
+  if (oldLine && oldLine.type === paragraph && !oldLine.content.size) tr.delete(old, old + oldLine.nodeSize);
+  const at = tr.mapping.map(pos);
+  tr.insert(at, paragraph.create());
+  tr.setSelection(TextSelection.create(tr.doc, at + 1));
+  return tr.setMeta(tempKey, at).setMeta('addToHistory', false).scrollIntoView();
 }
 
 const tempLinePlugin = new Plugin({
@@ -326,11 +342,7 @@ const tempLinePlugin = new Plugin({
 function cursorBefore(state, dispatch, pos) {
   const prev = state.doc.resolve(pos).nodeBefore;
   if (prev && (prev.type === paragraph || prev.type === heading)) return false;
-  if (dispatch) {
-    const tr = state.tr.insert(pos, paragraph.create());
-    tr.setSelection(TextSelection.create(tr.doc, pos + 1));
-    dispatch(tr.setMeta(tempKey, pos).setMeta('addToHistory', false).scrollIntoView());
-  }
+  if (dispatch) dispatch(tempLineAt(state, pos));
   return true;
 }
 
@@ -361,6 +373,86 @@ function overCollapsed(dir, key) {
       return true;
     }
     return dir > 0 ? cursorAfter(state, dispatch, edge) : cursorBefore(state, dispatch, edge);
+  };
+}
+
+// Shift+Up or Down from a line beside collapsed code blocks, or from
+// between two: the selection's end goes over all that follow one another,
+// as Up and Down go, to the edge of the line past them, or to their own
+// edge when no line is there. The browser, seeing no text in them, went on
+// into what came after, and took a code block's first line with them. An
+// end at such an edge, beside a block that is not collapsed, goes on into
+// the text of the block, where the browser loses its way.
+function extendOverCollapsed(dir, key) {
+  return (state, dispatch, view) => {
+    const sel = state.selection;
+    if (!(sel instanceof TextSelection) || !view) return false;
+    const $head = sel.$head;
+    let block;
+    if ($head.parent.inlineContent) {
+      if (!view.endOfTextblock(key)) return false;
+      block = collapsedBeside($head, dir);
+    } else {
+      const node = dir > 0 ? $head.nodeAfter : $head.nodeBefore;
+      if (!node) return true;
+      if (!isCollapsed(node)) {
+        // A table is taken whole, as a line, to the edge past it: its
+        // cells took a selection from outside as only those it reached.
+        const past = dir > 0 ? $head.pos + node.nodeSize : $head.pos - node.nodeSize;
+        const into = node.type.name === 'table' ? edgeOrLine(state.doc, past, dir) : Selection.findFrom($head, dir, true)?.head;
+        if (into != null && dispatch) {
+          dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, into)).scrollIntoView());
+        }
+        return true;
+      }
+      block = {pos: dir > 0 ? $head.pos : $head.pos - node.nodeSize, node};
+    }
+    if (!block) return false;
+    const beyond = pos => { const $p = state.doc.resolve(pos); return dir > 0 ? $p.nodeAfter : $p.nodeBefore; };
+    let edge = dir > 0 ? block.pos + block.node.nodeSize : block.pos;
+    while (beyond(edge) && isCollapsed(beyond(edge))) edge += dir * beyond(edge).nodeSize;
+    const head = edgeOrLine(state.doc, edge, dir);
+    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.anchor, head)).scrollIntoView());
+    return true;
+  };
+}
+
+// Past a block, at edge: into the line there, at its near edge, or the
+// edge itself when no line is there.
+function edgeOrLine(doc, edge, dir) {
+  const $edge = doc.resolve(edge);
+  const next = dir > 0 ? $edge.nodeAfter : $edge.nodeBefore;
+  return next && (next.type === paragraph || next.type === heading) ? edge + dir : edge;
+}
+
+// Ctrl+Home in a note that starts with a collapsed code block: the cursor
+// goes above it, on an empty line made there, as Up from below puts it; with
+// Shift, the selection takes it in, to the note's start. The browser,
+// finding no text in it, left the cursor where it was.
+function toNoteStart(extend) {
+  return (state, dispatch) => {
+    const first = state.doc.firstChild;
+    if (!first || !isCollapsed(first)) return false;
+    if (dispatch) {
+      dispatch(extend ? state.tr.setSelection(TextSelection.create(state.doc, state.selection.anchor, 0)).scrollIntoView()
+        : tempLineAt(state, 0));
+    }
+    return true;
+  };
+}
+
+// Left or Right on a selection whose end is at a block's edge, with no line
+// there, as beside a collapsed code block: the cursor goes to that end on
+// an empty line made there, as Left and Right over the block put it. The
+// browser put it back at the selection's other end, or into a line near.
+function collapseToEdge(dir) {
+  return (state, dispatch) => {
+    const sel = state.selection;
+    if (sel.empty || !(sel instanceof TextSelection)) return false;
+    const $end = dir > 0 ? sel.$to : sel.$from;
+    if ($end.parent.inlineContent) return false;
+    if (dispatch) dispatch(tempLineAt(state, $end.pos));
+    return true;
   };
 }
 
@@ -534,7 +626,9 @@ function shownEnd(doc, pos) {
 }
 
 // Backspace at the very start of what comes right after an expand goes to
-// the end of the expand's last line shown, taking an empty line away. A
+// the end of the expand's last line shown, taking an empty line away; a
+// collapsed code block last in it is selected, as Backspace right after one
+// selects it (selectCollapsed()), where the cursor went on to the title. A
 // list item leaves its list first, and empty code becomes a line, as
 // anywhere (backspaceInItem(), backspaceInEmptyCode()).
 function backspaceAfterExpand(state, dispatch) {
@@ -549,7 +643,9 @@ function backspaceAfterExpand(state, dispatch) {
     const tr = state.tr;
     const line = $cursor.parent;
     if (d === $cursor.depth && line.type === paragraph && !line.content.size) tr.delete(start, $cursor.after());
-    tr.setSelection(TextSelection.create(tr.doc, shownEnd(tr.doc, start - before.nodeSize)));
+    const last = before.attrs.open && before.lastChild;
+    tr.setSelection(last && isCollapsed(last) ? NodeSelection.create(tr.doc, start - 1 - last.nodeSize)
+      : TextSelection.create(tr.doc, shownEnd(tr.doc, start - before.nodeSize)));
     dispatch(tr.scrollIntoView());
   }
   return true;
@@ -606,10 +702,12 @@ const keys = keymap({
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
   'ArrowDown': chainCommands(outOfCode('down'), overCollapsed(1, 'down')),
-  'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
-  'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
-  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), overCollapsed(1, 'right')),
-  'ArrowLeft': chainCommands(leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
+  'Shift-ArrowDown': chainCommands(extendInCode('down'), extendOverCollapsed(1, 'down'), extendPastDivider('down')),
+  'Shift-ArrowUp': chainCommands(extendInCode('up'), extendOverCollapsed(-1, 'up'), extendPastDivider('up')),
+  'Mod-Home': toNoteStart(false),
+  'Shift-Mod-Home': toNoteStart(true),
+  'ArrowRight': chainCommands(collapseToEdge(1), rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), overCollapsed(1, 'right')),
+  'ArrowLeft': chainCommands(collapseToEdge(-1), leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
   'Shift-ArrowLeft': overChip(-1, true),
   'Shift-ArrowRight': overChip(1, true),
   'ArrowUp': chainCommands(outOfCode('up'), overCollapsed(-1, 'up')),

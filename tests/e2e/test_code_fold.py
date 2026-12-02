@@ -4,7 +4,7 @@ Each note is typed: a line, a code block, and a line after it.
 """
 from tests.e2e.driver import Atspi, center, clipboard_text, extents, find_all, name, role, screenshot, \
     set_clipboard, settle, showing, wait_until
-from tests.e2e.web import assert_saved, start, text_holding
+from tests.e2e.web import assert_saved, choose, start, text_holding
 
 CODE = 'make all'
 
@@ -147,28 +147,36 @@ def test_I21_delete_before_a_collapsed_block_selects_it_then_takes_it(app, inp):
     assert_saved(app, "paragraph('x') paragraph('y')")
 
 
-def test_I21_backspace_on_a_line_made_between_collapsed_blocks_takes_the_line(app, inp):
+def test_I21_backspace_on_an_empty_line_after_a_collapsed_block_takes_the_line_then_selects_it(app, inp):
     two_collapsed(app, inp)
     inp.key('ctrl+home')
     inp.key('end')
     inp.key('right')                        # a line made between A and B
-    inp.key('backspace')                    # the line goes, A stays unselected
-    inp.type('Z')
-    assert_saved(app, "paragraph('xZ') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+    inp.type('M')
+    inp.key('backspace')                    # an empty line, kept
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph() "
+                      "code_block['B' collapsed]('two') paragraph('y')")
+    inp.key('backspace')                    # the line goes, A selected
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
                       "paragraph('y')")
+    inp.key('backspace')                    # A goes
+    assert_saved(app, "paragraph('x') code_block['B' collapsed]('two') paragraph('y')")
 
 
-def test_I21_delete_on_an_empty_line_between_collapsed_blocks_takes_the_line(app, inp):
+def test_I21_delete_on_an_empty_line_before_a_collapsed_block_takes_the_line_then_selects_it(app, inp):
     two_collapsed(app, inp)
     inp.key('ctrl+home')
     inp.key('end')
     inp.key('right')
     inp.type('M')
-    inp.key('backspace')                    # an empty line now kept
-    inp.key('delete')                       # it goes, B stays unselected
-    inp.type('Z')
+    inp.key('backspace')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph() "
+                      "code_block['B' collapsed]('two') paragraph('y')")
+    inp.key('delete')                       # the line goes, B selected
     assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
-                      "paragraph('Zy')")
+                      "paragraph('y')")
+    inp.key('delete')                       # B goes
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph('y')")
 
 
 def accent_pixels(box):
@@ -460,6 +468,71 @@ def test_I28_a_drag_up_ending_on_the_second_of_two_collapsed_blocks_takes_it_alo
     assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph('Z')")
 
 
+def test_I28_a_drag_ending_on_the_second_of_two_collapsed_blocks_takes_both(app, inp):
+    note = two_collapsed(app, inp)
+    inp.drag(char_point(note, 'x', 0), center(titles(note)[1]))
+    inp.type('Z')
+    assert_saved(app, "paragraph('Zy')")
+
+
+def first_two_collapsed(app, inp):
+    """Two collapsed blocks first in a note, one after the other, and a
+    line."""
+    note = start(app, '')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')                         # out, onto the last line
+    inp.type('```')
+    inp.type('two')
+    inp.key('ctrl+end')
+    inp.type('y')
+    assert_saved(app, "code_block('one') code_block('two') paragraph('y')")
+    for title in ('A', 'B'):
+        note.press('Collapse block')
+        inp.type(title)
+        inp.key('enter')
+    assert_saved(app, "code_block['A' collapsed]('one') code_block['B' collapsed]('two') paragraph('y')")
+    return note
+
+
+def test_I28_a_drag_up_to_a_collapsed_block_first_in_a_note_takes_all_it_passes(app, inp):
+    note = first_two_collapsed(app, inp)
+    inp.drag(past_the_end(note, 'y'), center(titles(note)[0]))
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z')")
+
+
+def test_I28_shift_down_over_a_collapsed_block_leaves_code_after_it(app, inp):
+    note = start(app, 'x')
+    inp.key('enter')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')
+    inp.type('```')
+    inp.type('two')
+    inp.key('ctrl+end')
+    inp.type('y')
+    note.press('Collapse block')            # the first block's
+    inp.type('A')
+    inp.key('enter')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block('two') paragraph('y')")
+    inp.key('ctrl+home')
+    inp.key('shift+down')                   # x and A, not into the code after
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block('two') paragraph('y')")
+
+
+def test_I20_a_line_made_and_left_for_another_goes(app, inp):
+    first_two_collapsed(app, inp)
+    inp.key('ctrl+end')
+    inp.key('home')
+    inp.key('left')                         # a line made between A and B
+    inp.key('left')                         # one made above A, the first gone
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "paragraph('y')")
+
+
 def test_I28_a_drag_in_a_titled_blocks_code_selects_what_it_passes(app, inp):
     note = collapsed(app, inp)
     note.press('Expand block')
@@ -477,3 +550,96 @@ def test_I28_a_drag_ending_on_a_titled_blocks_head_ends_at_its_code(app, inp):
     inp.type('Z')
     # The line and the code joined, as from a line into any code block.
     assert_saved(app, f"paragraph({'fiZ' + CODE!r}) paragraph('last')")
+
+
+def test_I20_ctrl_home_above_a_collapsed_block_first_in_a_note_makes_a_line_there(app, inp):
+    first_two_collapsed(app, inp)
+    inp.key('ctrl+home')
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "paragraph('y')")
+
+
+def test_I20_ctrl_shift_home_takes_a_collapsed_block_first_in_a_note(app, inp):
+    first_two_collapsed(app, inp)
+    inp.key('ctrl+shift+home')
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z')")
+
+
+def one_collapsed_then_code(app, inp):
+    """A line, a collapsed block, an open code block right after it, and a
+    line."""
+    note = start(app, 'x')
+    inp.key('enter')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')
+    inp.type('```')
+    inp.type('two')
+    inp.key('ctrl+end')
+    inp.type('y')
+    note.press('Collapse block')            # the first block's
+    inp.type('A')
+    inp.key('enter')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block('two') paragraph('y')")
+    return note
+
+
+def test_I28_right_on_a_selection_ending_at_a_collapsed_blocks_edge_makes_a_line_there(app, inp):
+    one_collapsed_then_code(app, inp)
+    inp.key('ctrl+home')
+    inp.key('shift+down')                   # x and A, to A's edge
+    inp.key('right')
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph('Z') code_block('two') "
+                      "paragraph('y')")
+
+
+def test_I28_left_on_a_selection_ending_at_a_collapsed_blocks_edge_makes_a_line_there(app, inp):
+    first_two_collapsed(app, inp)
+    inp.key('ctrl+end')
+    inp.key('shift+up')                     # y, B, and A, to the note's start
+    inp.key('left')
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "paragraph('y')")
+
+
+def test_I28_shift_down_over_a_divider_stops_at_a_collapsed_blocks_edge(app, inp):
+    note = start(app, 'x\n---\ny')
+    inp.key('ctrl+end')
+    inp.key('home')
+    inp.key('enter')                        # an empty line above y
+    inp.key('up')
+    inp.type('```')
+    inp.type('one')
+    note.press('Collapse block')
+    inp.type('A')
+    inp.key('enter')
+    assert_saved(app, "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') paragraph('y')")
+    inp.key('ctrl+home')
+    inp.key('shift+down')                   # x and the divider, not A
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['A' collapsed]('one') paragraph('y')")
+
+
+def test_I21_backspace_after_an_expand_ending_in_a_collapsed_block_selects_it(app, inp):
+    note = start(app, 'x')
+    inp.key('enter')
+    note.press('More to insert')
+    choose(app, 'Expand')
+    inp.type('T')
+    inp.key('down')                         # into the expand
+    inp.type('```')
+    inp.type('one')
+    note.press('Collapse block')
+    inp.type('A')
+    inp.key('enter')
+    inp.key('ctrl+end')                     # the line after the expand
+    inp.type('y')
+    assert_saved(app, "paragraph('x') expand(expand_title('T') code_block['A' collapsed]('one')) paragraph('y')")
+    inp.key('home')
+    inp.key('backspace')                    # A selected
+    inp.key('backspace')                    # A goes, the title stays
+    assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph()) paragraph('y')")

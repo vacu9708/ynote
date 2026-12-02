@@ -209,15 +209,15 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - I17 Collapse block, on a block, asks for its title in place; Enter collapses the block to it, with Run and Copy, and it opens collapsed; a caret in it goes after it
 - I18 Esc, or Enter with no title, leaves the block as it was
 - I19 A titled block's chevron expands and collapses it, keeping the title; Ctrl+Z takes back naming and collapsing in one step
-- I20 Left, Right, Up, and Down go over a collapsed block, as over one line, and Up and Down over collapsed blocks one after another; where no line is, as between two or above one first in a note, Left, Right, Up, or Down makes one, which goes again if left empty; Shift with them selects a collapsed block whole
-- I21 Backspace after a collapsed block, or Delete before it, selects it, and the next takes it away: its code never joins a line; on an empty line, they take the line away instead, the caret going over the block
+- I20 Left, Right, Up, and Down go over a collapsed block, as over one line, and Up and Down over collapsed blocks one after another; where no line is, as between two or above one first in a note, Left, Right, Up, or Down makes one, which goes again if left empty, or when another is made; Ctrl+Home above one first in a note makes one too, and Ctrl+Shift+Home takes it in; Shift with them selects a collapsed block whole
+- I21 Backspace after a collapsed block, or Delete before it, selects it, and the next takes it away: its code never joins a line; on an empty line, they take the line away and select the block; Backspace after an expand ending in one selects it too
 - I22 A find match in a collapsed block opens it while it is the current match, and it collapses again after
 - I23 Copy as Markdown takes a collapsed block as plain code, without its title
 - I24 A title emptied expands the block
 - I25 A title changed is kept, and Enter puts the caret back in the text
 - I26 A collapsed block copied is pasted collapsed, with its title
 - I27 Up, Down, Left, and Right go by a titled block's head as by any code block's edge, never into its title
-- I28 A drag over a collapsed block, or ending on its title, down or up, selects it whole, never a part of its code, and of two one after another, the one it ends on alone; what is typed then goes in its place; one ending on an open block's head ends at its code; a drag in a titled block's code selects what it passes
+- I28 A drag over a collapsed block, or ending on its title, down or up, selects it whole, never a part of its code, and of two one after another, the one it ends on alone; what is typed then goes in its place; past it, by a drag or by Shift with Up or Down, a selection's end goes into the line next to it, or else stays at its edge, taking in no code, divider, table, or expand beyond it, and Left or Right then makes a line there; one ending on an open block's head ends at its code; a drag in a titled block's code selects what it passes
 - I29 A collapsed block selected, by Backspace or Delete beside it or in a selection, is drawn selected [px]
 
 ## J. Dividers, links, emoji

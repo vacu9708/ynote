@@ -49,13 +49,16 @@ function outOfCollapsed(trs, old, state) {
   const anchor = a ? (forward ? a.pos : a.pos + a.node.nodeSize) : sel.anchor;
   const head = h ? (forward ? h.pos + h.node.nodeSize : h.pos) : sel.head;
   // The nearest place for the end on the way out, past the block: the
-  // next line; but right against another collapsed block, the end stays
-  // between the two, so each block is taken by itself, not the next with
-  // it, whose code would be where the end went.
+  // edge of the line next to it, as at the end of a line. Next to anything
+  // else, another collapsed block, code, a divider, a table, an expand, or
+  // the note's edge, the end stays at the block's edge: going on to the
+  // nearest text took in what was between, as the next collapsed block
+  // whole, and what was typed then joined code or a cell to a line.
+  const line = node => node.type === schema.nodes.paragraph || node.type === schema.nodes.heading;
   const near = (pos, dir) => {
     const $pos = doc.resolve(pos);
     const next = dir > 0 ? $pos.nodeAfter : $pos.nodeBefore;
-    if (next && isCollapsed(next)) return pos;
+    if (next ? !line(next) : !$pos.depth) return pos;
     const found = Selection.findFrom($pos, dir, true);
     return found ? found.head : null;
   };
@@ -80,9 +83,9 @@ export function collapsedBeside($cursor, dir) {
 // Backspace at the start of the line right after a collapsed block (dir
 // -1), or Delete at the end of the line right before one, selects it, so
 // the next takes it away: its text, unseen, never joins the line. An
-// empty line, with nothing to join, goes instead, as an empty line does,
-// and the caret over the block, as Left or Right puts it: so a line made
-// between two collapsed blocks is taken away as it was made.
+// empty line, with nothing to join, goes too, as after a divider or an
+// image: so a line made between two collapsed blocks is taken away as it
+// was made, and a Backspace held goes on up the note.
 export const selectCollapsed = dir => (state, dispatch) => {
   const {$cursor} = state.selection;
   if (!$cursor) return false;
@@ -94,8 +97,7 @@ export const selectCollapsed = dir => (state, dispatch) => {
       && $cursor.node(d - 1).canReplace($cursor.index(d - 1), $cursor.indexAfter(d - 1))) {
     if (dispatch) {
       const tr = state.tr.delete($cursor.before(d), $cursor.after(d));
-      const moved = {pos: tr.mapping.map(block.pos, dir < 0 ? -1 : 1), node: block.node};
-      dispatch(tr.setSelection(besideBlock(tr.doc, moved, dir)).scrollIntoView());
+      dispatch(tr.setSelection(NodeSelection.create(tr.doc, tr.mapping.map(block.pos, -1))).scrollIntoView());
     }
     return true;
   }
@@ -111,16 +113,18 @@ export const selectCollapsed = dir => (state, dispatch) => {
 // code is selected from there and a collapsed block is taken whole
 // (outOfCollapsed()), going down or up. A press on the head off its
 // chevron and title leaves the caret where it was, for the same reason
-// (CodeBlockView in views.js).
-function headAt(view, target) {
-  const head = target && target.closest && target.closest('.code-head');
-  if (!head || !view.dom.contains(head) || target.closest('input, .code-fold')) return null;
-  return head;
+// (CodeBlockView in views.js). A drag from the text is over the head
+// on its title, its chevron, and a collapsed block's Run and Copy too,
+// where it ends most: there it had stayed where it was before.
+function headAt(view, target, whole = false) {
+  const part = target && target.closest && target.closest(whole ? '.code-head, .code-block.collapsed > .code-tools' : '.code-head');
+  if (!part || !view.dom.contains(part) || (!whole && target.closest('input, .code-fold'))) return null;
+  return part.parentElement.querySelector(':scope > .code-head');
 }
 
 function dragOverHead(view, event) {
   if (!(event.buttons & 1) || !view.hasFocus()) return;
-  const head = headAt(view, event.target);
+  const head = headAt(view, event.target, true);
   if (!head) return;
   event.preventDefault();
   const code = head.parentElement.querySelector('pre');
