@@ -425,3 +425,15 @@ def test_U25_a_drag_over_a_table_shows_what_it_selects_while_dragging(app, inp):
     finally:
         inp.release()
     assert during.get('bg-color') and during.get('bg-color') != plain.get('bg-color'), (plain, during)
+
+
+def test_G18_an_empty_item_shows_its_bullet_at_once_as_one_with_text_does(app, inp):
+    from tests.e2e.test_files import dark_columns, line_shot
+    note = start(app, '')
+    bullet = {17, 18, 19, 20}           # the columns of the bullet's disc, in a shot of the line
+    inp.type('- ')
+    empty, _left = line_shot(note)
+    assert bullet <= set(dark_columns(empty)), dark_columns(empty)
+    inp.type('a')
+    full, _left = line_shot(note)
+    assert bullet <= set(dark_columns(full)), dark_columns(full)

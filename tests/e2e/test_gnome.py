@@ -83,6 +83,40 @@ def test_X11_alt_scroll_up_steps_back_on_gnome(desk):
     assert all(a == top for a, top in seen), seen
 
 
+RIGHT, LEFT = 0xff53, 0xff51
+
+
+@pytest.fixture
+def gnome2(app):
+    g = Gnome(os.path.join(app.home, 'mutter.log'), monitors=2)
+    yield g
+    app.quit()
+    g.stop()
+
+
+def alt_arrow(g, arrow):
+    g.key(ALT, True)
+    g.key(arrow, True)
+    g.key(arrow, False)
+    g.key(ALT, False)
+
+
+def test_D4_alt_right_again_from_the_right_half_goes_to_the_next_monitor_on_gnome(app, gnome2):
+    started(app, gnome2, [{'id': 'n', 'title': 'n', 'text': 'x', 'x': 100, 'y': 100, 'w': 420, 'h': 360}])
+    alt_arrow(gnome2, RIGHT)
+    wait_until(lambda: gnome2.frame('n')[0] == 800, what='the right half of the first monitor')
+    assert gnome2.frame('n')[2] == 800
+    alt_arrow(gnome2, RIGHT)
+    wait_until(lambda: gnome2.frame('n')[0] == 1600, what='the left half of the second monitor')
+    alt_arrow(gnome2, LEFT)
+    wait_until(lambda: gnome2.frame('n')[0] == 800, what='back on the first monitor')
+
+
+def test_D9_a_note_saved_on_the_second_monitor_opens_there(app, gnome2):
+    started(app, gnome2, [{'id': 'n', 'title': 'n', 'text': 'x', 'x': 1700, 'y': 120, 'w': 420, 'h': 360}])
+    assert gnome2.frame('n')[:2] == (1700, 120)
+
+
 def press(accessible):
     """Do what a click on it does, its first action."""
     action = accessible.get_action_iface()
