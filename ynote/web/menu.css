@@ -96,6 +96,20 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 .about-label { display: inline-flex; align-items: center; gap: 5px; color: #5D6573; }
 .about-link { display: inline-flex; align-items: center; gap: 4px; color: #2D6BE0; cursor: pointer; }
 .about-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* Check for updates and what it found (menu.js updateState()): the newer
+   releases' notes below About, the whole width, scrolling when long. */
+.about { flex-wrap: wrap; }
+.about-update { display: inline-flex; align-items: center; gap: 8px; }
+.about-dim { color: #5D6573; }
+.about-new { font-weight: 700; color: #1F7A3A; }
+.about-releases { flex-basis: 100%; max-height: 220px; overflow-y: auto; border-top: 1px solid #E3E6EB;
+  padding-top: 8px; font-size: 12.5px; line-height: 1.45; user-select: text; }
+.about-releases[hidden] { display: none; }
+.about-release + .about-release { margin-top: 10px; }
+.about-release-version { font-weight: 700; margin-bottom: 2px; }
+.about-release-heading { font-weight: 700; margin-top: 4px; }
+.about-release p { margin: 2px 0; }
+.about-release ul { margin: 2px 0; padding-left: 18px; }
 
 /* A menu's title, as the hidden notes' list has. */
 .menu-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px; font-weight: 700;

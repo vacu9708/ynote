@@ -12,12 +12,14 @@ menu that follows typed text takes nothing: the note keeps the keys and
 passes on the ones that move in the menu (key()).
 """
 import sys
+import threading
 
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib, Gtk
 
+from . import updates
 from .web_view import call_js, new_web_view, unhandled
 
 # Between the menu and what it hangs from.
@@ -272,8 +274,22 @@ class WebPopup(Gtk.Window):
         elif kind == 'change':
             if self._owner is not None:
                 self._owner.popup_change(message.get('id'), message.get('value'))
+        elif kind == 'check-updates':
+            # Help's Check for updates: asked of GitHub away from the
+            # window, which stays drawn meanwhile.
+            threading.Thread(target=self._check_updates, daemon=True).start()
         else:
             unhandled(kind, 'menu.html')
+
+    def _check_updates(self):
+        result = updates.check()
+        GLib.idle_add(self._updates_checked, result)
+
+    def _updates_checked(self, result):
+        # Shown in Help's About, if Help is still open (menu.updates()).
+        if self._owner is not None:
+            call_js(self.view, 'menu.updates', result)
+        return False
 
 
 _popup = None

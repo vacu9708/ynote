@@ -175,7 +175,72 @@ function about({version, author, notes, project}) {
         el('div', {class: 'about-author'}, `by ${author}`))),
     el('div', {class: 'about-places'},
       el('span', {class: 'about-label'}, strokeIcon('folder', 14), 'Notes'), el('span', {class: 'md'}, notes),
-      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link));
+      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link,
+      el('span', {class: 'about-label'}, strokeIcon('redo', 14), 'Updates'), updateState()),
+    el('div', {class: 'about-releases', hidden: true}));
+}
+
+// --- Updates, in About ---------------------------------------------------
+
+// Check for updates, asked only when clicked (ynote/updates.py): Checking…,
+// then that this is the latest, that GitHub could not be reached, with Try
+// again, or the newer versions, each with what it changed, and the way to
+// the release.
+function updateState(state = {}) {
+  const box = el('span', {class: 'about-update'});
+  const check = label => {
+    const button = el('span', {class: 'about-link', role: 'button'}, label);
+    button.addEventListener('click', () => {
+      root.querySelector('.about-update').replaceWith(updateState({state: 'checking'}));
+      post({type: 'check-updates'});
+    });
+    return button;
+  };
+  if (state.state === 'checking') box.append(el('span', {class: 'about-dim'}, 'Checking…'));
+  else if (state.state === 'latest') box.append(el('span', {}, 'This is the latest version'));
+  else if (state.state === 'error') box.append(el('span', {class: 'about-dim'}, 'Could not reach GitHub'), check('Try again'));
+  else if (state.state === 'new') {
+    const open = el('span', {class: 'about-link', role: 'link'}, 'Get it', strokeIcon('open', 12));
+    open.addEventListener('click', () => post({type: 'pick', id: 'release'}));
+    box.append(el('span', {class: 'about-new'}, `Ynote ${state.releases[0].version} is out`), open);
+  } else box.append(check('Check for updates'));
+  return box;
+}
+
+// A release's notes, Markdown as GitHub keeps them: lines starting - or *
+// are bullets, # lines headings, and the rest paragraphs, with ** and `
+// left out.
+function releaseNotes(text) {
+  const plain = line => line.replace(/\*\*|`/g, '');
+  const parts = [];
+  let list = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { list = null; continue; }
+    const bullet = /^[-*] +(.*)$/.exec(line);
+    if (bullet) {
+      if (!list) parts.push(list = el('ul', {}));
+      list.append(el('li', {}, plain(bullet[1])));
+      continue;
+    }
+    list = null;
+    const heading = /^#+ +(.*)$/.exec(line);
+    parts.push(heading ? el('div', {class: 'about-release-heading'}, plain(heading[1])) : el('p', {}, plain(line)));
+  }
+  return parts;
+}
+
+function showUpdates(state) {
+  const now = root.querySelector('.about-update');
+  if (!now) return;
+  now.replaceWith(updateState(state));
+  const releases = root.querySelector('.about-releases');
+  const list = state.state === 'new' ? state.releases : [];
+  releases.hidden = !list.length;
+  releases.replaceChildren(...list.map(r => el('div', {class: 'about-release'},
+    el('div', {class: 'about-release-version'}, r.version),
+    ...releaseNotes(r.notes || ''))));
+  sendSize();
 }
 
 // A field over the note cards: they are kept to those whose label holds
@@ -376,6 +441,8 @@ window.menu = {
     else if (spec.byKeys && !root.querySelector('.menu-find')) step(1);
     sendSize();
   },
+  // What Check for updates found, from the app.
+  updates(state) { showUpdates(state || {}); },
   // Keys from the app, which has them while the menu is open, or from the
   // note while it types into a menu that follows the text, like /.
   key(name) {

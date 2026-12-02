@@ -559,6 +559,7 @@ export function setupChrome(editor, post) {
     }
     if (menu.name === 'help') {
       if (id === 'project') post({type: 'open-link', url: menus.PROJECT_URL});
+      else if (id === 'release') post({type: 'open-link', url: menus.PROJECT_URL + '/releases/latest'});
       return;
     }
     if (menu.name === 'emoji') {
