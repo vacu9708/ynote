@@ -52,13 +52,19 @@ logs what Alt+scroll does. The emoji the picker offers are made from the
 
 ## Test
 
-Run every check before committing:
+Run the checks a change can reach before committing it:
 
-```bash
-./test.sh
-```
+| What changed | Run |
+| --- | --- |
+| What the package ships (`ynote.py`, `ynote/`, `web/`, `packaging/`, `icon.png`), or what the end-to-end tests run on (`tests/e2e/` apart from its `test_*.py`, `build-deb.sh`) | `./test.sh`, then `tests/e2e/run.sh all` |
+| End-to-end tests (`tests/e2e/test_*.py`) | `tests/e2e/run.sh all tests/e2e/test_x.py` |
+| Unit tests (`tests/test_*.py`, `tests/conftest.py`) | `./test.sh` |
+| Docs, README, pictures | nothing: no test reads them and none is in the package |
 
-It runs, in order:
+A check that passed on the same code still holds, so a version bump, or a
+commit of what was just checked, needs only the package rebuilt.
+
+`./test.sh` runs, in order:
 
 1. A Python syntax check.
 2. The unit tests. To run only these, use `python3 -m pytest`; plain
@@ -67,7 +73,14 @@ It runs, in order:
    and fails on any Python error. It is skipped without `xvfb-run`.
 4. The Debian package build.
 
-Then run the end-to-end tests, which prove what Ynote does in the real app:
+The end-to-end tests keep what works working. A behavior is tried once in the
+real app, by hand, while it is built; its test then proves it again after
+every change that could break it, on Ubuntu 26.04 and 22.04, which no one can
+do by hand across hundreds of behaviors. They catch what unit tests cannot:
+what only shows in a real window, with a window manager, real input, and the
+clipboard, such as a menu cut off by the window's edge, a paste that loses its
+format, or focus that goes to the wrong window. They do not replace trying a
+change yourself, and a GPU or driver problem of a real desktop is beyond them.
 
 ```bash
 tests/e2e/run.sh all
