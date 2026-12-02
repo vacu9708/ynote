@@ -285,14 +285,14 @@ sequenceDiagram
   into or out of the expand, nor select it whole, nor change its folded
   lines, which are not seen (`editor.js`).
 - **Confluence as the reference.** The editor mostly does as Confluence
-  does, and otherwise where that works better (BEHAVIORS.md says why): Enter on an empty line of an expand or of
+  does, and otherwise where that works better: Enter on an empty line of an expand or of
   code stays in it, Down from a table last in an expand leaves the expand,
   Right at the very end of a table or a code block puts the cursor after it,
   and Left at the very start of one, or of an expand, before it, where
   Confluence puts a gap cursor and Ynote an empty line that goes again if
   left as it is,
   arrows select a divider, and Delete before a table selects it.
-  BEHAVIORS.md notes each. A table holds no table, unlike Confluence's: a
+  A table holds no table, unlike Confluence's: a
   Markdown table cannot, and Markdown is how a note leaves Ynote.
 - **Links.** One kind of link, a mark: an address typed becomes one once a
   space or Enter typed right after it ends it, and one pasted at once

@@ -109,7 +109,7 @@ CASES = {
         "expand(expand_title('T') paragraph('X') code_block('ls'))"),
 
     # J. dividers
-    'J1 Down selects a divider, and typing replaces it, as in Confluence': (
+    'J1 Down selects a divider, and typing replaces it': (
         ('a\n---\nb',), {}, ['^down', 'X'], "paragraph('a') paragraph('X') paragraph('b')"),
 
     # L. tables
@@ -159,7 +159,7 @@ CASES = {
     'L20 Backspace on the empty line below takes it away': (
         ('x\n' + ANCHOR + '\n\nz',), TABLE, ['^ctrl+end', '^up', '^backspace', 'Z'],
         "paragraph('x') " + table(KV, [[p('a')], [p('bZ')]]) + " paragraph('z')"),
-    'L20 Delete at the end of the line above selects the table, as in Confluence': (
+    'L20 Delete at the end of the line above selects the table': (
         ('x\n' + ANCHOR,), TABLE, ['^delete', 'Y'], "paragraph('x') paragraph('Y')"),
 
     # M. expands

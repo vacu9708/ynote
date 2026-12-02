@@ -11,13 +11,8 @@ the accessibility tree (AT-SPI), or pixels.
 Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME desktop
 of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checked by pixels
 
-When what should happen is unclear, Confluence is the first reference, and
-the best experience for the person writing decides. Where Ynote does
-otherwise, the item says why.
-
 Not tested, until they matter: most of opacity (B6: it needs a compositor;
-one test starts xcompmgr), and placing notes across two monitors (D4, D9:
-much effort for little).
+one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 
 ---
 
@@ -25,7 +20,7 @@ much effort for little).
 
 - A1 Starting with no notes at all makes a new note at the mouse pointer
 - A2 With one hidden note and none shown, that note shows where it was
-- A3 With several hidden notes and none shown, the latest hidden shows where it was, as an app shows its window (their list, opened at the pointer, opened far from it on GNOME, which tells an X app nothing of where the pointer is over its app grid or dock)
+- A3 With several hidden notes and none shown, the latest hidden shows where it was (their list, opened at the pointer, opened far from it on GNOME)
 - A4 An edit is saved without quitting (notes.json changes)
 - A5 Each start copies notes.json to notes.json.bak
 - A5b Notes saved by Ynote 1 open converted and are saved in today's format, their old file kept as notes-old.json
@@ -40,7 +35,7 @@ much effort for little).
 - A14 A note saved off screen, as after a monitor was unplugged, moves onto the primary monitor
 - A15 On an X server with no primary monitor, the first note is still placed on screen (not tested)
 - A17 A note moved and resized is saved where it is, and opens there again [WM]
-- A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was, typing in it changing nothing (it opened empty, and typing in it saved over the note)
+- A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was; typing in it changes nothing
 - A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
 - A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
 - A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
@@ -49,15 +44,15 @@ much effort for little).
 ## B. A note's window
 
 - B1 New note (Ctrl+N) makes a square note right of the current one, else left, wholly on a monitor
-- B1b A new note shows at once, drawn, never black or left clear (black for a moment on a desktop when shown before its page was drawn; made ahead, as loading its page took up to a second)
-- B1c New note twice quickly shows both notes drawn, the second one too
-- B1d A note has a hairline outline all round, over its bars and text, so a note over another of its color stands apart (the outline was the note's own, which the bars' and the text's backgrounds hid)
+- B1b A new note shows at once, drawn, never black or left clear
+- B1c New note twice quickly shows both notes drawn
+- B1d A note has a hairline outline all round, over its bars and text, so a note over another of its color stands apart
 - B2 Hide (✕) hides the note and puts it first in the hidden notes
 - B3 The window manager's close button or Alt+F4 hides that note; Ynote keeps running [WM]
 - B4 Delete asks on the note first (T10)
 - B5 One of seven colors is picked in the note menu and saved (T6)
 - B6 Opacity fades everything below the title bar, down to 0%, and is saved; with Solid while in use (always at 0%), the note shows whole while in use (not tested: it needs a compositor)
-- B6b A see-through note stays see-through as it is drawn again (tested under xcompmgr). On Ubuntu 22.04, whose WebKit, drawing in software, drew a faded page solid once anything in it changed, the whole window fades, its title bar too, down to 20% (it was the page drawn by the GPU, which left parts of a page undrawn on an Intel GPU)
+- B6b A see-through note stays see-through as it is drawn again (tested under xcompmgr). On Ubuntu 22.04 the whole window fades, its title bar too, down to 20%
 - B7 Font size steps by one, between 8 and 32 (T7)
 - B8 A new title (F2) is saved; a note without one shows a dimmed Untitled
 - B9 Collapsing leaves the title bar, Expand brings back the height, and the state is saved (T21)
@@ -77,7 +72,7 @@ much effort for little).
 - C3 Choosing one shows it where it was (T18, X5)
 - C6 Show all shows every hidden note (T19)
 - C7 The note menu's Hidden notes tells how many notes are hidden
-- C8 The tray's Hidden Notes is a submenu of the tray menu, which the desktop draws by the icon and closes on a click elsewhere: the hidden notes, latest hidden first, then Show All; choosing one shows it (a list of Ynote's own opened far from the icon on GNOME, and stayed open after a click on another app, which Ynote never sees)
+- C8 The tray's Hidden Notes is a submenu of the tray menu: the hidden notes, latest hidden first, then Show All; choosing one shows it
 - C9 Show All in the tray shows every hidden note
 - C10 A card's Archive, shown while it is pointed at, moves its note to the archive: the hidden notes change in place and stay open, and Archive at their foot counts it
 - C11 Archive, at the foot of the hidden notes, lists the archived notes in their place, the latest archived first; Hidden notes, at its foot, goes back
@@ -88,7 +83,7 @@ much effort for little).
 - C16 With only archived notes and none shown, starting Ynote makes a new note, as with none at all
 - C17 Find's All notes finds archived notes too, tagged archived
 - C18 Hidden notes opens centered below the pointer that chose it in the note menu, opened from its button or by a right click anywhere on the title bar
-- C19 A long title wraps to two lines in its card and ends in an ellipsis, all of it shown on hover (it ran past the card, and the list scrolled sideways)
+- C19 A long title wraps to two lines in its card and ends in an ellipsis, all of it shown on hover
 
 ## D. Arranging notes
 
@@ -108,8 +103,8 @@ much effort for little).
 - E2 With bold text before the cursor, Bold is on and its button lights up
 - E3 At the start of a line, the text after the cursor counts
 - E4 At the start of a list item's, to-do's, or quote's text, after its marker, the text after the cursor counts
-- E5 At the left edge of bold within a line, Bold is off: the text before the cursor counts, as in Confluence
-- E6 Ctrl+B on a selection partly bold takes the bold off, as in Confluence
+- E5 At the left edge of bold within a line, Bold is off: the text before the cursor counts
+- E6 Ctrl+B on a selection partly bold takes the bold off
 - E7 Bold turned off in the middle of bold text types plain text there, splitting it
 - E8 Enter turns every format off
 - E9 Ctrl+H makes the cursor's line, or every line a selection touches, a heading; again takes it away when all are headings
@@ -120,9 +115,9 @@ much effort for little).
 - E14 Making a line a heading, or taking the heading away, keeps the bold in it
 - E15 Bold in a heading goes out and comes back as Markdown, `# Title **bold**`
 - E16 Ctrl+E turns inline code on or off, or makes a selection code or plain
-- E18 Text typed right after inline code is plain, as in Confluence; typed inside it, code
+- E18 Text typed right after inline code is plain; typed inside it, code
 - E24 Enter does not carry inline code to the next line
-- E25 Bold inline code is drawn bold, made with Ctrl+B or typed as `` **`code`** ``, which keeps it code (the code's font drew it plain, and `**` typed around code made it plain bold text); it copies out as `` **`code`** `` and that Markdown pastes back as bold code (tests/test_markdown.py)
+- E25 Bold inline code is drawn bold, made with Ctrl+B or typed as `` **`code`** ``, which keeps it code; it copies out as `` **`code`** `` and that Markdown pastes back as bold code (tests/test_markdown.py)
 
 ## F. Markdown typed into a note
 
@@ -137,7 +132,7 @@ much effort for little).
 - F7 `> ` starts a quote
 - F8 A line of `---` is a divider
 - F10 `[text](address)` typed makes a link
-- F11 Right after Markdown made something of what was typed, `**bold**`, `` `code` ``, a link, `#`, `-`, `---`, or `//` for the date, Ctrl+Z gives the text as typed, with its last character in, so typing on makes nothing of it again (Ctrl+Z gave the text one character short, as `**bold`, and `//` gave `/`, which the next `/` made a date again); Redo makes it of it again, as in Confluence (what was typed went in as typed, and the rule was a step on it); text typed after a rule is a Ctrl+Z step of its own. Backspace stays what it is, as in Confluence: it deletes a character of the bold text or the date, and after `#` or `-` takes the heading or bullet away
+- F11 Right after Markdown made something of what was typed, `**bold**`, `` `code` ``, a link, `#`, `-`, `---`, or `//` for the date, Ctrl+Z gives the text as typed, with its last character in, so typing on makes nothing of it again; Redo makes it of it again; text typed after a rule is a Ctrl+Z step of its own. Backspace deletes a character of the bold text or the date, and after `#` or `-` takes the heading or bullet away
 - F9 Each tool's tooltip shows its name, the Markdown typed for it, and its keys (T15)
 
 ## G. Lists: bullets and to-dos
@@ -147,13 +142,13 @@ much effort for little).
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
 - G4 Tab and Shift+Tab indent and outdent an item by one level
 - G5 Tab over a selection indents each item in it
-- G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number, as in Confluence; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it (it could not be indented, and Tab put a tab in its text)
+- G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it
 - G4c A first item indented is drawn a level in
-- G4d Tab and Shift+Tab move each item by itself, as in Confluence: the items under it stay where they are, and move along only when selected too (they all moved with it); each Tab takes the lines a level in, up to eight, a list's first, nested or not, under an item with no line of its own
-- G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing (it replaced them with a tab, the whole list gone)
+- G4d Tab and Shift+Tab move each item by itself: the items under it stay where they are, and move along only when selected too; each Tab takes the lines a level in, up to eight, a list's first, nested or not, under an item with no line of its own
+- G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
-- G6b Backspace at the start of the line after a list joins the line to the last item's text, as in Confluence, and Backspace held on a last item empties it and goes on into the item before (G6c; it ended the list first, and the item came and went)
-- G6c Backspace at the start of an item with an item before it joins the line above, as in Confluence: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up (it took the item out of the list, which split it in two, numbered from 1 again, and the cursor stayed)
+- G6b Backspace at the start of the line after a list joins the line to the last item's text, and Backspace held on a last item empties it and goes on into the item before (G6c)
+- G6c Backspace at the start of an item with an item before it joins the line above: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up
 - G7 Delete at a line's end joins the next item's line to it
 - G8 A click on a to-do's box checks it without moving the cursor; done items are gray
 - G9 Ctrl+Enter checks or unchecks the to-dos on the selected lines only
@@ -161,12 +156,12 @@ much effort for little).
 - G15 Bullets and to-dos do not apply to code block lines, as Ctrl+8 in a code block
 - G16 A list item does not become a heading (E11)
 - G17 An older note's lists indented by spaces open nested (R2)
-- G18 An empty item shows its bullet at once, as one with text does (not tested: on WebKit 2.50 drawing by the GPU, on an Intel GPU, the list's own marker of an empty item was left undrawn until a key, the text cursor too; Xvfb and mutter in the containers drew it. The bullet is now drawn by the page, as the to-do box is, which was never left undrawn)
-- G19 `1. ` typed starts a numbered list, as in Confluence; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
-- G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos, as in Confluence, where to-dos are a list of their own
-- G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii., as in Confluence (G22); a first item indented has no number of its own, and the next counts from 1
+- G18 An empty item shows its bullet at once, as one with text does (not tested)
+- G19 `1. ` typed starts a numbered list; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
+- G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos
+- G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii. (G22); a first item indented has no number of its own, and the next counts from 1
 - G22 Numbers are drawn beside the items, an empty item's too [px]
-- G22b The numbers on the screen close up when an item goes [px] (on WebKit 2.50 drawing by the GPU, a CSS counter's number stayed as it was; each number is now text the page sets. The containers drew the counter right, so this checks the numbers, not that bug)
+- G22b The numbers on the screen close up when an item goes [px]
 
 ## H. Quotes
 
@@ -177,32 +172,32 @@ much effort for little).
 ## I. Code blocks
 
 - I1 Code block (Ctrl+Shift+C), or ` ``` ` on an empty line (F5)
-- I2 Lines in a code block do not wrap: the block, as wide as the note, scrolls sideways, as in Confluence
+- I2 Lines in a code block do not wrap: the block, as wide as the note, scrolls sideways
 - I3 A double click in a code block selects its line; a triple click, the whole block (U1, U2)
-- I4 Enter on an empty line of code makes another line of code, as in Confluence (U12)
+- I4 Enter on an empty line of code makes another line of code (U12)
 - I5 Text typed over a selection in a code block stays code (U1)
 - I6 A paste into code takes the text as it is, without reading Markdown (V9); what a note copied goes in as its Markdown (V11)
 - I7 Lines with formats made one code block show their Markdown (`# Title`, `**bold**`, `- item`); Ctrl+Z brings them back in one step
 - I7b Numbered lines made a code block keep their numbers, 1. 2.
-- I8 Lines already code stay as they are; lines with an image are not made code, which would lose it
+- I8 Lines already code stay as they are; lines with an image are not made code
 - I9 A code block made plain again keeps its lines, the Markdown in them as text
 - I10 A find match in a code block is lit [px]
 - I11 A long code block (3000 lines) opens fast and typing in it stays fast
 - I12 Backspace in an empty code block makes it an empty line: the divider or expand title before it stays, and the text cursor with it
 - I13 A code block's right-click menu deletes it, as a table's does; the text cursor goes to the line after it, and Ctrl+Z brings it back
-- I14 Backspace held in a code block empties it, at the end of a note or between lines: the last letter does not stay in the note while gone from the screen, to come back or leave an undrawn block
-- I15 A code block that scrolls sideways has a thin scrollbar of its own below its last line, 1px from it, along the block's bottom; WebKit's drew over the last line
-- I16 Code, in a block or inline, is in Ubuntu Sans Mono, which Ynote brings, a little heavier than regular (where WebKit takes the font's weights, as on 26.04; 22.04's draws it regular), and bold code the heaviest, a block's near the size Ubuntu's text editor shows a script: DejaVu Sans Mono, smaller, read thin on a note's color
+- I14 Backspace held in a code block empties it, at the end of a note or between lines, leaving no letter behind and no undrawn block
+- I15 A code block that scrolls sideways has a thin scrollbar of its own below its last line, 1px from it, along the block's bottom
+- I16 Code, in a block or inline, is in Ubuntu Sans Mono, which Ynote brings, a little heavier than regular (on 26.04, whose WebKit takes the font's weights; 22.04 draws it regular), and bold code the heaviest
 
 ## J. Dividers, links, emoji
 
-- J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it, as in Confluence
-- J2 A click on a link opens it, once: a click that reached the note twice, on a busy machine, opened two tabs: right-click changes it, so a click need not place the cursor
+- J1 Up and Down select a divider, from a line, a code block, or a table alike, and typing replaces it
+- J2 A click on a link opens it, once; right-click changes it, so a click need not place the cursor
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports
-- J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once, as in Confluence; notes saved before links were kept as links have theirs made links as they open
+- J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
-- J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys: Ctrl+. is the input method's own emoji, as ibus's, which took it before the note did. The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
-- J5 Emoji are drawn in color, not in a text font's black and white, as DejaVu Sans drew 😀 [px]
+- J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys (Ctrl+. is the input method's own emoji). The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
+- J5 Emoji are drawn in color, not in a text font's black and white [px]
 - J5b Emoji are drawn larger than the text, without making their line taller [px]
 - J6 Link… (Ctrl+K, ＋, /link, a selection's or a link's right-click menu) makes the selection or new text a link, or changes a link's text and address, an address typed too; Remove link leaves its text, which stays text; a link copies as `[text](address)` and pastes back as one; its fields fit in it
 
@@ -224,9 +219,9 @@ much effort for little).
 - L6 Enter makes a new line in a cell, not a row, and the table grows
 - L7 Up and Down at a cell's first or last row go to the cell above or below, or out of the table; Esc leaves it
 - L8 The arrows go into a table from the lines around it: the first cell from above, the last from below
-- L9 Down from a table last in an expand goes below the expand, as in Confluence (U18)
+- L9 Down from a table last in an expand goes below the expand (U18)
 - L10 A cell's right-click menu adds rows and columns and deletes them or the table; a column added takes typing; deleting the last row or column deletes the table
-- L10a Deleting the header row makes the next row the header. Unlike Confluence the table keeps a header, which a Markdown table must have (U6)
+- L10a Deleting the header row makes the next row the header: a table always keeps a header, as a Markdown table must have one (U6)
 - L11 A deleted table comes back with Ctrl+Z, and takes clicks
 - L12 Ctrl+Z in a cell undoes that cell's edits
 - L13 A cell holds lists, quotes, code blocks, and formats
@@ -236,8 +231,8 @@ much effort for little).
 - L17 The header row is shaded and bold, and bold turns off in it; typing in a new table's header starts bold (U4, U5)
 - L18 A note has one selection: a double click in a cell, then a click elsewhere, leaves no selection behind
 - L19 Typing or Backspace over a selection across a table removes it without a crash, and Ctrl+Z brings it back
-- L20 Backspace at the start of the line below a table goes into its last cell, or takes that line away when empty; Delete at the end of the line above selects the table, which typing replaces, as in Confluence
-- L21 A click right of a table puts the cursor beside it, not in a cell; typing there goes on the line after it, as in Confluence
+- L20 Backspace at the start of the line below a table goes into its last cell, or takes that line away when empty; Delete at the end of the line above selects the table, which typing replaces
+- L21 A click right of a table puts the cursor beside it, not in a cell; typing there goes on the line after it
 - L21b Beside a table, Enter opens a line after it, Backspace goes into the last cell, and Left goes into the table
 - L22 Find finds text in cells, and Esc leaves the match selected in its cell
 - L23 A folded expand hides a table in it
@@ -246,33 +241,33 @@ much effort for little).
 - L26 Markdown pasted into a cell keeps its formats; a whole table pasted in a cell goes after its table, which stays whole (cells copied go into cells, L29)
 - L27 A table in the 1.13 format, rows of tab-separated text, opens as a table (R4)
 - L28 A cell's right-click opens one menu (T8)
-- L29 Cells copied from a table paste into the cells from the cursor's on, each taking the kind of its row, a header in the first; the table grows as they need (they went in as rows and columns of their own, and the table broke apart)
+- L29 Cells copied from a table paste into the cells from the cursor's on, each taking the kind of its row, a header in the first; the table grows as they need
 - L30 Cells pasted on cells selected fill those alone
 - L31 One cell copied, selected as a cell, pastes into the cell with the cursor, not below the table
-- L32 A cell's right-click menu acts on the cell clicked, also one between cells selected but not one of them, and in a cell's padding (it acted on the cells selected, or where the cursor was)
-- L33 With cells selected, the right-click menu offers Delete rows and Delete columns, which take every row or column of the cells (the press of the right click took the cells away, so one row went)
-- L34 A cell's right-click menu adds a row below and a column right only, and has no keys for them (Ctrl+Alt and the arrows switch workspaces on GNOME)
+- L32 A cell's right-click menu acts on the cell clicked, also one between cells selected but not one of them, and in a cell's padding
+- L33 With cells selected, the right-click menu offers Delete rows and Delete columns, which take every row or column of the cells
+- L34 A cell's right-click menu adds a row below and a column right only, and has no keys for them
 - L35 With cells selected, the text under the pointer shows no selection of its own [px]
 
 ## M. Expands
 
-- M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it; items of a list put in it stay a list in it, the items around them in lists before and after it (they were put in as items outside any list, without bullets)
-- M2 A click on the arrow, or Enter or Ctrl+Enter on the title, folds or opens it, the cursor staying in the title; folding moves a cursor inside to the title (Enter there used to start a line in the expand)
+- M1 Expand (＋, /expand, or a selection's right-click menu) puts the selected lines in it; inserted on the last line, a line follows it; items of a list put in it stay a list in it, the items around them in lists before and after it
+- M2 A click on the arrow, or Enter or Ctrl+Enter on the title, folds or opens it, the cursor staying in the title; folding moves a cursor inside to the title
 - M3 An expand holds code blocks, lists, tables, and other expands
-- M4 Enter on an empty line of an expand makes another line in it, as in Confluence (U11)
-- M5 An expand's edge is a wall for Backspace and Delete: Backspace at the start of what follows an expand, a line, heading, quote, or code, goes to the end of the expand's last line shown, and Delete at the end of its last line to the start of what follows; an empty line there is taken away. Nothing goes into the expand nor out of it (Confluence takes a line in, and a heading, a quote, or code went in too, which surprised; a line is added in an expand with Enter)
+- M4 Enter on an empty line of an expand makes another line in it (U11)
+- M5 An expand's edge is a wall for Backspace and Delete: Backspace at the start of what follows an expand, a line, heading, quote, or code, goes to the end of the expand's last line shown, and Delete at the end of its last line to the start of what follows; an empty line there is taken away. Nothing goes into the expand nor out of it; a line is added in an expand with Enter
 - M6 Backspace at the title's start keeps what it holds
 - M7 In a note of the old format, an expand never ended gets an end, and an end without one is taken out (tests/test_convert.py)
 - M8 A find match in a folded expand opens it (T13)
 - M9 An expand copies as `<details>` and pastes back as an expand (V8)
-- M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away (it went back and forth between the title and the line)
+- M10 Backspace at the start of an expand's first line goes to the end of its title, taking the line away when empty and not the only one; on an empty expand, a second Backspace takes the expand away
 - M11 An expand's right-click menu deletes it with all it holds, as a table's does; Ctrl+Z brings it back
-- M12 Delete at the end of a title takes an empty first line below it away, as Backspace there does (M10); else it does nothing, open or folded (it selected the first line, which typing replaced, unseen when folded)
-- M13 Delete at the end of the line right above an expand goes to the start of its title, taking an empty line away (it selected the whole expand, unseen, which typing replaced; Confluence does so for English, while Korean went into the expand)
-- M14 The same after a folded expand goes to the end of its title, its folded lines never changed (the line went into them)
-- M15 A selection from before an expand that ends at the very start of its title, as Shift+Down from the line above makes, holds none of it: typing, Korean too, Backspace, Delete, a cut, or a copy stop before the expand (the title's text joined the line above, and Korean took the expand's lines out of it)
-- M16 Code block over a title and the lines after it makes those lines code and keeps the title (the title's text went into the code)
-- M17 A title is one line of text: Heading, lists, Quote, Code block, Table, Divider, and Expand are off there, in the toolbar and the / menu (a table went after the expand, an expand into it); Markdown typed in it stays as typed
+- M12 Delete at the end of a title takes an empty first line below it away, as Backspace there does (M10); else it does nothing, open or folded
+- M13 Delete at the end of the line right above an expand goes to the start of its title, taking an empty line away
+- M14 The same after a folded expand goes to the end of its title, its folded lines never changed
+- M15 A selection from before an expand that ends at the very start of its title, as Shift+Down from the line above makes, holds none of it: typing, Korean too, Backspace, Delete, a cut, or a copy stop before the expand
+- M16 Code block over a title and the lines after it makes those lines code and keeps the title
+- M17 A title is one line of text: Heading, lists, Quote, Code block, Table, Divider, and Expand are off there, in the toolbar and the / menu; Markdown typed in it stays as typed
 
 ## N. Clipboard
 
@@ -292,7 +287,7 @@ much effort for little).
 - O1 Ctrl+Z puts the cursor where the edit was
 - O2 A table's changes and cell edits are steps of the note's undo (L11, L12)
 - O3 After undo, the toolbar follows the formats at the cursor
-- O4 Undo and Redo start the text's right-click menu, grayed out with nothing to undo or redo, as Chrome's menu for text has them: a note has no other way to them by the mouse
+- O4 Undo and Redo start the text's right-click menu, grayed out with nothing to undo or redo
 
 ## P. Search
 
@@ -329,7 +324,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S4 Ctrl+B while composing keeps the syllable as it was and bolds what follows
 - S5 Korean typed into a table cell, empty or selected by Tab, stays on the cell's line
 - S6 Korean typed into an expand's title and content stays where it is typed
-- S7 A click while a syllable is composed keeps it once (with ibus answering each key in turn, it was put in twice: by WebKit as the composition ended, and again by ibus)
+- S7 A click while a syllable is composed keeps it once
 - S8 The same syllable typed twice stays twice, also when a click ends the second
 
 ## T. A note's bars, menus, and find
@@ -344,9 +339,9 @@ note.
 - T5 Esc closes a menu and nothing changes
 - T6 A color from the note menu is the note's, and saved
 - T7 Font size from the note menu is saved
-- T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, as in a browser, and is saved; it stops at the note menu's sizes, 8 to 32
+- T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, and is saved; it stops at the note menu's sizes, 8 to 32
 - T8 Right-click in a table cell offers rows and columns: Add row below adds one
-- T8b The right-click menu starts with what is under the click: a link, then what a selection can be made, then the table, code block, or expand it is in, the innermost first; Undo, Redo, and the clipboard, which keys do as well, come last (the blocks' items came last)
+- T8b The right-click menu starts with what is under the click: a link, then what a selection can be made, then the table, code block, or expand it is in, the innermost first; Undo, Redo, and the clipboard come last
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
 - T10 Delete from the note menu asks on the note, and Delete deletes it
@@ -359,15 +354,15 @@ note.
 - T15 A tool's tooltip shows its name, the Markdown typed for it, and its keys, and only that
 - T16 A note is not resized smaller than it can be used: 180 × 120, or its title bar collapsed
 - T17 A note saved smaller than that opens at the least size
-- T18 Hidden notes, in the note menu, lists them latest hidden first, each on its own color, and choosing one shows it: the latest hidden first is the order, and Find's All notes finds any
+- T18 Hidden notes, in the note menu, lists them latest hidden first, each on its own color, and choosing one shows it; Find's All notes finds any
 - T19 Show all shows every hidden note
-- T21 Collapse leaves the note as tall as its title bar, and Expand brings back its height (GNOME made a collapsed note 1px tall, from what its web view asks for; openbox, which the tests run, sized it right either way, so this test does not catch that bug)
+- T21 Collapse leaves the note as tall as its title bar, and Expand brings back its height
 - T22 A click outside closes the shortcuts, as any menu, and does nothing else; a note whose menu is open closes it when another window takes the focus
 - T23 The note menu starts with New note and Hidden notes, which have no button, and ends with Delete, away from a quick click
-- T24 A wheel notch scrolls about the view's height to the 2/3 power, and at once: WebKit's animated scroll, drawn in software, lagged on the desktop (Xvfb does not animate it, so the test does not catch that)
-- T24b The first wheel notch after the pointer comes into a note scrolls too, up as well as down: GTK gives it no amount, and the page stood still for it **[GNOME]**
+- T24 A wheel notch scrolls about the view's height to the 2/3 power, and at once, without animation
+- T24b The first wheel notch after the pointer comes into a note scrolls too, up as well as down **[GNOME]**
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
-- T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it, which Ynote never sees
+- T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it
 - T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are
 - T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
 - T28 Quitting with a dialog open quits, and saves the notes
@@ -375,7 +370,7 @@ note.
 
 ## U. Editing
 
-- U1 A double click in a code block selects the line clicked, usually one command
+- U1 A double click in a code block selects the line clicked
 - U2 A triple click in a code block selects the whole block
 - U3 Bold in a heading is drawn bolder than the heading
 - U4 Bold turns off in a table's header, which is bold by its own format
@@ -385,26 +380,26 @@ note.
 - U8 / opens a menu that what is typed after it narrows, and Enter inserts the first, such as the date
 - U9 A path typed after a space, as /var/log/syslog, stays as typed
 - U10 Esc closes the / menu and leaves what was typed
-- U11 Enter on an empty line of an expand makes another line in it, as in Confluence
-- U12 Enter on an empty line of code makes another line of code, as in Confluence
+- U11 Enter on an empty line of an expand makes another line in it
+- U12 Enter on an empty line of code makes another line of code
 - U13 A note always ends with a line, so Down goes below a code block, an expand, or a table at its end
-- U14 Right at the end of a table's last cell, in an expand, then typing, makes a line below the table, in the expand, as in Confluence
+- U14 Right at the end of a table's last cell, in an expand, then typing, makes a line below the table, in the expand
 - U15 Ctrl+V pastes an image from the clipboard
 - U16 Find's All notes (Alt+A) lists the matches in every note, hidden ones too, and Enter shows the note chosen
 - U17 The note menu holds nothing a title bar button does
-- U18 Down from a table's last row in an expand goes below the expand, as in Confluence
+- U18 Down from a table's last row in an expand goes below the expand
 - U21 Find's Match case, regular expression, and All notes stay as last set, for every note and the next start, and apply in All notes too
-- U22 A drag up over a table selects everything it passes (on a busy machine it stopped short of where the button went up, as the browser had not yet told ProseMirror the last of the drag; it now ends where the pointer is)
-- U23 A drag from below the text selects up from the end, as the editor fills the note
-- U24 A drag from the empty line below a table, up over it, selects everything it passes (WebKit moved the drag's start to the table's edge)
+- U22 A drag up over a table selects everything it passes, ending where the pointer is
+- U23 A drag from below the text selects up from the end
+- U24 A drag from the empty line below a table, up over it, selects everything it passes
 - U25 A drag over a table shows what it selects while dragging, not only once let go
-- U26 Right at the very end of a code block, a table, or an expand puts the text cursor after it: on the line there, or, with none, as before a divider or a table, on an empty line made there, which stays once typed in and goes again if left as it is (a gap cursor, Confluence's, drew a line apart from the text cursor)
+- U26 Right at the very end of a code block, a table, or an expand puts the text cursor after it: on the line there, or, with none, as before a divider or a table, on an empty line made there, which stays once typed in and goes again if left as it is
 - U27 The same after a table, and after an expand
-- U30 Shift+Down on a code block's last line selects to its end, and the next takes a divider below in as a line of its own, drawn selected, stopping at the start of the line after it; Shift+Up the same upward, to a code block's start. In an expand too. A code block keeps its sideways scroll as whole lines are taken so: the view stays on their start, not the end of the longest (Shift+Left and Right still follow the cursor). A copy so ending at a code block's edge holds none of it (WebKit went on past the divider into the line after, as far as the code's line was wide, and an empty code block was copied)
-- U28 Left at the very start of a code block, a table, or an expand does the same before it: where no line comes before, as after another expand, below an expand's title, or at the note's start, it makes an empty line there, which goes again if left as it is; so every two blocks side by side can have a line put between them (an expand right below another could not)
+- U30 Shift+Down on a code block's last line selects to its end, and the next takes a divider below in as a line of its own, drawn selected, stopping at the start of the line after it; Shift+Up the same upward, to a code block's start. In an expand too. A code block keeps its sideways scroll as whole lines are taken so: the view stays on their start, not the end of the longest (Shift+Left and Right still follow the cursor). A copy so ending at a code block's edge holds none of it
+- U28 Left at the very start of a code block, a table, or an expand does the same before it: where no line comes before, as after another expand, below an expand's title, or at the note's start, it makes an empty line there, which goes again if left as it is; so every two blocks side by side can have a line put between them
 - U29 Right at the end of a folded expand's title goes after the expand, and at the end of an open one's title onto its first line, made when a block comes first
-- U19 // where a word starts types today's date, as in Confluence
-- U19b Backspace right after the date deletes a character of it, as in Confluence; Ctrl+Z gives the slashes (F11)
+- U19 // where a word starts types today's date
+- U19b Backspace right after the date deletes a character of it; Ctrl+Z gives the slashes (F11)
 - U20 // after other text, as in https://, stays as typed
 
 ## V. Copy and paste
@@ -424,12 +419,12 @@ Markdown on the clipboard; the right-click menu does the same.
 - V10 Copy as Markdown (Ctrl+Shift+M, or the note menu) copies the whole note as Markdown, wherever the cursor is
 - V11 What a note copied pastes into code as the Markdown other apps get: a table as a Markdown table, not a line for each cell
 - V12 A numbered list copies out as Markdown's 1. 2., a nested item indented to its parent's text as Markdown reads it, and Markdown's numbered list pastes back as one
-- V13 Lines copied from inside an expand go out as those lines, and paste so (the expand's first line became the title of an expand around them)
-- V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it (it went as `<details>` titled by the code)
-- V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole (an empty `<details>` went along, and pasted as an empty folded expand)
-- V16 An expand's title is one line of text, as in Confluence: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats, and Ctrl+Shift+V's lines go in on it too (blocks split the title, and the expand in two, or made a new expand around them)
-- V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image (other apps got no picture)
-- V18 Lines copied from the end of an expand's title into its lines go out as those lines (an expand with an empty title went)
+- V13 Lines copied from inside an expand go out as those lines, and paste so
+- V14 A word copied in a code block in an expand, or in an expand in one, goes out as that word, and pastes back into the code as it
+- V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole
+- V16 An expand's title is one line of text: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats, and Ctrl+Shift+V's lines go in on it too
+- V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image
+- V18 Lines copied from the end of an expand's title into its lines go out as those lines
 
 ## W. Running commands
 
@@ -437,32 +432,32 @@ A code block of shell commands runs in a terminal from its Run button. The
 containers have no terminal: a fake one runs what it is given and types
 into it (test_run.py).
 
-- W1 Run shows on a block of shell commands only, its language sh, bash, shell, or zsh: never on a log or JSON pasted as code, which a shell would run line by line, a `>` in it emptying a file. Not on console either, a session of prompts and output
+- W1 Run shows on a block of shell commands only, its language sh, bash, shell, or zsh: never on a log or JSON pasted as code. Not on console either, a session of prompts and output
 - W2 Run runs the block in the user's terminal, from home, shown before it runs, and leaves the shell open where the commands left it, taking what is typed next, as Ctrl+C does (Ctrl+C is not tested: the fake terminal has no keys)
 - W3 With lines selected in the block, as a line double-clicked, Run runs those alone
 - W4 The shell reads the user's ~/.bashrc first, so aliases and PATH are as in any terminal
 - W5 For a user of zsh, the shell is zsh, after their .zshrc
-- W6 Run without a terminal, checked in the block's right-click menu, has Run run it with no terminal, for a command that starts an app and leaves it, as one ending in `& disown`: whether a block wants a terminal is the user's choice, not guessed from its text; Run stays pressed, as nothing else shows it ran (W13)
+- W6 Run without a terminal, checked in the block's right-click menu, has Run run it with no terminal, for a command that starts an app and leaves it, as one ending in `& disown`: whether a block wants a terminal is the user's choice, not guessed from its text; Run stays pressed (W13)
 - W7 Shell commands in a code block's right-click menu marks it as shell commands, with a Run button, and back
 - W8 With no terminal installed, Run says so
 - W9 A block of shell commands copies out as ```` ```bash ````, and a pasted ```` ```sh ```` block runs; a code block right after another stays a block of its own
 - W10 Run on a block of blank lines does nothing
 - W11 What runs is not held to X11 on Wayland, as Ynote itself is: an app it starts picks its own way
-- W12 Run without a terminal stays with the block, after a restart too, as such a block is run that way each time
+- W12 Run without a terminal stays with the block, after a restart too
 - W13 Run, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile, so a double click or another click runs it once; back on it, Run runs again, in a new terminal or not
-- W14 Run from the right-click menu runs each time it is chosen: chosen there, it is meant
-- W15 In the terminal, Ctrl+Z stops the command running, and bg and disown take it on, past the terminal's closing, in bash and zsh (bash hung: its job control is off until its startup file is read)
+- W14 Run from the right-click menu runs each time it is chosen
+- W15 In the terminal, Ctrl+Z stops the command running, and bg and disown take it on, past the terminal's closing, in bash and zsh
 - W16 A block run without a terminal shows Stop in place of Run, red and shown, not only on hover, until all it started ends; Stop asks it to end, and Run comes back once it has, or once it ends by itself
-- W17 Stop never ends a run unasked: one still going after it shows Force stop, which ends it at once, as a build may take long and only the user knows it is stuck; Stop ends an app the block started and left too
+- W17 Stop never ends a run unasked: one still going after it shows Force stop, which ends it at once; Stop ends an app the block started and left too
 - W18 Show output, in the block's right-click menu while it runs or after, follows its output in a terminal from the commands on, with the status they ended with; with no terminal, the file opens in the app for text; a block's last run's output alone is kept, the one before going as the block runs again, with a terminal or without, or once it is done
-- W19 Running in the tray lists the runs without a terminal, also once their block or note is gone, each with Show output and Stop; a run in a terminal, which Ctrl+C stops, shows no Stop
-- W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status it ended with, until the block runs again, with a terminal or without; one Stop ended is no error (every status read 0: the shell's status went to GLib, which reaped it first)
-- W21 A terminal Ynote opens, to run a block or show its output, comes up over the notes on top: they are let down until the user has been in another window and comes back to a note, on top again; on top stays as set, saved, and on the pin (the terminal came up behind a note on top). Where the terminal opens is the desktop's, as for any app: Ynote cannot place another app's window on Wayland
-- W22 A block of shell commands is drawn in colors as Ubuntu's text editor draws shell (GtkSourceView, Yaru): reserved words, the shell's own commands, operators, and redirections in green, variables and the names export and the like define in blue, strings in orange, comments in purple, $( ) and ( ) in black, a function defined in purple; other commands and options as they are. In Yaru's own colors, but for a string's orange, darkened as far as needed to be read on a yellow note (darkened to a contrast of 7:1, the green and blue read as black; Yaru's orange could not be read on yellow); a comment a little heavier than the code, as slanted thin strokes read light. Also as typed, and gone when the block is no longer shell commands; other code stays one color. A block of more than about two hundred lines stays one color, as the page draws a block again whole as it is typed in, and typing in it lagged
-- W23 A run stays with its own block: its block deleted or cut, the run leaves the page, never passing to a block beside it, which keeps its own Run (a block deleted gave its Stop to the code block after it); Ctrl+Z bringing back a block deleted while its run goes on brings the run back, its Stop and its output, as a drag moving a block keeps its runs. A copy pasted is a new block, with no run
+- W19 Running in the tray lists the runs without a terminal, also once their block or note is gone, each with Show output and Stop; a run in a terminal shows no Stop
+- W20 A run without a terminal that ends in an error leaves Run red, shown, its tooltip saying the status it ended with, until the block runs again, with a terminal or without; one Stop ended is no error
+- W21 A terminal Ynote opens, to run a block or show its output, comes up over the notes on top: they are let down until the user has been in another window and comes back to a note, on top again; on top stays as set, saved, and on the pin. Where the terminal opens is the desktop's, as for any app
+- W22 A block of shell commands is drawn in colors as Ubuntu's text editor draws shell (GtkSourceView, Yaru): reserved words, the shell's own commands, operators, and redirections in green, variables and the names export and the like define in blue, strings in orange, comments in purple, $( ) and ( ) in black, a function defined in purple; other commands and options as they are. In Yaru's own colors, but for a string's orange, darkened as far as needed to be read on a yellow note (a contrast of 7:1); a comment a little heavier than the code. Also as typed, and gone when the block is no longer shell commands; other code stays one color. A block of more than about two hundred lines stays one color
+- W23 A run stays with its own block: its block deleted or cut, the run leaves the page, never passing to a block beside it, which keeps its own Run; Ctrl+Z bringing back a block deleted while its run goes on brings the run back, its Stop and its output, as a drag moving a block keeps its runs. A copy pasted is a new block, with no run
 - W24 A run's output is kept while its block holds it: once its block is deleted or cut, or its note deleted, the output goes as soon as the run is done, and Ctrl+Z bringing the block back after that brings no run; one still going stays in the tray until it ends (W19), and with its block if Ctrl+Z brings that back meanwhile (W23)
-- W25 Quitting Ynote deletes every run's output, as nothing shows it after; what runs goes on. Output left by a Ynote that did not quit goes as it starts
-- W26 A note's page loaded again, after its web process stopped, takes no run of before for its own: Stop on a block run after stops that run alone (it stopped the run of before too, given the same name); the runs of before stay in the tray, their output going once they are done
+- W25 Quitting Ynote deletes every run's output; what runs goes on. Output left by a Ynote that did not quit goes as it starts
+- W26 A note's page loaded again, after its web process stopped, takes no run of before for its own: Stop on a block run after stops that run alone; the runs of before stay in the tray, their output going once they are done
 
 ## X. A note among other windows
 
@@ -471,14 +466,14 @@ into it (test_run.py).
 - X3 Scrolling back while Alt is held retraces the steps [WM]
 - X4 A quick second scroll is one step
 - X5 A hidden note shows again where it was
-- X6 Alt+scroll brings up stacked notes one after another [WM] (right after a start, with another app focused, GNOME left the note behind when presented at the scroll's time; it is now presented at the X server's time, which openbox does not need)
-- X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does: GNOME brings a note forward while Alt is held but keeps the focus where it was (openbox focuses it at once, so the test does not catch that)
-- X8 The first Alt+scroll after a start steps too: GTK on X11 gives the first smooth scroll no amount, which counts as a notch the way the last one went, down at first (tested on GNOME, X9: Xvfb gives the amount)
-- X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME] (GTK starts measuring scrolls over as the pointer comes into a window, and gives the first no amount, marked as a stop: that was taken for a touchpad's stop and dropped, so every other notch did nothing, and the notes seemed to come up out of order)
+- X6 Alt+scroll brings up stacked notes one after another [WM]
+- X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does
+- X8 The first Alt+scroll after a start steps too (tested on GNOME, X9)
+- X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME]
 - X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
-- X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME] (the first scroll after a note came up under the pointer, which GTK gives no amount, was taken the way the last went, so scrolling up after down kept going down; its way is now read from where the X server has the wheel)
-- X12 A file dialog, Export all as Markdown, Image…, File…, or Folder…, opens wholly on the note's monitor, also for a note at the edge of the second of two monitors [GNOME] (GNOME centers it on the note, which put most of it on the next monitor)
-- X12b A note at the first monitor's right edge has its dialog on the first monitor, with GNOME set as Ubuntu sets it, attaching modal dialogs [GNOME] (an attached dialog the app cannot move, so Ynote's dialogs are not modal)
+- X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME]
+- X12 A file dialog, Export all as Markdown, Image…, File…, or Folder…, opens wholly on the note's monitor, also for a note at the edge of the second of two monitors [GNOME]
+- X12b A note at the first monitor's right edge has its dialog on the first monitor, with GNOME set as Ubuntu sets it, attaching modal dialogs [GNOME]
 - X12c A note across the edge of two monitors has its dialog wholly on one [GNOME]
 
 ## Y. The tray
@@ -486,7 +481,7 @@ into it (test_run.py).
 The tray menu is read and clicked as the desktop's panel does, through the
 menu the indicator publishes on D-Bus (dbusmenu).
 
-- Y1 The tray menu has the actions first, then the open and the hidden notes in a submenu each, then Quit, apart: as short with many notes as with one (the open notes were listed in the menu itself, under a header that was a disabled item, each with a bullet to tell it from an action)
+- Y1 The tray menu has the actions first, then the open and the hidden notes in a submenu each, then Quit, apart: as short with many notes as with one
 - Y2 Open Notes lists the open notes by name, and choosing one brings it forward
 
 ## Z. Exporting notes
@@ -495,22 +490,22 @@ Export all as Markdown… in the note menu asks, in a save dialog, for a new
 folder, and writes every note into it as a Markdown file of its own.
 
 - Z1 Every note, hidden ones too, is written into the new folder, which then opens in the file manager
-- Z2 A file holds its note as Copy as Markdown gives it, and its images too, linked to copies in images/ beside the files (copied to the clipboard, images are left out, as other apps cannot reach their files)
+- Z2 A file holds its note as Copy as Markdown gives it, and its images too, linked to copies in images/ beside the files (copied to the clipboard, images are left out)
 - Z3 A file is named after its note's title, or its first line when it has none, a slash made a dash; names alike, whatever their case, get a number
 - Z4 A name already taken, as by a file, is never written over: the new folder gets a number (a folder already there is not offered: the dialog goes into it)
 
 ## FL. Links to files and folders
 
-- FL1 A file dropped from a file manager is a link to it where it lands, named by the file; a name with spaces, Korean, `#`, `%`, `( )`, and `[ ]` too. WebKit put the file's address in as text, and a page cannot read a dropped file's address, so the window takes the drop
+- FL1 A file dropped from a file manager is a link to it where it lands, named by the file; a name with spaces, Korean, `#`, `%`, `( )`, and `[ ]` too
 - FL2 Several files dropped go each on a line of its own, the first into the line where they land
 - FL3 A folder dropped is a link to it, drawn with a folder before it, a file's with a page
 - FL4 An image file dropped shows in the note, a copy in images/, as one pasted does
 - FL5 A file dropped on code goes in as its path, as code takes no links
-- FL6 A collapsed note takes no files, nor one listing All notes' matches: they would go where they are not seen
+- FL6 A collapsed note takes no files, nor one listing All notes' matches
 - FL7 A click opens a file in its default app
 - FL8 A click opens a folder in the file manager
 - FL9 A link to a file gone, as moved or on a drive not connected, says so and opens nothing
-- FL10 A link to a program does not run it, but says so: a note pasted from elsewhere could hold one
+- FL10 A link to a program does not run it, but says so
 - FL11 Show in folder, in a file link's right-click menu, opens the file manager on it, or on the folder it is in where the file manager cannot show it chosen; Open file comes first
 - FL12 Copy path puts the file's path on the clipboard, not its address, as a terminal takes it
 - FL13 File… (＋, /file) links to files chosen, an image too, not shown: to link a large image rather than copy it
@@ -518,13 +513,13 @@ folder, and writes every note into it as a Markdown file of its own.
 - FL15 Files copied in a file manager paste as links, and images as images
 - FL16 A link to a file copies as `[name](file:///…)`, brackets in its name escaped, and pastes back as the same link
 - FL17 Files dropped go away with one undo
-- FL18 File… and Folder… open in the folder last chosen from, else home: they opened on Recent, which lists no folders
+- FL18 File… and Folder… open in the folder last chosen from, else home
 - FL19 Text dragged within a note still moves
-- FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it (only the part selected changed)
-- FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected: a selection from the line below into part of it made a link of the selection and left the rest of the old link
-- FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21); the file manager came up behind a note on top
+- FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it
+- FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected
+- FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21)
 - FL24 A file a link opens comes up over the notes on top, the same
-- FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines (it replaced the image with text, and joined the lines)
+- FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines
 
 ## TB. The toolbar
 

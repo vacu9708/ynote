@@ -129,7 +129,7 @@ in `tests/e2e/out.failed/` by the next run.
   weigh that before building test machinery for it.
 - **When what should happen is unclear**, look at what Confluence does, and
   other editors people know, then do what works best for the person
-  writing; note in BEHAVIORS.md where Ynote does otherwise and why.
+  writing.
 
 To look at the real window yourself, render it under
 `xvfb-run -a dbus-run-session -- python3 …`, with a throwaway `HOME`, never
