@@ -361,3 +361,22 @@ def test_G4c_a_first_item_indented_is_drawn_a_level_in(app, inp):
         acc, at = text_holding(note, word)
         return Atspi.Text.get_range_extents(acc, at, at + 1, Atspi.CoordType.SCREEN).x
     assert 15 < left('one') - left('two') < 40, (left('one'), left('two'))
+
+
+def test_G4_ctrl_z_right_after_typing_and_tab_takes_back_the_indent_only(app, inp):
+    start(app)
+    inp.type('- one\ntwo')
+    inp.key('tab')
+    inp.key('ctrl+z')
+    assert_saved(app, "bullet_list(" + item("'one'") + " " + item("'two'") + ")", last_line=False)
+
+
+def test_G4_ctrl_z_right_after_typing_and_shift_tab_takes_back_the_outdent_only(app, inp):
+    start(app)
+    inp.type('- one\n')
+    inp.key('tab')
+    inp.type('two')
+    inp.key('shift+tab')
+    inp.key('ctrl+z')
+    assert_saved(app, "bullet_list(list_item(paragraph('one') bullet_list(" + item("'two'") + ")))",
+                 last_line=False)

@@ -601,12 +601,18 @@ function moveItems(by, {deepFirst = true, leave = true} = {}) {
 // Tab and Shift+Tab on items; where the items cannot be read as lines, as
 // one with a block after a list of its, the items go with what is under
 // them.
+// Moving items is a step of its own for Ctrl+Z: right after typing, Ctrl+Z
+// took the typing back with it.
+const apart = dispatch => dispatch && (tr => dispatch(closeHistory(tr)));
+
 export function indentItem(state, dispatch) {
+  dispatch = apart(dispatch);
   const done = moveItems(1)(state, dispatch);
   return done === null ? sinkListItem(list_item)(state, dispatch) : done;
 }
 
 export function outdentItem(state, dispatch) {
+  dispatch = apart(dispatch);
   const done = moveItems(-1)(state, dispatch);
   return done === null ? liftListItem(list_item)(state, dispatch) : done;
 }
@@ -626,12 +632,14 @@ function itemInCell(state) {
 }
 
 export function indentItemInCell(state, dispatch) {
+  dispatch = apart(dispatch);
   if (!itemInCell(state)) return false;
   const done = moveItems(1, {deepFirst: false})(state, dispatch);
   return done === null ? sinkListItem(list_item)(state, dispatch) : done;
 }
 
 export function outdentItemInCell(state, dispatch) {
+  dispatch = apart(dispatch);
   const found = itemInCell(state);
   // Only a nested item: a top one's list is the cell's own.
   if (!found || found.depth - 2 <= found.cell) return false;

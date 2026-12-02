@@ -140,7 +140,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - G1 Ctrl+8 toggles a bullet and Ctrl+9 a to-do; Ctrl+8 on a to-do makes it a bullet
 - G2 Enter starts the next item of the kind (a to-do unchecked); Enter on an empty item ends the list
 - G3 Enter at an item's start adds an empty item above; in its text, splits it
-- G4 Tab and Shift+Tab indent and outdent an item by one level
+- G4 Tab and Shift+Tab indent and outdent an item by one level; Ctrl+Z right after typing takes back the move only
 - G5 Tab over a selection indents each item in it
 - G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it
 - G4c A first item indented is drawn a level in
