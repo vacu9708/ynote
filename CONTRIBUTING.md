@@ -129,20 +129,6 @@ in `tests/e2e/out.failed/` by the next run.
   the app never reaches.
 - **Test where edge cases hide**, down to the small details: editing, the
   cursor and selections, formats, tables, expands, the clipboard, wrapping.
-- **Every expected behavior gets a test**, those listed in
-  `tests/e2e/BEHAVIORS.md`. The maintainer leaves one out for one of two
-  reasons, weighing what the test returns against what it costs:
-  - **The test costs too much.** Its cost is its writing and its keeping:
-    - run time on every image;
-    - flakiness;
-    - any new setup it needs, as hardware or a new kind of tool. A tool the
-      tests already have makes it cheap.
-  - **The behavior matters too little.**
-
-  A behavior left out:
-  - is not written in `BEHAVIORS.md`, which lists expected behaviors only;
-  - is looked at again when the cost changes;
-  - gets its test with the fix, if it breaks.
 - **When what should happen is unclear**, look at what Confluence does, and
   other editors people know, then do what works best for the person
   writing.
@@ -152,6 +138,35 @@ To look at the real window yourself, render it under
 your own `~/.config/ynote`. Capture it by cropping the screen
 (`Gdk.pixbuf_get_from_window` on the root window), never from a window's own
 surface: that aborts inside cairo since a libxrender1 update.
+
+### Which behaviors get a test
+
+Every expected behavior, as `tests/e2e/BEHAVIORS.md` lists them, gets a
+test.
+
+- **Why:** a new feature or a change can break what already works. A test
+  proves a behavior again after every change (regression testing), on both
+  Ubuntu versions, which no one can do by hand across hundreds of
+  behaviors.
+- **Leaving one out** is the maintainer's call, weighing what its test
+  returns against what it costs, for one of two reasons:
+
+  | Reason | What it means |
+  | --- | --- |
+  | The test costs too much | Its writing and its keeping: run time on every image, flakiness, and any new setup it needs, as hardware or a new kind of tool. A tool the tests already have makes it cheap. |
+  | The behavior matters too little | Its test would return little, whatever it costs. |
+
+- **A behavior left out:**
+  - is not written in `BEHAVIORS.md`, which lists expected behaviors only;
+  - is looked at again when the cost changes;
+  - gets its test with the fix, if it breaks.
+
+**Left out, and worth naming:**
+
+| Behavior | Cost |
+| --- | --- |
+| Ctrl+C in a Run's terminal (W2) | The fake terminal the tests use has no keys. |
+| Hide all, in the tray, puts the notes first in the hidden list (C2) | The tray needs a host that the containers do not have. |
 
 ## Package
 
