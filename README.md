@@ -9,7 +9,7 @@ for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home, on
 Ubuntu 22.04 and 26.04, and every change is tested on both, under X11 and
 Wayland. Debian 12 passes the same tests, but I don't use it myself.
 
-![Ynote at work: beside a note of camera bring-up commands, a table, an expand, a quote, and links to a folder and a file, a note is written from the start, its heading, checklist, inline code, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; an expand opens and folds; a hidden note is found from another note and shows again; and a note collapses to its title bar](assets/ynote-demo.gif)
+![Ynote at work: beside a note of camera bring-up commands, a table, an expand, a quote, and links to a folder and a file, a note is written from the start, its heading, checklist, inline code, bold text, link, table, and code block typed as Markdown, and a screenshot pasted; Run opens a terminal with a code block's commands, and one command, picked with a double click, is copied and pasted there; the code block collapses to a title and opens again; an expand opens and folds; a hidden note is found from another note and shows again; and a note collapses to its title bar](assets/ynote-demo.gif)
 
 - **Commands a click away**, in colors: copy a code block, or one command by
   double-clicking its line, or run it in your terminal, or in the background
@@ -20,7 +20,7 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
   links, emoji, pasted images, and links to files and folders, which you drop
   in from your file manager and open with a click
 
-![Three Ynote notes: a pinned yellow note debugging a camera that sends no frames over a GMSL2 link, with a heading, a code block of shell commands in colors with one command selected and its Run and Copy buttons, a kernel log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of camera sensors being brought up, an open expand holding a checklist, a folded expand, a quote, and links to a folder and a file; and a blue to-do list with a link](assets/ynote-screenshot.png)
+![Three Ynote notes: a pinned yellow note debugging a camera that sends no frames over a GMSL2 link, with a heading, a titled code block of shell commands in colors with one command selected and its Run and Copy buttons, a kernel log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of camera sensors being brought up, an open expand holding a checklist, a folded expand, a quote, links to a folder and a file, and a code block collapsed to its title with Run and Copy; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
 - **Type `/` to insert anything**, an emoji by its name too, or type Markdown
   such as `**bold**` or `- ` and it turns into formatting, which Ctrl+Z

@@ -12,9 +12,10 @@ can, since the README is mostly them:
 
 - assets/ynote-screenshot.png: three notes side by side, between them every
   element a note holds: headings, a code block with one command selected
-  and its Copy button, an image, lists, a checklist, inline code, a table,
-  expands open and folded, a quote, links to a web page, a folder, and a
-  file, emoji, and a divider, in three colors, one pinned.
+  and its Copy button, a titled one and one collapsed to its title, an image,
+  lists, a checklist, inline code, a table, expands open and folded, a quote,
+  links to a web page, a folder, and a file, emoji, and a divider, in three
+  colors, one pinned.
 - assets/ynote-features.png: in its first row, find in every note, which
   lists matches in hidden and archived notes too, and a note beside the Markdown it
   copies as; in its second, the / menu open in a note, a note collapsed to
@@ -89,6 +90,7 @@ class NoteBuilder:
         self.images = []
         self.languages = []
         self.links = []
+        self.titles = {}
 
     def add(self, text, kind=None):
         start = len(self.text)
@@ -109,6 +111,12 @@ class NoteBuilder:
         self.languages.append([len(self.text), language])
         return self
 
+    def title(self, first_line, title, collapsed=False):
+        """The code block that starts with this line has a title, and is
+        collapsed to it, as a block is from its own button."""
+        self.titles[first_line] = (title, collapsed)
+        return self
+
     def link(self, text, href):
         """Text that links to href, as to a file or a folder."""
         start = len(self.text)
@@ -120,14 +128,20 @@ class NoteBuilder:
         note = dict(id=note_id, title=title, text=self.text.rstrip('\n'),
                     x=x, y=0, w=w, h=h, on_top=on_top, hidden=hidden,
                     images=self.images, code_languages=self.languages, **self.ranges)
-        if self.links:
+        if self.links or self.titles:
             # Saved as Ynote saves a note, which keeps links; an address in its
             # text is then not made a link, so such a note has none.
             state = {'text': note['text'], 'bold': self.ranges['bold_ranges'],
                      'heading': self.ranges['heading_ranges'], 'code': self.ranges['code_ranges'],
                      'backtick': self.ranges['backtick_ranges'], 'images': self.images,
                      'languages': self.languages, 'links': self.links}
-            note['doc'] = {'type': 'doc', 'attrs': {'links': 1}, 'content': state_blocks(state)}
+            blocks = state_blocks(state)
+            for block in blocks:
+                text = ''.join(part.get('text', '') for part in block.get('content', []))
+                for first_line, (title, collapsed) in self.titles.items():
+                    if block['type'] == 'code_block' and text.startswith(first_line):
+                        block.setdefault('attrs', {}).update(title=title, collapsed=collapsed)
+            note['doc'] = {'type': 'doc', 'attrs': {'links': 1}, 'content': blocks}
         return note
 
 
@@ -157,6 +171,7 @@ def sample_notes():
     debug.line('Repro', 'heading_ranges')
     # Shell commands, in colors: a comment, a string with a variable, a
     # pipe, and a common command.
+    debug.title('# stream link B', 'Stream link B')
     debug.language('bash').line('# stream link B', 'code_ranges')
     debug.line('dmesg | grep -i "$SENSOR"', 'code_ranges')
     debug.line('v4l2-ctl -d 1 --stream-mmap', 'code_ranges')
@@ -187,6 +202,9 @@ def sample_notes():
     # A folder and a file on this computer, which a click opens.
     rollout.link('bring-up', 'file:///home/kim/bring-up/').add('   ')
     rollout.link('gmsl2-link-setup.pdf', 'file:///home/kim/bring-up/gmsl2-link-setup.pdf').line()
+    # A block collapsed to its title, with Run and Copy still on it.
+    rollout.title('./flash.sh', 'Flash the board', collapsed=True)
+    rollout.language('bash').line('./flash.sh --board orin --image rootfs.img', 'code_ranges')
 
     today = NoteBuilder()
     today.line('☑ Port the DRM driver to 6.12')
@@ -200,9 +218,9 @@ def sample_notes():
 
     # A note that grows past its width would overlap the next one in the
     # capture, so they are wide enough for the bottom bar.
-    notes = [('orders', 'No frames on link B', debug, 340, 400, True, None),
-             ('rollout', 'Bring-up', rollout, 360, 400, False, 'green'),
-             ('today', 'Today', today, 320, 400, False, 'blue')]
+    notes = [('orders', 'No frames on link B', debug, 340, 450, True, None),
+             ('rollout', 'Bring-up', rollout, 360, 450, False, 'green'),
+             ('today', 'Today', today, 320, 450, False, 'blue')]
     out, x = [], 0
     for note_id, title, builder, width, height, on_top, color in notes:
         note = builder.note(note_id, title, x=x, w=width, h=height,

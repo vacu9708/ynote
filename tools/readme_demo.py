@@ -14,8 +14,8 @@ stands on its own where it is shared alone, so its notes hold what a note
 holds most, inline code and links to a folder and a file too. In order, it
 writes a note from the start with its formats typed as Markdown and a
 screenshot pasted, checks a to-do off, runs a code block in a terminal,
-copies one command with a double click and pastes it there, opens and folds
-an expand, hides a note and finds it from another note, which shows it
+copies one command with a double click and pastes it there, collapses the
+block to a title and opens it again, opens and folds an expand, hides a note and finds it from another note, which shows it
 again, and collapses a note to its title bar. Rerun it after a visible
 change to what it shows.
 """
@@ -326,6 +326,21 @@ def scenes(app, hand, jetson):
     hand.click(440, 700)
     hand.key('ctrl+shift+v', 0.4)
     hand.key('enter', 1.2)
+
+    # The block, run and not to be read again, collapsed to a title that
+    # says what it does, with Run and Copy still on it, and opened again.
+    x, y, w, h = text_box(jetson.frame, 'link lock first')
+    hand.click(x + w + 20, y + h / 2)
+    x, y, w, h = text_box(jetson.frame, 'v4l2-ctl')
+    hand.glide(x + 40, y + h / 2)
+    fold = wait_until(lambda: (buttons(jetson.frame, 'Collapse block') or [None])[0], what='Collapse block')
+    hand.click(*center(fold))
+    settle(0.5)
+    hand.type('Check link B', 0.05)
+    hand.key('enter', 1.6)
+    chevron = wait_until(lambda: (buttons(jetson.frame, 'Expand block') or [None])[0], what='Expand block')
+    hand.click(*center(chevron))
+    settle(1.0)
 
     # An expand opened and folded again.
     x, y, w, h = text_box(jetson.frame, 'Rebuild the image')
