@@ -23,7 +23,7 @@ from gi.repository import Atspi, Gdk, Gtk  # noqa: E402
 from Xlib import X, XK, display as xdisplay  # noqa: E402
 from Xlib.ext import xtest  # noqa: E402
 
-TIMEOUT = 5.0
+TIMEOUT = 10.0
 
 
 class TestError(AssertionError):

@@ -108,7 +108,8 @@ To test what a feature does, add an end-to-end test under `tests/e2e/`, one
 per behavior, named after its entry in
 [tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md). Unit tests under `tests/`
 are for logic that needs no window, such as the Markdown conversion. A failed
-end-to-end test leaves a screenshot and the app's log in `tests/e2e/out/`.
+end-to-end test leaves a screenshot and the app's log in `tests/e2e/out/`, kept
+in `tests/e2e/out.failed/` by the next run.
 
 - **Every behavior is proven in the real app.** Each change gets an
   end-to-end test of what it does, normal cases and small edge cases alike,

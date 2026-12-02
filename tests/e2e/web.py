@@ -18,6 +18,7 @@ def start(app, text='', at=(0, 10), **fields):
     app.start()
     note = WebNote(app, app.note('test').frame)
     note.click_text(*at)
+    note.wait_for_keys()
     note.app.inp.key('end')
     quiet()
     return note

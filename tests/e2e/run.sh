@@ -32,6 +32,11 @@ label() {  # release
 }
 
 OUT="$ROOT/tests/e2e/out"
+# A run that failed keeps its output in out.failed/, so a rerun that passes
+# does not take away the screenshots and logs of what failed.
+if grep -qlE '^(FAILED|ERROR)' "$OUT"/*.txt 2>/dev/null; then
+    rm -rf "$OUT.failed" && mv "$OUT" "$OUT.failed"
+fi
 rm -rf "$OUT" && mkdir -p "$OUT"
 # The snap is unpacked where snapd mounts it, beside its base, which the
 # host's snap of it stands for (in_container.sh).

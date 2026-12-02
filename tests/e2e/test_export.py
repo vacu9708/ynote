@@ -2,7 +2,7 @@
 GTK's own in the container, typed into as a person does."""
 import os
 
-from tests.e2e.driver import role, settle, wait_until
+from tests.e2e.driver import TestError, role, settle, wait_until
 from tests.e2e.web import WebNote, choose, fake_browser
 
 ANCHOR = '￼'
@@ -23,13 +23,23 @@ def export(app, notes, path):
     shown = next(n for n in notes if not n.get('hidden'))
     WebNote(app, app.note(shown['title']).frame).press('Note menu')
     choose(app, 'Export all as Markdown…')
-    wait_until(lambda: next((w for w in app.windows()
-                                       if role(w) in ('file chooser', 'dialog')), None),
-                         what='the save dialog')
+    def dialog():
+        return next((w for w in app.windows() if role(w) in ('file chooser', 'dialog')), None)
+
+    wait_until(dialog, what='the save dialog')
     settle(0.3)
     app.inp.key('ctrl+a')
     app.inp.type(path)
-    app.inp.key('Return')
+    # The dialog lists names that complete what was typed, and a Return that
+    # comes while that list is open only takes the name from it: as a person
+    # does, Return again.
+    for _ in range(4):
+        app.inp.key('Return')
+        try:
+            wait_until(lambda: os.path.exists(opened) or not dialog(), timeout=1.5, what='the dialog to close')
+            break
+        except TestError:
+            pass
     wait_until(lambda: os.path.exists(opened), what='the folder to open')
     with open(opened) as f:
         return f.read().strip()

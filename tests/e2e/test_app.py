@@ -157,7 +157,7 @@ def test_A10_notes_are_saved_readably_with_korean_as_it_is(app):
     # Right of the text: the cursor at its end. A moment for the editor to
     # take the focus, or a loaded machine loses the first keys.
     n.click_text(200, 10)
-    settle(0.5)
+    n.wait_for_keys()
     app.inp.type(' 한글')
     app.quit()
     with open(app.notes_file, encoding='utf-8') as f:

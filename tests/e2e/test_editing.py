@@ -268,7 +268,7 @@ def listed_tags(note):
     hidden."""
     from tests.e2e.driver import find_all, name, role, showing
     rows = [name(a) for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=300)
-            if showing(a) and name(a)]
+            if showing(a) and (name(a) or '').strip()]   # a row still being drawn has no name yet
     return {row.split()[0]: row.split()[-1] == 'hidden' for row in rows}
 
 

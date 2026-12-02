@@ -5,7 +5,7 @@ was started and runs the program it is given, typing into it what the test
 put in ~/typed, as a person would once the commands have run."""
 import os
 
-from tests.e2e.driver import center, find_all, name, role, set_clipboard, settle, wait_until
+from tests.e2e.driver import Atspi, center, find_all, name, role, set_clipboard, settle, wait_until
 from tests.e2e.web import WebNote, choose, menu_items, quiet
 
 FAKE_TERMINAL = """#!/bin/sh
@@ -109,6 +109,9 @@ def test_W3_run_with_a_line_selected_runs_that_line_alone(app, inp):
     note = note_of(app, code('echo one > "$HOME/one.txt"\necho two > "$HOME/two.txt"'))
     x, y = note.text_point(40, 32)          # the second line
     inp.click(x, y, count=2)
+    # Run takes the selected line: not before the double click has selected it.
+    wait_until(lambda: find_all(note.frame, lambda a: a.get_text_iface() is not None
+                                and Atspi.Text.get_n_selections(a) > 0), what='the line selected')
     press_run(app, note)
     assert home_file(app, 'two.txt') == 'two'
     settle(1)

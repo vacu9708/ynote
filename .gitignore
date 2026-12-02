@@ -12,6 +12,7 @@ venv/
 
 # Screenshots and logs of failed end-to-end tests.
 tests/e2e/out/
+tests/e2e/out.failed/
 
 # Node.js packages that web/build.sh bundles into ynote/web/note.js.
 web/node_modules/

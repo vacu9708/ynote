@@ -8,6 +8,7 @@ import time
 import pytest
 
 from tests.e2e.driver import TestError, extents, quiet
+from tests.e2e.web import WebNote
 
 pytestmark = [pytest.mark.ime]
 
@@ -22,6 +23,13 @@ def start(app, text='', **fields):
     app.start()
     x, y, _w, _h = extents(app.note('test').frame)
     return x, y
+
+
+def click(app, inp, x, y):
+    """Click, and wait until the note's text takes keys: keys, and the key
+    that turns Korean on, that came before were lost on a busy machine."""
+    inp.click(x, y)
+    WebNote(app, app.note('test').frame).wait_for_keys()
 
 
 # Where the first line of text is, from the note's top left: below the title
@@ -60,7 +68,7 @@ def assert_saved(app, expected, timeout=5):
 
 def test_S1_korean_is_saved_as_composed(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('gksrmf ')       # 한글, then a space
     inp.type('dkssud')        # 안녕, ended by Enter
@@ -74,7 +82,7 @@ def test_S1_korean_is_saved_as_composed(app, inp):
 
 def test_S2_enter_while_composing_in_a_list_starts_the_next_item(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.type('- ')
     inp.hangul()
     inp.type('dkssud')        # 안녕
@@ -87,7 +95,7 @@ def test_S2_enter_while_composing_in_a_list_starts_the_next_item(app, inp):
 
 def test_S3_typed_markdown_around_korean_makes_its_format(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('**rnfrrp** ')   # **굵게**
     inp.type('`zhem`')        # `코드`
@@ -97,7 +105,7 @@ def test_S3_typed_markdown_around_korean_makes_its_format(app, inp):
 
 def test_S4_ctrl_b_while_composing_bolds_what_follows(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('rk')            # 가, still composing
     inp.key('ctrl+b')
@@ -109,7 +117,7 @@ def test_S4_ctrl_b_while_composing_bolds_what_follows(app, inp):
 def test_S5_korean_in_a_table_cell_stays_on_its_line(app, inp):
     rows = [[{'text': 'k'}, {'text': 'v'}], [{'text': ''}, {'text': ''}]]
     x, y = start(app, '￼', tables=[{'offset': 0, 'rows': rows}])
-    inp.click(x + FIRST_CELL[0], y + FIRST_CELL[1])
+    click(app, inp, x + FIRST_CELL[0], y + FIRST_CELL[1])
     inp.key('end')
     inp.key('backspace')      # an empty cell
     inp.hangul()
@@ -125,7 +133,7 @@ def test_S5_korean_in_a_table_cell_stays_on_its_line(app, inp):
 
 def test_S6_korean_in_an_expand_stays_where_it_is_typed(app, inp):
     x, y = start(app, f'{EXPAND_OPEN}T\nx\n{EXPAND_END}')
-    inp.click(x + EXPAND_TITLE[0], y + EXPAND_TITLE[1])
+    click(app, inp, x + EXPAND_TITLE[0], y + EXPAND_TITLE[1])
     inp.key('end')
     inp.hangul()
     inp.type('wpahr')         # 제목
@@ -138,29 +146,29 @@ def test_S6_korean_in_an_expand_stays_where_it_is_typed(app, inp):
 
 def test_S7_a_click_while_composing_keeps_the_syllable_once(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('gk')            # 하, still composing
     time.sleep(0.5)
-    inp.click(x + 16, y + FIRST_LINE[1])   # on it
+    click(app, inp, x + 16, y + FIRST_LINE[1])   # on it
     inp.hangul()
     assert_saved(app, "paragraph('하')")
 
 
 def test_S8_the_same_syllable_typed_twice_stays_twice(app, inp):
     x, y = start(app)
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('gkgk')          # 하하, the second still composing
     time.sleep(0.5)
-    inp.click(x + 16, y + FIRST_LINE[1])
+    click(app, inp, x + 16, y + FIRST_LINE[1])
     inp.hangul()
     assert_saved(app, "paragraph('하하')")
 
 
 def test_S6b_korean_over_a_selection_to_an_expands_title_start_leaves_the_title(app, inp):
     x, y = start(app, f'a\n{EXPAND_OPEN}T\nx\n{EXPAND_END}')
-    inp.click(x + FIRST_LINE[0], y + FIRST_LINE[1])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.key('end')
     inp.key('shift+down')
     inp.key('shift+home')
