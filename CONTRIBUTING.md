@@ -129,28 +129,14 @@ in `tests/e2e/out.failed/` by the next run.
   the app never reaches.
 - **Test where edge cases hide**, down to the small details: editing, the
   cursor and selections, formats, tables, expands, the clipboard, wrapping.
-- **A behavior gets a test when it pays.** Every expected behavior is
-  listed in `tests/e2e/BEHAVIORS.md`, and gets a test unless the test costs
-  more than it gives. The cost is the test's writing and its keeping: run
-  time on every image, flakiness, and any new setup it needs, as hardware or
-  a new kind of tool; a tool the tests already have makes it cheap. What it
-  gives is the chance it breaks times the harm: a cheap test of a feature
-  that matters little is still worth it, a costly one of an important
-  feature may not be. A behavior is left untested when:
-  - it cannot be made in the containers;
-  - it has one path, no state it depends on, and every step after its
-    trigger is proven by another test: such a test would only repeat the
-    code; or
-  - the maintainer judges the cost above the gain. The cost changes, as a
-    tool is added, so look again then.
-
-  Leaving a behavior out is not written in `BEHAVIORS.md`, which lists the
-  expected behaviors only. If a behavior left out breaks, the fix adds its
-  test.
-- **A test earns its keep.** Take out a test that repeats another (the same
-  input, the same thing checked), that passes with the code it is for taken
-  out, that starts from a state a user cannot make, or that checks the
-  implementation, as a class name or a call, and not what the user sees.
+- **Every expected behavior gets a test**, those listed in
+  `tests/e2e/BEHAVIORS.md`. The maintainer leaves one out when its test
+  costs too much or the behavior matters too little: a return on the test
+  against what it costs. The cost is the test's writing and its keeping:
+  run time on every image, flakiness, and any new setup it needs, as
+  hardware or a new kind of tool; a tool the tests already have makes it
+  cheap. Look again when the cost changes. A behavior left out is not
+  written in `BEHAVIORS.md`; if it breaks, the fix adds its test.
 - **When what should happen is unclear**, look at what Confluence does, and
   other editors people know, then do what works best for the person
   writing.
