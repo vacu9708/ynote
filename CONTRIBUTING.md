@@ -148,8 +148,8 @@ test.
   proves a behavior again after every change (regression testing), on both
   Ubuntu versions, which no one can do by hand across hundreds of
   behaviors.
-- **Leaving one out** is the maintainer's call, weighing what its test
-  returns against what it costs, for one of two reasons:
+- **Leaving one out** weighs what its test returns against what it costs,
+  for one of two reasons:
 
   | Reason | What it means |
   | --- | --- |
@@ -157,16 +157,11 @@ test.
   | The behavior matters too little | Its test would return little, whatever it costs. |
 
 - **A behavior left out:**
-  - is not written in `BEHAVIORS.md`, which lists expected behaviors only;
+  - stays in `BEHAVIORS.md`, in its list of those left out, with why: what
+    is tested and what is not are seen in one place, so none is left out by
+    mistake;
   - is looked at again when the cost changes;
   - gets its test with the fix, if it breaks.
-
-**Left out, and worth naming:**
-
-| Behavior | Cost |
-| --- | --- |
-| Ctrl+C in a Run's terminal (W2) | The fake terminal the tests use has no keys. |
-| Hide all, in the tray, puts the notes first in the hidden list (C2) | The tray needs a host that the containers do not have. |
 
 ## Package
 

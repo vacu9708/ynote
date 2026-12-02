@@ -1,14 +1,15 @@
 # Ynote behaviors
 
 The list the end-to-end tests are written from, kept up to date as tests are
-added or changed. It holds the expected behaviors and nothing else: no
-word on which are tested, which are left out, or what was removed and when,
-which the tests and git history say. One item is one test, named after its
-id; an item that names others in parentheses is proven by them. Each is checked in the real
-app, on Ubuntu 26.04 and 22.04, on GNOME's window manager, mutter, headless
-with Xwayland, as Ubuntu's desktop: real mouse and key input, as GNOME's
-remote desktop gives it, and results read from notes.json, the clipboard,
-the accessibility tree (AT-SPI), or pixels.
+added or changed. It holds the expected behaviors, and at its end those
+left out of the tests, each with why (CONTRIBUTING.md, "Which behaviors get
+a test"); nothing of what was removed or when, which git history says. One
+item is one test, named after its id; an item that names others in
+parentheses is proven by them. Each is checked in the real app, on Ubuntu
+26.04 and 22.04, on GNOME's window manager, mutter, headless with
+Xwayland, as Ubuntu's desktop: real mouse and key input, as GNOME's remote
+desktop gives it, and results read from notes.json, the clipboard, the
+accessibility tree (AT-SPI), or pixels.
 
 Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME desktop
 of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checked by pixels
@@ -70,7 +71,6 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 ## C. Hidden notes
 
 - C1 Hidden notes lists them under its title and their count, the latest hidden first, each a card of its note's colors (T18)
-- C2 Notes hidden together (Hide all, in the tray) come first in that order
 - C3 Choosing one shows it where it was (T18, X5)
 - C6 Show all shows every hidden note (T19)
 - C7 The note menu's Hidden notes tells how many notes are hidden
@@ -556,3 +556,15 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - TB2 Notes open without it once it is off; Toolbar again brings every note's back, with every tool that fits
 - TB5 Without the toolbar, Ctrl+F finds and / inserts, as the bar's find and ＋ did
 - TB6 A collapsed note expands still without the toolbar
+
+---
+
+## Left out of the tests
+
+| Behavior | Why |
+| --- | --- |
+| A15, on an X server with no primary monitor | The containers' X server has a primary monitor: the test needs an X server of its own. |
+| W2, Ctrl+C in a Run's terminal | The fake terminal the tests use takes no keys. |
+| B16, a click on Help's project opens it | It matters too little: one path, which Ynote's other links prove (J2). |
+| D9, panels left out of the work area | The headless desktop has no panel. |
+| D9, a note saved off every monitor opens on one | The headless desktop keeps a window on screen itself, so a test passes without Ynote's part. |
