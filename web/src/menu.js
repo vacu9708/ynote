@@ -171,12 +171,12 @@ function about({version, author, notes, project}) {
     el('div', {class: 'about-name'},
       el('img', {class: 'about-icon', src: '../../icon.png', alt: ''}),
       el('div', {},
-        el('div', {}, el('span', {class: 'about-title'}, 'Ynote'), el('span', {class: 'about-version'}, version)),
+        el('div', {class: 'about-head'}, el('span', {class: 'about-title'}, 'Ynote'),
+          el('span', {class: 'about-version'}, version), updateState()),
         el('div', {class: 'about-author'}, `by ${author}`))),
     el('div', {class: 'about-places'},
       el('span', {class: 'about-label'}, strokeIcon('folder', 14), 'Notes'), el('span', {class: 'md'}, notes),
-      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link,
-      el('span', {class: 'about-label'}, strokeIcon('redo', 14), 'Updates'), updateState()),
+      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link),
     el('div', {class: 'about-releases', hidden: true}));
 }
 

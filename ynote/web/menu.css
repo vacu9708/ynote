@@ -83,12 +83,13 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 #menu.columns .section:first-child { padding-top: 2px; }
 .row.static { grid-template-columns: 1fr auto auto; padding: 3px 6px; }
 .about { column-span: all; display: flex; align-items: center; justify-content: space-between; gap: 18px;
-  margin: 10px -12px -8px; padding: 10px 18px 11px; background: #F7F8FA; border-top: 1px solid var(--line);
+  margin: 10px -12px -8px; padding: 8px 18px 9px; background: #F7F8FA; border-top: 1px solid var(--line);
   border-radius: 0 0 10px 10px; }
 .about-name { display: flex; align-items: center; gap: 10px; }
-.about-icon { width: 34px; height: 34px; }
+.about-icon { width: 32px; height: 32px; }
 .about-title { font-weight: 700; font-size: 15px; }
-.about-version { margin-left: 7px; font-size: 11.5px; color: #3F4654; background: #E6E9EE; border-radius: 9px; padding: 1px 7px;
+.about-head { display: flex; align-items: center; gap: 7px; }
+.about-version { font-size: 11.5px; color: #3F4654; background: #E6E9EE; border-radius: 9px; padding: 1px 7px;
   vertical-align: 1px; }
 .about-author { color: #5D6573; font-size: 12.5px; }
 .about-places { display: grid; grid-template-columns: auto auto; align-items: center; gap: 5px 12px; }
@@ -97,9 +98,10 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
 .about-link { display: inline-flex; align-items: center; gap: 4px; color: #2D6BE0; cursor: pointer; }
 .about-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* Check for updates and what it found (menu.js updateState()): the newer
-   releases' notes below About, the whole width, scrolling when long. */
+   releases' notes below About, the whole width, scrolling when long. It
+   follows the version, on the first line. */
 .about { flex-wrap: wrap; }
-.about-update { display: inline-flex; align-items: center; gap: 8px; }
+.about-update { display: inline-flex; align-items: center; gap: 8px; margin-left: 4px; font-size: 12.5px; }
 .about-dim { color: #5D6573; }
 .about-new { font-weight: 700; color: #1F7A3A; }
 .about-releases { flex-basis: 100%; max-height: 220px; overflow-y: auto; border-top: 1px solid #E3E6EB;

@@ -461,7 +461,7 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
 /* Emoji larger than the text beside them, without making the line
    taller (structure.js emojiPlugin). */
 /* No height of its own in the line, so the line is as tall as the text's. */
-.ProseMirror .emoji { font-size: 1.3em; line-height: 0; }
+.ProseMirror .emoji { font-size: calc(1.3em - 2px); line-height: 0; }
 
 /* A note kept unchanged, as one a newer Ynote saved (note.js lock()). */
 #locked {
