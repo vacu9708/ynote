@@ -11,6 +11,7 @@ Ynote must not be running, since it saves over the file as it quits. The file
 is copied to notes.json.bak first.
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -35,10 +36,34 @@ def ynote_running():
                for arg in line.split()[2:3])
 
 
+def code_heads(markdown):
+    """What each fence of Markdown says after its language, in order, as
+    (title, collapsed): ```bash title="Build" collapsed. Markdown has no
+    place for either, so this tool reads them from the fence; pasted into a
+    note, the fence is a plain code block."""
+    heads, fence = [], None
+    for line in markdown.splitlines():
+        m = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
+        if fence is None and m:
+            fence = m.group(1)
+            title = re.search(r'title="([^"]*)"', m.group(2))
+            heads.append((title.group(1) if title else '', bool(title) and 'collapsed' in m.group(2).split()))
+        elif fence is not None and line.strip() == fence:
+            fence = None
+    return heads
+
+
 def build(markdown):
     """The document of a note holding markdown pasted into it, with the
-    line a note always ends with."""
+    line a note always ends with, and the titles and collapsed code blocks
+    its fences name (code_heads())."""
     blocks = state_blocks(from_markdown(markdown))
+    heads = iter(code_heads(markdown))
+    for block in blocks:
+        if block['type'] == 'code_block':
+            title, collapsed = next(heads, ('', False))
+            if title:
+                block['attrs'] = dict(block.get('attrs') or {}, title=title, collapsed=collapsed)
     if not blocks or blocks[-1]['type'] != 'paragraph':
         blocks.append({'type': 'paragraph'})
     return {'type': 'doc', 'content': blocks}

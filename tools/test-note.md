@@ -33,6 +33,25 @@ echo "a line long enough to scroll sideways, its scrollbar below the last line, 
 ls
 ```
 
+Code blocks with a title: the first open, with its head and chevron; the second collapsed, one row with Run and Copy (hover a block with no title: Collapse block). Arrows go over the collapsed one, Backspace after it selects it first, and Ctrl+F for **jetson-flash** opens it.
+```bash title="Build for Jetson"
+make -j8 && echo build ok
+```
+```bash title="Flash a Jetson" collapsed
+echo jetson-flash --board orin --image rootfs.img
+```
+```bash title="한글 제목 접힘" collapsed
+echo 한글 제목은 접혀도 보입니다
+```
+
+# Links
+An address: https://example.com/docs/page?x=1, one whole chip, Left and Right go over it, and a question mark ending one stays: https://example.com/edit?
+Text of its own: [the Ynote project](https://github.com/vacu9708/ynote), and 한글 사이의 [링크 텍스트](https://example.com/ko) 링크.
+A file: [hostname](file:///etc/hostname), and a folder: [applications](file:///usr/share/applications/), with Korean before and after: 앞[폴더](file:///usr/share/)뒤.
+
+# Emoji and dates
+Emoji 😀 🚀 ✅ and a date 2026-12-02 typed with // at a word's start.
+
 ---
 # Table
 
