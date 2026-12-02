@@ -512,6 +512,47 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
 
 
 
+def solid_body_under_a_compositor(app, inp, **fields):
+    """The note's body pixel and the paper's color, with the pointer over the
+    note and the note in use, under a compositor, behind it the empty screen."""
+    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        settle(0.5)
+        app.write_notes([dict({'id': 'test', 'title': 'test', 'text': 'hello', 'x': 100, 'y': 80,
+                               'w': 420, 'h': 420}, **fields)])
+        app.start()
+        note = WebNote(app, app.note('test').frame)
+        note.click_text(60, 8)
+        settle(0.8)
+        x, y, w, h = note.box
+        shot = screenshot('/tmp/e2e-in-use.png', (x, y, w, h))
+        return pixel(shot, w / 2, h / 2), (255, 245, 162)
+    finally:
+        compositor.terminate()
+        compositor.wait()
+
+
+def test_B6c_a_note_in_use_shows_whole_with_solid_while_in_use_on(app, inp):
+    body, paper = solid_body_under_a_compositor(app, inp, opacity=0.4)
+    assert all(abs(v - p) < 12 for v, p in zip(body, paper)), (body, paper)
+
+
+def test_B6d_a_note_at_0_percent_shows_whole_while_in_use(app, inp):
+    body, paper = solid_body_under_a_compositor(app, inp, opacity=0.0, solid_in_use=False)
+    assert all(abs(v - p) < 12 for v, p in zip(body, paper)), (body, paper)
+
+
+def test_B6e_opacity_from_the_note_menu_is_saved(app, inp):
+    from tests.e2e.web import start
+    note = start(app, 'hello')
+    note.press('Note menu')
+    slider = wait_until(lambda: next((a for a in find_all(menu(app), lambda a: role(a) == 'slider')
+                                      if showing(a)), None), what='the opacity slider')
+    x, y, w, h = extents(slider)
+    inp.click(x + 1, y + h / 2)                # the slider's left end
+    wait_until(lambda: app.saved_note('test').get('opacity', 1) <= 0.1, what='the opacity saved low')
+
+
 def test_C19_a_long_title_wraps_in_its_card_and_ends_in_an_ellipsis(app, inp):
     long = 'A very long note title about the staging rollout of orders-api and report-worker, ' * 2
     n = first_of(app, note('shown'), dict(note('b'), title=long.strip(), hidden=True))

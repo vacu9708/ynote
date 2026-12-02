@@ -1,8 +1,10 @@
 # Ynote behaviors
 
 The list the end-to-end tests are written from, kept up to date as tests are
-added or changed. One item is one test, named after its id; an item that
-names others in parentheses is proven by them. Each is checked in the real
+added or changed. It holds the expected behaviors and nothing else: no
+word on which are tested, which are left out, or what was removed and when,
+which the tests and git history say. One item is one test, named after its
+id; an item that names others in parentheses is proven by them. Each is checked in the real
 app, on Ubuntu 26.04 and 22.04, on GNOME's window manager, mutter, headless
 with Xwayland, as Ubuntu's desktop: real mouse and key input, as GNOME's
 remote desktop gives it, and results read from notes.json, the clipboard,
@@ -10,9 +12,6 @@ the accessibility tree (AT-SPI), or pixels.
 
 Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME desktop
 of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checked by pixels
-
-Not tested, until they matter: most of opacity (B6: it needs a compositor;
-one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 
 ---
 
@@ -33,7 +32,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - A12 `ynote --version` prints the version
 - A13 Quitting while Delete asks on the note quits and keeps the note
 - A14 A note saved off screen, as after a monitor was unplugged, moves onto the primary monitor
-- A15 On an X server with no primary monitor, the first note is still placed on screen (not tested)
+- A15 On an X server with no primary monitor, the first note is still placed on screen
 - A17 A note moved and resized is saved where it is, and opens there again [WM]
 - A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was; typing in it changes nothing
 - A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
@@ -51,8 +50,11 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - B3 The window manager's close button or Alt+F4 hides that note; Ynote keeps running [WM]
 - B4 Delete asks on the note first (T10)
 - B5 One of seven colors is picked in the note menu and saved (T6)
-- B6 Opacity fades everything below the title bar, down to 0%, and is saved; with Solid while in use (always at 0%), the note shows whole while in use (not tested: it needs a compositor)
-- B6b A see-through note stays see-through as it is drawn again (tested under xcompmgr). On Ubuntu 22.04 the whole window fades, its title bar too, down to 20%
+- B6 Opacity fades everything below the title bar, down to 0%; with Solid while in use (always at 0%), the note shows whole while in use (B6c, B6d)
+- B6b A see-through note stays see-through as it is drawn again. On Ubuntu 22.04 the whole window fades, its title bar too, down to 20%
+- B6c A note in use shows whole with Solid while in use on
+- B6d A note at 0% shows whole while in use
+- B6e Opacity set in the note menu is saved
 - B7 Font size steps by one, between 8 and 32 (T7)
 - B8 A new title (F2) is saved; a note without one shows a dimmed Untitled
 - B9 Collapsing leaves the title bar, Expand brings back the height, and the state is saved (T21)
@@ -68,7 +70,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 ## C. Hidden notes
 
 - C1 Hidden notes lists them under its title and their count, the latest hidden first, each a card of its note's colors (T18)
-- C2 Notes hidden together (Hide all, in the tray) come first in that order (not tested: the tray)
+- C2 Notes hidden together (Hide all, in the tray) come first in that order
 - C3 Choosing one shows it where it was (T18, X5)
 - C6 Show all shows every hidden note (T19)
 - C7 The note menu's Hidden notes tells how many notes are hidden
@@ -90,12 +92,12 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - D1 Alt+Left/Right snap into the left or right half of the monitor, keeping height and y
 - D2 Alt+Up/Down alone move the note up or down by its height, keeping x and width, and stop at the screen's edge
 - D3 Alt with two arrows sends the note to a corner
-- D4 Alt+Left/Right again from an edge column goes to the next monitor, if there is one (not tested)
+- D4 Alt+Left/Right again from an edge column goes to the next monitor, if there is one
 - D5 A collapsed note snaps to its new width at once
 - D6 Snapping does nothing while maximized [WM]
 - D7 Alt+scroll steps through notes from the latest used; the order holds while Alt is held, so scrolling back retraces it, and the note stopped on counts as the latest once Alt is let go [WM] (X2, X3, X7, X10)
 - D8 Small scrolls add up to one step, and a quick second one is ignored (X4)
-- D9 Notes are placed within the work area, panels left out, across monitors (not tested)
+- D9 Notes are placed within the work area, panels left out, across monitors
 
 ## E. Text formats: bold, heading, inline code
 
@@ -156,7 +158,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - G15 Bullets and to-dos do not apply to code block lines, as Ctrl+8 in a code block
 - G16 A list item does not become a heading (E11)
 - G17 An older note's lists indented by spaces open nested (R2)
-- G18 An empty item shows its bullet at once, as one with text does (not tested)
+- G18 An empty item shows its bullet at once, as one with text does
 - G19 `1. ` typed starts a numbered list; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
 - G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos
 - G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii. (G22); a first item indented has no number of its own, and the next counts from 1
@@ -196,7 +198,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - J3 A link leaves out the punctuation after it, and keeps parentheses, queries, and ports, and a ? it ends in, typed or pasted
 - J2a An http or https address typed becomes a link once a space or Enter ends it, and one pasted at once; notes saved before links were kept as links have theirs made links as they open
 - J2b A link shows the hand
-- J2c An address's link is drawn as a file's is, a chip with its icon, a link's, and its text edited as any text; by its start or end the caret is drawn out of it, where what is typed goes, and Left and Right step one letter from there
+- J2c An address's link is one piece too, a chip with its icon, as a file's is (FL25 to FL28): the caret goes around it, Left and Right go over it whole, Backspace and Delete take it whole, and Up or Down put the caret at its nearer end; its text is changed by Edit link…, on the link selected whole
 - J4 Emoji… (＋ or /emoji) finds emoji by name and puts one at the cursor; the ones used last come first. It has no keys (Ctrl+. is the input method's own emoji). The text's right-click menu leaves it out, starting with Undo (O4); on a selection, it starts with Link… and Expand (J6, M1)
 - J5 Emoji are drawn in color, not in a text font's black and white [px]
 - J5b Emoji are drawn larger than the text, without making their line taller [px]
@@ -436,7 +438,7 @@ containers have no terminal: a fake one runs what it is given and types
 into it (test_run.py).
 
 - W1 Run shows on a block of shell commands only, its language sh, bash, shell, or zsh: never on a log or JSON pasted as code. Not on console either, a session of prompts and output
-- W2 Run runs the block in the user's terminal, from home, shown before it runs, and leaves the shell open where the commands left it, taking what is typed next, as Ctrl+C does (Ctrl+C is not tested: the fake terminal has no keys)
+- W2 Run runs the block in the user's terminal, from home, shown before it runs, and leaves the shell open where the commands left it, taking what is typed next, as Ctrl+C does
 - W3 With lines selected in the block, as a line double-clicked, Run runs those alone
 - W4 The shell reads the user's ~/.bashrc first, so aliases and PATH are as in any terminal
 - W5 For a user of zsh, the shell is zsh, after their .zshrc
@@ -471,7 +473,7 @@ into it (test_run.py).
 - X5 A hidden note shows again where it was
 - X6 Alt+scroll brings up stacked notes one after another [WM]
 - X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does
-- X8 The first Alt+scroll after a start steps too (tested on GNOME, X9)
+- X8 The first Alt+scroll after a start steps too (X9)
 - X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME]
 - X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
 - X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME]
@@ -538,7 +540,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL17 Files dropped go away with one undo
 - FL18 File… and Folder… open in the folder last chosen from, else home
 - FL19 Text dragged within a note still moves
-- FL20 A link is one whole: Link… on part of an address changes all of it, and on a file's link, selected whole, renames it
+- FL20 A link is one whole: Link…, on it selected whole, changes all of it
 - FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected
 - FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21)
 - FL24 A file a link opens comes up over the notes on top, the same

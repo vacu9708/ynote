@@ -122,11 +122,35 @@ in `tests/e2e/out.failed/` by the next run.
 - **A test is seen to fail.** After writing a test for a fixed bug, put the
   bug back and see the test fail: several tests passed without testing
   anything until checked so.
+- **A test starts from what a user can make.** It types, clicks, and pastes
+  the content it starts from, as a user does, and does not write it into
+  `notes.json`: only what a user cannot type does, as notes of an old
+  format, files on disk, or broken data. A state written by hand can be one
+  the app never reaches.
 - **Test where edge cases hide**, down to the small details: editing, the
   cursor and selections, formats, tables, expands, the clipboard, wrapping.
-  A simple feature with little room for edge cases, or whose failure hardly
-  matters, is left out until it matters, as opacity and two monitors are;
-  weigh that before building test machinery for it.
+- **A behavior gets a test when it pays.** Every expected behavior is
+  listed in `tests/e2e/BEHAVIORS.md`, and gets a test unless the test costs
+  more than it gives. The cost is the test's writing and its keeping: run
+  time on every image, flakiness, and any new setup it needs, as hardware or
+  a new kind of tool; a tool the tests already have makes it cheap. What it
+  gives is the chance it breaks times the harm: a cheap test of a feature
+  that matters little is still worth it, a costly one of an important
+  feature may not be. A behavior is left untested when:
+  - it cannot be made in the containers;
+  - it has one path, no state it depends on, and every step after its
+    trigger is proven by another test: such a test would only repeat the
+    code; or
+  - the maintainer judges the cost above the gain. The cost changes, as a
+    tool is added, so look again then.
+
+  Leaving a behavior out is not written in `BEHAVIORS.md`, which lists the
+  expected behaviors only. If a behavior left out breaks, the fix adds its
+  test.
+- **A test earns its keep.** Take out a test that repeats another (the same
+  input, the same thing checked), that passes with the code it is for taken
+  out, that starts from a state a user cannot make, or that checks the
+  implementation, as a class name or a call, and not what the user sees.
 - **When what should happen is unclear**, look at what Confluence does, and
   other editors people know, then do what works best for the person
   writing.
