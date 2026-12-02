@@ -14,7 +14,7 @@ import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin, overChip, deleteChip} from './links.js';
-import {codeFoldPlugin, overCollapsed, selectCollapsed} from './codefold.js';
+import {codeFoldPlugin, collapsedBeside, isCollapsed, selectCollapsed} from './codefold.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -332,6 +332,36 @@ function cursorBefore(state, dispatch, pos) {
     dispatch(tr.setMeta(tempKey, pos).setMeta('addToHistory', false).scrollIntoView());
   }
   return true;
+}
+
+// Over collapsed code blocks beside the caret's line (codefold.js), whose
+// code is never where the caret is. Left and Right go over one, to the line
+// past it; Up and Down over all that follow one another, as one row each,
+// to the next line there. Where no line is, one is made, empty, that goes
+// again if left as it is, as at a code block's edge: so a line can be
+// written between two collapsed blocks, or above one first in a note.
+function overCollapsed(dir, key) {
+  return (state, dispatch, view) => {
+    const {$cursor} = state.selection;
+    if (!$cursor || !view || !view.endOfTextblock(key)) return false;
+    const block = collapsedBeside($cursor, dir);
+    if (!block) return false;
+    const vertical = key === 'up' || key === 'down';
+    const beyond = pos => { const $p = state.doc.resolve(pos); return dir > 0 ? $p.nodeAfter : $p.nodeBefore; };
+    let edge = dir > 0 ? block.pos + block.node.nodeSize : block.pos;
+    while (vertical && beyond(edge) && isCollapsed(beyond(edge))) edge += dir * beyond(edge).nodeSize;
+    const next = beyond(edge);
+    if (next && (next.type === paragraph || next.type === heading)) {
+      if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, edge + dir)).scrollIntoView());
+      return true;
+    }
+    const into = vertical && next && Selection.findFrom(state.doc.resolve(edge), dir, true);
+    if (into) {
+      if (dispatch) dispatch(state.tr.setSelection(into).scrollIntoView());
+      return true;
+    }
+    return dir > 0 ? cursorAfter(state, dispatch, edge) : cursorBefore(state, dispatch, edge);
+  };
 }
 
 // Left at the very start of a code block, a table, or an expand: the way to

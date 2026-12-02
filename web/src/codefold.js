@@ -6,7 +6,7 @@
 import {Plugin, Selection, TextSelection, NodeSelection} from 'prosemirror-state';
 import {schema} from './schema.js';
 
-const isCollapsed = node => node.type === schema.nodes.code_block && node.attrs.collapsed;
+export const isCollapsed = node => node.type === schema.nodes.code_block && node.attrs.collapsed;
 
 // Collapsing or expanding is not an edit to undo, as folding an expand.
 export function setCollapsed(tr, pos, collapsed) {
@@ -56,7 +56,7 @@ function outOfCollapsed(trs, old, state) {
 
 // The collapsed block right before the caret's line (dir -1) or right
 // after it, as {pos, node}, or null.
-function collapsedBeside($cursor, dir) {
+export function collapsedBeside($cursor, dir) {
   let d = $cursor.depth;
   const outer = k => (dir < 0 ? $cursor.index(k) === 0 : $cursor.index(k) === $cursor.node(k).childCount - 1);
   while (d > 1 && outer(d - 1)) d--;
@@ -80,17 +80,46 @@ export const selectCollapsed = dir => (state, dispatch) => {
   return true;
 };
 
-// Left, Right, Up, or Down out of a line, next to a collapsed block: over
-// it, to the line past it, as over one line.
-export const overCollapsed = (dir, key) => (state, dispatch, view) => {
-  const {$cursor} = state.selection;
-  if (!$cursor || !view || !view.endOfTextblock(key)) return false;
-  const block = collapsedBeside($cursor, dir);
-  if (!block) return false;
-  if (dispatch) dispatch(state.tr.setSelection(besideBlock(state.doc, block, dir)).scrollIntoView());
-  return true;
-};
+// A code block's head, its chevron and title, is not text. A drag over it
+// had the browser end the selection before the block, going down, or fold
+// the whole selection into the head, going up, where the note lost the
+// caret and what was typed went nowhere. Over the head the drag is the
+// note's: it ends at the block's code, at its start, so an open block's
+// code is selected from there and a collapsed block is taken whole
+// (outOfCollapsed()), going down or up. A press on the head off its
+// chevron and title leaves the caret where it was, for the same reason
+// (CodeBlockView in views.js).
+function headAt(view, target) {
+  const head = target && target.closest && target.closest('.code-head');
+  if (!head || !view.dom.contains(head) || target.closest('input, .code-fold')) return null;
+  return head;
+}
+
+function dragOverHead(view, event) {
+  if (!(event.buttons & 1) || !view.hasFocus()) return;
+  const head = headAt(view, event.target);
+  if (!head) return;
+  event.preventDefault();
+  const code = head.parentElement.querySelector('pre');
+  if (!code) return;
+  const start = view.posAtDOM(code, 0);
+  // Where the drag started, from the browser: the note may not have read
+  // it yet, on a quick drag.
+  const dom = view.dom.ownerDocument.getSelection();
+  const from = dom.anchorNode && view.dom.contains(dom.anchorNode) && !headAt(view, dom.anchorNode.nodeType === 1
+    ? dom.anchorNode : dom.anchorNode.parentElement) ? view.posAtDOM(dom.anchorNode, dom.anchorOffset) : null;
+  const anchor = from === null ? view.state.selection.anchor : from;
+  if (view.state.selection.anchor === anchor && view.state.selection.head === start) return;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, start)));
+}
 
 export const codeFoldPlugin = new Plugin({
   appendTransaction(trs, old, state) { return outOfCollapsed(trs, old, state); },
+  view(view) {
+    // On the document, not the editor: the head stops the editor's own
+    // events (CodeBlockView.stopEvent()).
+    const move = event => dragOverHead(view, event);
+    view.dom.ownerDocument.addEventListener('mousemove', move, true);
+    return {destroy: () => view.dom.ownerDocument.removeEventListener('mousemove', move, true)};
+  },
 });

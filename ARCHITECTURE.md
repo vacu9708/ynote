@@ -290,8 +290,12 @@ sequenceDiagram
   `collapsed`: collapsed, its head alone shows, its chevron and title, with
   Run and Copy, as a command run often and seldom read (`CodeBlockView` in
   `views.js`). Its code, unseen, is never where the caret is: arrows go
-  over it, a selection's end takes it whole, and Backspace or Delete beside
-  it selects it before taking it (`codefold.js`). Find opens it while a
+  over it, making an empty line where none is past it, as at a code
+  block's edge (`overCollapsed()` in `editor.js`), a selection's end takes
+  it whole, and Backspace or Delete beside it selects it before taking it
+  (`codefold.js`). A drag over a block's head, which is not text, is the
+  note's, not the browser's, which lost the caret there: it ends at the
+  block's code. Find opens it while a
   match in it is the current one, as a folded expand. Collapsing is not an
   edit to undo, but naming is; Markdown, in a copy or an export, has the
   code alone.

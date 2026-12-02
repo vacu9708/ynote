@@ -241,6 +241,11 @@ export class CodeBlockView {
     this.title.addEventListener('focus', () => { this.done = false; });
     this.title.addEventListener('blur', () => { if (!this.done) this.commit(); });
     this.head.append(this.chevron, this.title);
+    // A press on the head off its chevron and title: the caret stays where
+    // it was, not lost in the head (codefold.js).
+    this.head.addEventListener('mousedown', event => {
+      if (event.button === 0 && event.target !== this.title && !this.chevron.contains(event.target)) event.preventDefault();
+    });
     this.dom.append(this.head, pre, this.tools);
     this.setRuns(decorations);
     this.render();
