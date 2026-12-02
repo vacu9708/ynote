@@ -7,7 +7,8 @@ import time
 
 import pytest
 
-from tests.e2e.driver import TestError, extents, quiet
+from tests.e2e.driver import TestError, extents, quiet, wait_until
+from tests.e2e.test_files import first_line, made, pasted_link
 from tests.e2e.web import WebNote
 
 pytestmark = [pytest.mark.ime]
@@ -211,3 +212,13 @@ def test_S9_tab_while_composing_in_a_list_indents_the_item(app, inp):
     inp.key('tab')
     inp.hangul()
     assert_saved(app, "bullet_list(list_item(paragraph('a') bullet_list(list_item(paragraph('한글'))))) paragraph()")
+
+
+def test_S10_korean_typed_at_a_folder_links_start_goes_before_it_out_of_the_link(app, inp):
+    pasted_link(app, made(app, 'display/'))
+    inp.key('home')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글
+    inp.hangul()
+    wait_until(lambda: first_line(app) == [('한글', False), ('display', True), (' end', False)],
+               what='한글 before the link', timeout=5)

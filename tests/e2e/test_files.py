@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 from tests.e2e.driver import Atspi, clipboard_text, settle, wait_until
 from tests.e2e.web import WebNote, choose, fake_browser, menu_items, saved_note
 from ynote.files import file_uri, path_of
@@ -459,3 +461,84 @@ def test_FL22_edit_link_from_a_selection_reaching_into_a_link_changes_that_link_
     app.inp.key('Return')
     wait_until(lambda: blocks(app)[0][1] == [('datasheet', href)], what='the whole link renamed')
     assert blocks(app)[1] == ('paragraph', ['plain text here']), blocks(app)
+
+
+def pasted_link(app, path):
+    """A link to path at the start of an empty note's line, pasted as a file
+    manager copies it, then ' end' typed after it."""
+    note = started(app, text='')
+    note.click_text(5, 10)
+    source = file_manager('copy', path)
+    try:
+        app.inp.key('ctrl+v')
+        wait_until(lambda: blocks(app) and blocks(app)[0][1], what='the link')
+    finally:
+        source.terminate()
+    app.inp.type(' end')
+    wait_until(lambda: (first_line(app) or [('', 0)])[-1][0] == ' end', what='the text after the link')
+    return note
+
+
+def first_line(app):
+    """The first line's text, each part with whether it is a link."""
+    try:
+        return [(n.get('text'), bool(n.get('marks'))) for n in saved_note(app)['doc']['content'][0]['content']]
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def line_shot(note):
+    """The note's first line, as (pixbuf, its left on the screen), taken
+    soon after a key, while the caret shows, as a key starts its blinking
+    over."""
+    from tests.e2e.driver import screenshot
+    settle(0.2)
+    x, y, _w, _h = note.box
+    return screenshot('/tmp/e2e-line.png', (x, y + 34, 200, 30)), x
+
+
+def dark_columns(pb, other=None):
+    """The columns with a dark pixel, given other, only where other differs:
+    what pb shows dark that other does not."""
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    odata = other.get_pixels() if other else None
+    cols = set()
+    for y in range(pb.get_height()):
+        for x in range(pb.get_width()):
+            i = y * stride + x * n
+            px = data[i:i + 3]
+            if sum(px) < 450 and (odata is None or px != odata[i:i + 3]):
+                cols.add(x)
+    return sorted(cols)
+
+
+@pytest.mark.parametrize('kind', ['folder', 'file'])
+def test_FL25_at_a_links_start_at_a_lines_start_the_caret_is_drawn_before_its_icon(app, kind):
+    path = made(app, 'display/' if kind == 'folder' else 'spec.pdf')
+    note = pasted_link(app, path)
+    app.inp.key('home')
+    at_home, _x = line_shot(note)
+    app.inp.key('end')
+    at_end, _x = line_shot(note)
+    # The caret at Home is what shows there and not with the caret at the
+    # end; the icon is the line's first ink then.
+    caret = dark_columns(at_home, at_end)
+    icon = dark_columns(at_end)[0]
+    assert caret and max(caret) <= icon, (caret, icon)
+    app.inp.key('home')
+    app.inp.type('X')
+    wait_until(lambda: first_line(app) == [('X', False), (os.path.basename(path), True), (' end', False)],
+               what='X typed before the link')
+
+
+def test_FL25_right_at_a_links_start_goes_into_its_name_and_left_back_before_its_icon(app):
+    note = pasted_link(app, made(app, 'display/'))
+    for key in ('home', 'right'):
+        app.inp.key(key)
+    app.inp.type('X')                    # after the name's first letter
+    app.inp.key('left')
+    app.inp.key('left')
+    app.inp.key('left')                  # before the icon
+    app.inp.type('Y')
+    wait_until(lambda: first_line(app) == [('Y', False), ('dXisplay', True), (' end', False)],
+               what='X in the name and Y before it')

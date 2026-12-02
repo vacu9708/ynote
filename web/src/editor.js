@@ -13,7 +13,7 @@ import {dropCursor} from 'prosemirror-dropcursor';
 import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
-import {linksPlugin} from './links.js';
+import {linksPlugin, rightPastLinkIcon} from './links.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -577,7 +577,7 @@ const keys = keymap({
   'ArrowDown': outOfCode('down'),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendPastDivider('up')),
-  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand),
+  'ArrowRight': chainCommands(rightOutOfCode, rightOutOfTable, rightOutOfExpand, rightPastLinkIcon),
   'ArrowLeft': leftOutOfBlock,
   'ArrowUp': outOfCode('up'),
   'Backspace': chainCommands(deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,

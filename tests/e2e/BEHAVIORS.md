@@ -327,6 +327,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S7 A click while a syllable is composed keeps it once
 - S8 The same syllable typed twice stays twice, also when a click ends the second
 - S9 Tab and Shift+Tab while a syllable is composed keep it once: in code a tab goes after it, Shift+Tab takes the line's indent off, and in a list the item is indented
+- S10 Korean typed at a folder link's start goes before its icon, out of the link
 
 ## T. A note's bars, menus, and find
 
@@ -541,6 +542,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21)
 - FL24 A file a link opens comes up over the notes on top, the same
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines
+- FL25 At a file's or folder's link's start, at a line's start too, the caret is drawn before its icon, where what is typed goes, out of the link; Right goes into its name, and Left from there back before the icon
 
 ## TB. The toolbar
 
