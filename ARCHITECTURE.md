@@ -297,7 +297,8 @@ sequenceDiagram
   goes over it so too (`extendOverCollapsed()`), as the browser, finding no
   text in it, went on into what came after. Backspace or Delete beside it
   selects it before taking it, taking away an empty line first
-  (`codefold.js`). A drag over a block's
+  (`codefold.js`); arrows on it so selected go over it (`overSelectedCollapsed()`),
+  and a click on a line puts the caret there, as the browser kept the selection. A drag over a block's
   head, which is not text, is the note's, not the browser's, which lost
   the caret there: it ends at the block's code. Find opens it while a
   match in it is the current one, as a folded expand. Collapsing is not an

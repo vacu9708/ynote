@@ -643,3 +643,99 @@ def test_I21_backspace_after_an_expand_ending_in_a_collapsed_block_selects_it(ap
     inp.key('backspace')                    # A selected
     inp.key('backspace')                    # A goes, the title stays
     assert_saved(app, "paragraph('x') expand(expand_title('T') paragraph()) paragraph('y')")
+
+
+def line_then_two_collapsed(app, inp):
+    """A line, then two collapsed blocks, one after the other, ending the
+    note; the caret on the line's end."""
+    note = start(app, 'example text')
+    inp.key('enter')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')                         # out, onto the last line
+    inp.type('```')
+    inp.type('two')
+    for title in ('A', 'B'):
+        note.press('Collapse block')
+        inp.type(title)
+        inp.key('enter')
+    assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+    # The caret is back in the text only a moment after the last title.
+    settle(0.5)
+    inp.key('ctrl+home')
+    inp.key('end')
+    return note
+
+
+def test_I28_right_on_a_collapsed_block_selected_goes_over_it_to_a_line_made_before_the_next(app, inp):
+    line_then_two_collapsed(app, inp)
+    inp.key('right')                        # a line made between A and B
+    inp.key('backspace')                    # the line goes, A selected
+    inp.key('right')                        # over A: a line between A and B again
+    inp.type('Z')
+    assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') paragraph('Z') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_left_on_a_collapsed_block_selected_goes_over_it(app, inp):
+    line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('backspace')                    # A selected
+    inp.key('left')                         # over A, to the end of the line
+    inp.type('Z')
+    assert_saved(app, "paragraph('example textZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_a_click_past_the_end_of_a_line_after_a_collapsed_block_selected_puts_the_caret_there(app, inp):
+    note = line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('backspace')                    # A selected
+    inp.click(*past_the_end(note, 'example text'))
+    inp.type('Z')
+    assert_saved(app, "paragraph('example textZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_a_click_on_a_line_after_a_collapsed_block_selected_puts_the_caret_there(app, inp):
+    note = line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('backspace')                    # A selected
+    inp.click(*char_point(note, 'example text', 0))
+    inp.type('Z')
+    assert_saved(app, "paragraph('Zexample text') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_down_on_a_collapsed_block_selected_goes_over_it_as_right_does(app, inp):
+    line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('backspace')                    # A selected
+    inp.key('down')
+    inp.type('Z')
+    assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') paragraph('Z') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_up_on_a_collapsed_block_selected_goes_over_it_as_left_does(app, inp):
+    line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('backspace')                    # A selected
+    inp.key('up')
+    inp.type('Z')
+    assert_saved(app, "paragraph('example textZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')", last_line=False)
+
+
+def test_I28_right_on_the_second_of_two_collapsed_blocks_selected_goes_to_the_line_after(app, inp):
+    line_then_two_collapsed(app, inp)
+    inp.key('right')
+    inp.key('right')                        # past A: a line between, then over it
+    inp.key('end')
+    inp.key('ctrl+end')                     # the note's end, after B
+    inp.key('backspace')                    # B selected, or the empty line gone
+    inp.key('backspace')
+    inp.key('right')
+    inp.type('Z')
+    assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') paragraph('Z')", last_line=False)

@@ -210,7 +210,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - I18 Esc, or Enter with no title, leaves the block as it was
 - I19 A titled block's chevron expands and collapses it, keeping the title; Ctrl+Z takes back naming and collapsing in one step
 - I20 Left, Right, Up, and Down go over a collapsed block, as over one line, and Up and Down over collapsed blocks one after another; where no line is, as between two or above one first in a note, Left, Right, Up, or Down makes one, which goes again if left empty, or when another is made; Ctrl+Home above one first in a note makes one too, and Ctrl+Shift+Home takes it in; Shift with them selects a collapsed block whole
-- I21 Backspace after a collapsed block, or Delete before it, selects it, and the next takes it away: its code never joins a line; on an empty line, they take the line away and select the block; Backspace after an expand ending in one selects it too
+- I21 Backspace after a collapsed block, or Delete before it, selects it, and the next takes it away: its code never joins a line; on an empty line, they take the line away and select the block; Backspace after an expand ending in one selects it too; Right, Down, Left, and Up on a collapsed block so selected go over it, as from a line, and a click on a line, past its end too, puts the caret there
 - I22 A find match in a collapsed block opens it while it is the current match, and it collapses again after
 - I23 Copy as Markdown takes a collapsed block as plain code, without its title
 - I24 A title emptied expands the block

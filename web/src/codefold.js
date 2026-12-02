@@ -140,7 +140,21 @@ function dragOverHead(view, event) {
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, start)));
 }
 
+// A click on a line while a collapsed block is selected puts the caret
+// there: the browser, its caret already where the click was, past the end of
+// a line, as the block's selection drew it, kept the selection, so the next
+// key replaced the block, and no caret blinked.
+function clickAwayFromSelected(view, pos, event) {
+  const sel = view.state.selection;
+  if (!(sel instanceof NodeSelection) || !isCollapsed(sel.node)) return false;
+  if (event.target.closest && event.target.closest('.code-block')) return false;
+  if (!view.state.doc.resolve(pos).parent.inlineContent) return false;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+  return true;
+}
+
 export const codeFoldPlugin = new Plugin({
+  props: {handleClick: clickAwayFromSelected},
   appendTransaction(trs, old, state) { return outOfCollapsed(trs, old, state); },
   view(view) {
     // On the document, not the editor: the head stops the editor's own

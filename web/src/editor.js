@@ -441,6 +441,25 @@ function toNoteStart(extend) {
   };
 }
 
+// An arrow on a collapsed code block selected, by Backspace or Delete
+// beside it: over it, as the caret goes over it from a line: after it
+// (Right, Down), onto the line there or an empty one made between it and the
+// next block; before it (Left, Up) likewise. The browser took the selection
+// on into the next collapsed block, and the caret went on past it too.
+function overSelectedCollapsed(dir) {
+  return (state, dispatch) => {
+    const sel = state.selection;
+    if (!(sel instanceof NodeSelection) || !isCollapsed(sel.node)) return false;
+    if (dir > 0) return cursorAfter(state, dispatch, sel.to);
+    const prev = state.doc.resolve(sel.from).nodeBefore;
+    if (prev && (prev.type === paragraph || prev.type === heading)) {
+      if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, sel.from - 1)).scrollIntoView());
+      return true;
+    }
+    return cursorBefore(state, dispatch, sel.from);
+  };
+}
+
 // Left or Right on a selection whose end is at a block's edge, with no line
 // there, as beside a collapsed code block: the cursor goes to that end on
 // an empty line made there, as Left and Right over the block put it. The
@@ -701,16 +720,16 @@ const keys = keymap({
   'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
-  'ArrowDown': chainCommands(outOfCode('down'), overCollapsed(1, 'down')),
+  'ArrowDown': chainCommands(overSelectedCollapsed(1), outOfCode('down'), overCollapsed(1, 'down')),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendOverCollapsed(1, 'down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendOverCollapsed(-1, 'up'), extendPastDivider('up')),
   'Mod-Home': toNoteStart(false),
   'Shift-Mod-Home': toNoteStart(true),
-  'ArrowRight': chainCommands(collapseToEdge(1), rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), overCollapsed(1, 'right')),
-  'ArrowLeft': chainCommands(collapseToEdge(-1), leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
+  'ArrowRight': chainCommands(overSelectedCollapsed(1), collapseToEdge(1), rightOutOfCode, rightOutOfTable, rightOutOfExpand, overChip(1), overCollapsed(1, 'right')),
+  'ArrowLeft': chainCommands(overSelectedCollapsed(-1), collapseToEdge(-1), leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
   'Shift-ArrowLeft': overChip(-1, true),
   'Shift-ArrowRight': overChip(1, true),
-  'ArrowUp': chainCommands(outOfCode('up'), overCollapsed(-1, 'up')),
+  'ArrowUp': chainCommands(overSelectedCollapsed(-1), outOfCode('up'), overCollapsed(-1, 'up')),
   'Backspace': chainCommands(deleteChip(-1), selectCollapsed(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
   'Delete': chainCommands(deleteChip(1), selectCollapsed(1), deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
