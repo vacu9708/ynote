@@ -431,8 +431,9 @@ sequenceDiagram
   afterwards, aliases and PATH as in any terminal, and Ctrl+C leaves it;
   job control is turned on before the commands, so Ctrl+Z stops one for bg
   and disown. A terminal Ynote opens comes up over the notes on top, which
-  are let down (`let_terminal_up()`) until a note gets the focus back from a
-  window not Ynote's. The terminal gets one argument, a launcher script, never the commands,
+  are let down (`let_window_up()`) until a note gets the focus back from a
+  window not Ynote's; so does the app a link opens, a file's, a folder's, a
+  page's, or Show in folder's. The terminal gets one argument, a launcher script, never the commands,
   which every terminal parses its own way. Markdown keeps the language as
   the fence's (```` ```bash ````), through the rich state's `languages`.
 - **Shell commands in colors.** `shell.js` reads a shell block's text into

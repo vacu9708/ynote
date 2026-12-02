@@ -211,6 +211,67 @@ def test_FL11_show_in_folder_opens_the_folder_the_file_is_in(app):
     assert opened(app) == os.path.dirname(path)
 
 
+# An app with a window, which the window manager stacks and focuses.
+WINDOW_APP = """#!/usr/bin/env python3
+import sys
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import GLib, Gtk
+open(sys.argv[1], 'a').write(sys.argv[2] + '\\n')
+w = Gtk.Window(title='a viewer')
+w.set_default_size(500, 400)
+w.move(300, 60)
+w.show_all()
+w.present()
+GLib.timeout_add_seconds(60, Gtk.main_quit)
+Gtk.main()
+"""
+
+
+def window_app(app, mime_type):
+    """An app with a window, for mime_type, that writes down what it was
+    asked to open."""
+    script = os.path.join(app.home, 'viewer.py')
+    with open(script, 'w') as f:
+        f.write(WINDOW_APP)
+    apps = os.path.join(app.home, '.local', 'share', 'applications')
+    os.makedirs(apps, exist_ok=True)
+    with open(os.path.join(apps, 'fake-browser.desktop'), 'w') as f:
+        f.write('[Desktop Entry]\nType=Application\nName=Viewer\n'
+                f'Exec={sys.executable} {script} {os.path.join(app.home, OPENED)} %u\n'
+                f'MimeType={mime_type};\n')
+    conf = os.path.join(app.home, '.config')
+    os.makedirs(conf, exist_ok=True)
+    with open(os.path.join(conf, 'mimeapps.list'), 'w') as f:
+        f.write(f'[Default Applications]\n{mime_type}=fake-browser.desktop\n')
+
+
+def check_opened_over_a_note_on_top(app, name, href, mime_type):
+    from tests.e2e.test_run import above
+    from tests.e2e.test_window import stacking
+    path = made(app, name)
+    window_app(app, mime_type)
+    note = started(app, doc=link_doc(file_uri(path), href), on_top=True)
+    inp = app.inp
+    wait_until(lambda: above(inp, 'test'), what='the note on top')
+    inp.click(*note.text_point(20, 10))
+    wait_until(lambda: 'a viewer' in stacking(inp)
+               and stacking(inp).index('a viewer') > stacking(inp).index('test'), what='the app over the note')
+    assert not above(inp, 'test')
+    settle(0.5)
+    note.click_text(440, 300)                 # back to the note, where the app is not
+    wait_until(lambda: above(inp, 'test'), what='the note on top again')
+    assert saved_note(app, 'test')['on_top'] is True
+
+
+def test_FL23_a_folder_opens_over_a_note_on_top_which_is_on_top_again_once_back(app):
+    check_opened_over_a_note_on_top(app, 'display/', 'display', 'inode/directory')
+
+
+def test_FL24_a_file_opens_over_a_note_on_top_which_is_on_top_again_once_back(app):
+    check_opened_over_a_note_on_top(app, ODD, ODD, 'application/pdf')
+
+
 def test_FL12_copy_path_puts_the_files_path_on_the_clipboard(app):
     path = made(app, ODD)
     note = started(app, doc=link_doc(file_uri(path), ODD))

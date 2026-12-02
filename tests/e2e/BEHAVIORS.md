@@ -520,6 +520,8 @@ folder, and writes every note into it as a Markdown file of its own.
 - FL19 Text dragged within a note still moves
 - FL20 A link is one whole: Link… on part of it, a file's name or an address, changes all of it (only the part selected changed)
 - FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected: a selection from the line below into part of it made a link of the selection and left the rest of the old link
+- FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21); the file manager came up behind a note on top
+- FL24 A file a link opens comes up over the notes on top, the same
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines (it replaced the image with text, and joined the lines)
 
 ## TB. The toolbar

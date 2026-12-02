@@ -712,7 +712,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             return
         try:
             run.run_in_terminal(commands)
-            self.app.let_terminal_up()
+            self.app.let_window_up()
         except run.NoTerminal:
             dialog = Gtk.MessageDialog(
                 message_type=Gtk.MessageType.WARNING,

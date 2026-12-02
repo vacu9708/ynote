@@ -183,13 +183,14 @@ class PostItApp(Gtk.Application):
             self._recent.remove(note)
         self._recent.insert(0, note)
 
-    # --- a terminal over the notes on top ------------------------------------
-    # A terminal Ynote opens, to run a code block or show its output, came up
+    # --- an app's window over the notes on top -------------------------------
+    # A window Ynote opens, a terminal to run a code block or show its output,
+    # or the app a link opens, a file's, a folder's, or a page's, came up
     # behind a note on top, which kept it hidden. The notes on top are let
-    # down until the user has been in another window, the terminal, and comes
-    # back to a note; on top stays as set, saved, and shown on the pin.
+    # down until the user has been in another window, the one opened, and
+    # comes back to a note; on top stays as set, saved, and shown on the pin.
 
-    def let_terminal_up(self):
+    def let_window_up(self):
         on_top = [w for w in self.notes.values() if w._on_top]
         if not on_top:
             return
@@ -235,7 +236,7 @@ class PostItApp(Gtk.Application):
     def show_run_output(self, r, parent=None):
         try:
             run.show_output(r.log)
-            self.let_terminal_up()
+            self.let_window_up()
         except run.NoTerminal:
             dialog = Gtk.MessageDialog(
                 message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK,
@@ -904,6 +905,7 @@ class PostItApp(Gtk.Application):
         """Open a link or folder in the user's default app."""
         try:
             Gio.AppInfo.launch_default_for_uri(uri, self._launch_context())
+            self.let_window_up()
         except GLib.Error as e:
             print(f'ynote: could not open {uri}: {e.message}', file=sys.stderr)
 
@@ -942,6 +944,7 @@ class PostItApp(Gtk.Application):
             return
         try:
             app.launch([file], self._launch_context())
+            self.let_window_up()
         except GLib.Error as e:
             self._file_problem(parent, f'Ynote could not open “{display_name(path)}”', e.message, path)
 
@@ -962,6 +965,7 @@ class PostItApp(Gtk.Application):
             except GLib.Error:
                 self.open_uri(file_uri(folder, folder=True))
         bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.let_window_up()
         bus.call('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1',
                  'org.freedesktop.FileManager1', 'ShowItems',
                  GLib.Variant('(ass)', ([file_uri(path)], '')), None,
