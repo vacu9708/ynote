@@ -560,17 +560,6 @@ function deleteAtExpandEdge(state, dispatch) {
   return true;
 }
 
-// A tab character, in a line's text alone: on a list item that cannot be
-// indented, as a list's first, or over lines, Tab does nothing. It put a
-// tab in the item's text, and over lines replaced them all, a whole list
-// selected from its first item gone.
-function insertTab(state, dispatch) {
-  const {$from, $to} = state.selection;
-  if (!$from.parent.isTextblock || !$from.sameParent($to) || cmd.ancestor(state, list_item)) return true;
-  if (dispatch) dispatch(state.tr.insertText('\t').scrollIntoView());
-  return true;
-}
-
 const keys = keymap({
   'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo,
   'Mod-b': cmd.toggleBold,
@@ -581,8 +570,8 @@ const keys = keymap({
   'Mod-9': cmd.toggleChecklist,
   'Shift-Mod-c': cmd.toggleCodeBlock,
   'Mod-Enter': chainCommands(cmd.toggleTodos, cmd.toggleExpandAtTitle),
-  'Tab': chainCommands(cmd.indentItemInCell, cmd.nextCellOrRow, cmd.indentItem, insertTab),
-  'Shift-Tab': chainCommands(cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, () => true),
+  'Tab': chainCommands(cmd.indentCode(1), cmd.indentItemInCell, cmd.nextCellOrRow, cmd.indentItem, cmd.indentText(1)),
+  'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
   'ArrowDown': outOfCode('down'),

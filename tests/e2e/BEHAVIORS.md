@@ -145,7 +145,7 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - G4b Tab on a list's first item indents it, in an item with no line of its own that shows no bullet, box, or number; again, further. Shift+Tab, or Backspace at its start, brings it back; Enter on an empty last item there goes out a level; Delete at its end, or Backspace at the next item's start, joins the next item to it
 - G4c A first item indented is drawn a level in
 - G4d Tab and Shift+Tab move each item by itself: the items under it stay where they are, and move along only when selected too; each Tab takes the lines a level in, up to eight, a list's first, nested or not, under an item with no line of its own
-- G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing
+- G5b Tab over items from a list's first, bullets and to-dos alike, indents them together so; Tab over lines beyond a list does nothing (IN9)
 - G6 Backspace at the start of a list's first item takes its marker; of a nested list's first item, outdents it one level
 - G6b Backspace at the start of the line after a list joins the line to the last item's text, and Backspace held on a last item empties it and goes on into the item before (G6c)
 - G6c Backspace at the start of an item with an item before it joins the line above: an empty item goes, the cursor goes up to the end of that line, the items under it go along, and a numbered list's numbers close up
@@ -326,6 +326,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S6 Korean typed into an expand's title and content stays where it is typed
 - S7 A click while a syllable is composed keeps it once
 - S8 The same syllable typed twice stays twice, also when a click ends the second
+- S9 Tab and Shift+Tab while a syllable is composed keep it once: in code a tab goes after it, Shift+Tab takes the line's indent off, and in a list the item is indented
 
 ## T. A note's bars, menus, and find
 
@@ -493,6 +494,26 @@ folder, and writes every note into it as a Markdown file of its own.
 - Z2 A file holds its note as Copy as Markdown gives it, and its images too, linked to copies in images/ beside the files (copied to the clipboard, images are left out)
 - Z3 A file is named after its note's title, or its first line when it has none, a slash made a dash; names alike, whatever their case, get a number
 - Z4 A name already taken, as by a file, is never written over: the new folder gets a number (a folder already there is not offered: the dialog goes into it)
+
+## IN. Tab and Shift+Tab on text and code
+
+Where no list item moves, a line is a text block, or a line of a code block.
+
+- IN1 Tab puts a tab at the cursor, at a line's start too
+- IN2 Shift+Tab takes one level of indent off the cursor's line, from anywhere in it: a tab, or up to four spaces, a tab after some spaces going with them; on a line with none it changes nothing and the cursor stays
+- IN3 With a selection, Tab and Shift+Tab move every line it reaches, and the selection stays on the same text; a line the selection ends at the very start of is not moved
+- IN4 Tab leaves empty lines empty
+- IN5 Tab over text in one line indents the line and keeps the text
+- IN6 Headings and quote lines are indented as plain lines
+- IN7 Over text and code together, every line moves; Ctrl+Z gives all back in one step, apart from text typed just before
+- IN8 In an expand's title Tab and Shift+Tab do nothing; over a title and the lines below it, the lines move
+- IN9 Over list items and lines beyond them nothing changes; on an item, Tab indents the item (G4)
+- IN10 Tab in a code block puts a tab at the cursor
+- IN11 Shift+Tab in a code block takes the line's indent off, two spaces whole, four of five
+- IN12 Over code lines, Tab and Shift+Tab move each line, keep the selection, and leave empty lines empty
+- IN13 In a code block in a table cell, Tab indents the code and stays in the cell
+- IN14 Indented lines copied and pasted keep their indent
+- IN15 Tab on a selected image indents its line and keeps the image
 
 ## FL. Links to files and folders
 

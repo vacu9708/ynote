@@ -176,3 +176,38 @@ def test_S6b_korean_over_a_selection_to_an_expands_title_start_leaves_the_title(
     inp.type('gksrmf')        # 한글
     inp.hangul()
     assert_saved(app, "paragraph('a한글') expand(expand_title('T') paragraph('x')) paragraph()")
+
+
+def test_S9_tab_while_composing_in_code_keeps_the_syllable_and_puts_the_tab_after_it(app, inp):
+    x, y = start(app)
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.type('```')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글, 글 still composing
+    inp.key('tab')
+    inp.type('dkssud')        # 안녕
+    inp.hangul()
+    assert_saved(app, "code_block('한글\\t안녕') paragraph()")
+
+
+def test_S9_shift_tab_while_composing_takes_the_indent_off_and_keeps_the_syllable(app, inp):
+    x, y = start(app)
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.key('tab')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글, 글 still composing
+    inp.key('shift+tab')
+    inp.hangul()
+    assert_saved(app, "paragraph('한글')")
+
+
+def test_S9_tab_while_composing_in_a_list_indents_the_item(app, inp):
+    x, y = start(app)
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.type('- a')
+    inp.key('enter')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글, 글 still composing
+    inp.key('tab')
+    inp.hangul()
+    assert_saved(app, "bullet_list(list_item(paragraph('a') bullet_list(list_item(paragraph('한글'))))) paragraph()")

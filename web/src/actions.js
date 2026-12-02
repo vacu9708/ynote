@@ -83,7 +83,7 @@ export const ACTIONS = [
 
   // Keys of the editor, for the shortcuts page
   {id: 'todos', group: 'Lists and expands', label: 'Check or uncheck the to-dos', keys: ['Ctrl', 'Enter'], page: true},
-  {id: 'indent', group: 'Lists and expands', label: 'Indent or outdent list items', keys: ['Tab', '⇧ Tab'], page: true},
+  {id: 'indent', group: 'Lists and expands', label: 'Indent or outdent list items, lines, and code', keys: ['Tab', '⇧ Tab'], page: true},
   {id: 'fold', group: 'Lists and expands', label: 'Fold or open an expand, on its title', keys: ['Enter'], page: true},
   {id: 'next-cell', group: 'Tables', label: 'Next cell, a new row after the last', keys: ['Tab'], page: true},
   {id: 'leave-table', group: 'Tables', label: 'Out of the table', keys: ['Esc'], page: true},

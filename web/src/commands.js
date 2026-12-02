@@ -4,6 +4,7 @@ import {setBlockType, toggleMark, wrapIn, lift} from 'prosemirror-commands';
 import {wrapInList, liftListItem, sinkListItem, splitListItem} from 'prosemirror-schema-list';
 import {goToNextCell, addRowAfter, isInTable} from 'prosemirror-tables';
 import {Selection, TextSelection} from 'prosemirror-state';
+import {closeHistory} from 'prosemirror-history';
 import {schema, isShell} from './schema.js';
 
 const {paragraph, heading, code_block, blockquote, horizontal_rule, bullet_list,
@@ -637,6 +638,131 @@ export function outdentItemInCell(state, dispatch) {
   const done = moveItems(-1, {leave: false})(state, dispatch);
   return done === null ? liftListItem(list_item)(state, dispatch) : done;
 }
+
+// --- Tab and Shift+Tab on lines of text and code ----------------------------
+// Where no item is moved, Tab puts a tab at the cursor, and Shift+Tab takes
+// one level of indent off the start of the line. A line is a text block, or
+// a line of a code block. With a selection, each line it reaches is moved,
+// and the selection stays on the same text, however many lines; the lines
+// are not replaced by a tab. A selection that ends at the very start of a
+// line, as Shift+Down ends one, holds none of that line. Tab leaves empty
+// lines empty. Nothing happens, and Tab does not move on to another
+// control, where there is no line to move: in an expand's title, on a
+// divider, or over items.
+
+const TAB_WIDTH = 4;
+
+// How much of a line's start one Shift+Tab takes off: a tab, or spaces up to
+// a tab's width, a tab after some of them ending it as a tab stop does.
+function outdentWidth(text) {
+  let n = 0;
+  while (n < text.length && n < TAB_WIDTH) {
+    if (text[n] === ' ') n++;
+    else { if (text[n] === '\t') n++; break; }
+  }
+  return n;
+}
+
+// The lines of a text block, each with where its text starts: those of a
+// code block's text, or one. An image counts as one character, as in the
+// block's positions.
+function linesIn(node, pos) {
+  const text = node.textBetween(0, node.content.size, '', '\ufffc');
+  const lines = [];
+  let at = pos + 1;
+  for (const line of node.type === code_block ? text.split('\n') : [text]) {
+    lines.push({start: at, text: line});
+    at += line.length + 1;
+  }
+  return lines;
+}
+
+function shiftLines(by, state, dispatch) {
+  const {selection, doc} = state;
+  if (selection.ranges.length > 1) return true;
+  const {from, to, $from, anchor, head} = selection;
+  const inCode = $from.parent.type === code_block && $from.sameParent(selection.$to);
+
+  // The text blocks to move lines of. Over items, and in a title, there are
+  // none; a table's cells are left alone by a selection over them.
+  const blocks = [];
+  let blocked = false;
+  const holders = $pos => {
+    const found = {item: false, cell: false};
+    for (let d = $pos.depth; d > 0; d--) {
+      const type = $pos.node(d).type;
+      if (type === list_item) found.item = true;
+      else if (type === table_cell || type === table_header) found.cell = true;
+    }
+    return found;
+  };
+  if (inCode) {
+    blocks.push([$from.parent, $from.before()]);
+  } else if (selection.empty) {
+    const {item, cell} = holders($from);
+    if ($from.parent.isTextblock && $from.parent.type !== expand_title && !item && !cell) {
+      blocks.push([$from.parent, $from.before()]);
+    }
+  } else {
+    doc.nodesBetween(from, to, (node, pos) => {
+      if (!node.isTextblock) return true;
+      const {item, cell} = holders(doc.resolve(pos));
+      if (item) blocked = true;
+      else if (!cell && node.type !== expand_title) blocks.push([node, pos]);
+      return false;
+    });
+  }
+  if (blocked || !blocks.length) return true;
+
+  // A tab at the cursor, over no selection.
+  if (by > 0 && selection.empty) {
+    if (dispatch) dispatch(state.tr.insertText('\t').scrollIntoView());
+    return true;
+  }
+
+  const ops = [];
+  for (const [node, pos] of blocks) {
+    for (const line of linesIn(node, pos)) {
+      const end = line.start + line.text.length;
+      if (end < from || line.start > to || (from < to && line.start === to)) continue;
+      if (by > 0) {
+        if (line.text) ops.push([line.start, line.start]);
+      } else {
+        const width = outdentWidth(line.text);
+        if (width) ops.push([line.start, line.start + width]);
+      }
+    }
+  }
+  if (!ops.length || !dispatch) return true;
+
+  // A step of its own for Ctrl+Z, apart from what was typed just before.
+  const tr = closeHistory(state.tr);
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const [a, b] = ops[i];
+    if (by > 0) tr.insert(a, schema.text('\t'));
+    else tr.delete(a, b);
+  }
+  if (selection instanceof TextSelection && !selection.empty) {
+    // The first end of the selection stays before a tab put at its line's
+    // start, so the tab is in what is selected.
+    const low = anchor <= head;
+    tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(anchor, low ? -1 : 1),
+      tr.mapping.map(head, low ? 1 : -1)));
+  }
+  dispatch(tr.scrollIntoView());
+  return true;
+}
+
+// In a code block, in a table cell too: Tab is indentation there, and
+// leaves it only by what Esc and the arrows do.
+export const indentCode = by => (state, dispatch) => {
+  const {$from, $to} = state.selection;
+  if ($from.parent.type !== code_block || !$from.sameParent($to)) return false;
+  return shiftLines(by, state, dispatch);
+};
+
+// On the lines of anything else, after the commands on items and cells.
+export const indentText = by => (state, dispatch) => shiftLines(by, state, dispatch);
 
 // Backspace at the start of the line after a list joins the line to its
 // last item's text, as in Confluence. ProseMirror's own made the line an
