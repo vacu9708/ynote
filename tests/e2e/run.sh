@@ -10,11 +10,13 @@
 #     PACKAGE=snap tests/e2e/run.sh all                 # the snap, not the .deb
 #     E2E_WM=openbox tests/e2e/run.sh                   # on openbox, not GNOME's
 #
-# The tests are shared evenly among containers that run at once (JOBS, by
-# default one per processor); naming test files or other pytest arguments
-# runs them in one. The images come from tests/e2e/Dockerfile (see
-# its header). The output of each run, and screenshots and app logs of
-# failed tests, are left in tests/e2e/out/.
+# The tests chosen, all of them or those that test files and pytest arguments
+# name, are shared evenly among containers that run at once: as many as keep
+# PER_SHARD tests (default 6) in each, up to JOBS (by default one per
+# processor) in all, among the releases. A few tests run in one container, as
+# starting one takes longer than they do. The images come from
+# tests/e2e/Dockerfile (see its header). The output of each run, and
+# screenshots and app logs of failed tests, are left in tests/e2e/out/.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RELEASE="${1:-26.04}"
@@ -61,36 +63,56 @@ run() {  # release, log name, shard, pytest arguments...
         > "$OUT/$log.txt" 2>&1
 }
 
-status=0
-if [ $# -gt 0 ]; then
-    for release in "${RELEASES[@]}"; do
-        echo "==> $(label "$release")"
-        run "$release" "$release" "" "$@" || status=1
-        grep -E '^(FAILED|ERROR)|passed|failed|error' "$OUT/$release.txt" || true
-    done
-    exit $status
-fi
+# How many tests are chosen: a collection, in the image without its desktop,
+# takes under a second.
+count() {  # release, pytest arguments...
+    local release="$1"
+    shift
+    docker run --rm -v "$ROOT":/src:ro -w /src -e YNOTE_E2E=1 "ynote-e2e:$release" bash -c '
+        paths=(tests/e2e)
+        for arg in "$@"; do
+            case "$arg" in tests/*) paths=() ;; esac
+        done
+        python3 -m pytest -p no:cacheprovider -q --collect-only "${paths[@]}" "$@" 2>/dev/null | grep -c "::" || true
+    ' bash "$@"
+}
 
+PER_SHARD="${PER_SHARD:-6}"
 pids=()
-names=()
-SHARDS=$(( JOBS / ${#RELEASES[@]} > 0 ? JOBS / ${#RELEASES[@]} : 1 ))
 for release in "${RELEASES[@]}"; do
-    for shard in $(seq 0 $((SHARDS - 1))); do
-        name="$release-$((shard + 1))of$SHARDS"
-        run "$release" "$name" "$shard/$SHARDS" &
+    tests="$(count "$release" "$@")"
+    shards=$(( (tests + PER_SHARD - 1) / PER_SHARD ))
+    cap=$(( JOBS / ${#RELEASES[@]} ))
+    [ "$shards" -gt "$cap" ] && shards=$cap
+    [ "$shards" -lt 1 ] && shards=1
+    echo "==> $(label "$release"): $tests tests in $shards container(s)"
+    if [ "$shards" -eq 1 ]; then
+        run "$release" "$release-1of1" "" "$@" &
         pids+=($!)
-        names+=("$name")
-    done
+    else
+        for shard in $(seq 0 $((shards - 1))); do
+            run "$release" "$release-$((shard + 1))of$shards" "$shard/$shards" "$@" &
+            pids+=($!)
+        done
+    fi
 done
-for i in "${!pids[@]}"; do
-    if ! wait "${pids[$i]}"; then status=1; fi
+status=0
+for pid in "${pids[@]}"; do
+    if ! wait "$pid"; then status=1; fi
 done
+total() {  # the last summary line of a log, the words that name the counts
+    { echo "$1" | grep -oE "[0-9]+ ($2)" | grep -oE '[0-9]+' || true; } | awk '{s += $1} END {print s + 0}'
+}
 for release in "${RELEASES[@]}"; do
     passed=0; failed=0
     for log in "$OUT/$release-"*of*.txt; do
-        line="$(grep -E '[0-9]+ (passed|failed)' "$log" | tail -1)"
-        passed=$((passed + $(echo "$line" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || echo 0)))
-        failed=$((failed + $(echo "$line" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' || echo 0)))
+        line="$(grep -E '[0-9]+ (passed|failed|errors?)' "$log" | tail -1 || true)"
+        if [ -z "$line" ]; then
+            echo "no result in $log"
+            failed=$((failed + 1))
+        fi
+        passed=$((passed + $(total "$line" passed)))
+        failed=$((failed + $(total "$line" 'failed|errors?')))
         grep -E '^(FAILED|ERROR)' "$log" || true
     done
     echo "$(label "$release"): $passed passed, $failed failed"

@@ -91,8 +91,10 @@ a virtual desktop, and drive it with real mouse and key input, reading what it
 shows through its accessibility tree, the clipboard, the screen, and its
 files. The desktop is Ubuntu's window manager, GNOME's mutter, run headless
 with Xwayland, given input as GNOME's remote desktop gives it;
-`E2E_WM=openbox` runs them on openbox and Xvfb instead. They need Docker and
-the test images,
+`E2E_WM=openbox` runs them on openbox and Xvfb instead. The tests chosen are
+shared among containers that run at once, one per processor at most (`JOBS`),
+and as many as keep six in each, so a few, as those of a test file or `-k`,
+run in one. They need Docker and the test images,
 built once (again after the Dockerfile changes):
 
 ```bash
