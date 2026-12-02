@@ -77,6 +77,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - B25 A release with no package offers its page, as Get it
 - B26 A Ynote run from source, not installed from its .deb, offers the release page, not Download
 - B27 With no terminal to install in, the command to run is shown
+- B28 A release out but not yet in GitHub's list of releases, which lags, is shown as the newest
 
 ## C. Hidden notes
 

@@ -1,4 +1,4 @@
-"""B18-B27. Check for updates, in Help's About: see BEHAVIORS.md.
+"""B18-B28. Check for updates, in Help's About: see BEHAVIORS.md.
 
 The releases are served from inside the test, in GitHub's form, at the
 address Ynote is given to ask instead of GitHub's (YNOTE_RELEASES_URL), with
@@ -24,11 +24,12 @@ RELEASES = [
 PACKAGE = b'!<arch>\ndebian-binary   0 0 0 100644 4 `\n2.0\n'
 
 
-def serve(app, releases, failures=0, package=PACKAGE):
+def serve(app, releases, failures=0, package=PACKAGE, latest=None):
     """Releases served to Ynote, which then asks for them there; the first
     failures asks are answered with a server error. {base} in a release is
     where this server is, and /packages/<name> is package, or an error
-    page when it is None."""
+    page when it is None. /releases/latest is latest, or not found, as
+    GitHub answers with no release out."""
     asked = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -36,6 +37,11 @@ def serve(app, releases, failures=0, package=PACKAGE):
             asked.append(self.path)
             if self.path.startswith('/packages/'):
                 body = package if package is not None else b'<html>not found</html>'
+            elif self.path.endswith('/latest') and latest is None:
+                self.send_error(404)
+                return
+            elif self.path.endswith('/latest'):
+                body = json.dumps(latest).encode()
             elif len(asked) <= failures:
                 self.send_error(503)
                 return
@@ -130,12 +136,19 @@ def test_B19_the_latest_version_says_so(app, inp):
     checked(app, inp, 'This is the latest version')
 
 
+def test_B28_a_release_out_but_not_yet_in_githubs_list_is_shown(app, inp):
+    # GitHub's list lags behind a release just out, its newest release not.
+    serve(app, [RELEASES[0], RELEASES[-1]], latest={'tag_name': 'Release_99.3.0', 'body': '- Just out'})
+    text = checked(app, inp, 'Ynote 99.3.0 is out')
+    assert text.index('99.3.0') < text.index('Just out') < text.index('99.1.0') < text.index('Faster startup')
+
+
 def test_B20_github_out_of_reach_says_so_and_try_again_asks_again(app, inp):
     asked = serve(app, [RELEASES[-1]], failures=1)
     checked(app, inp, 'Could not reach GitHub')
     click_in_help(app, inp, 'Try again')
     wait_until(lambda: 'This is the latest version' in help_text(help_window(app)), what='asked again')
-    assert len(asked) == 2
+    assert len([a for a in asked if not a.endswith('/latest')]) == 2
 
 
 def test_B21_nothing_is_asked_until_check_for_updates_is_clicked(app, inp):

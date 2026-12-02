@@ -115,19 +115,40 @@ def install_command(path):
     return f'sudo apt install {shlex.quote(path)}'
 
 
-def check(timeout=10):
-    """{'state': 'new', 'releases': [...]}, {'state': 'latest'}, or
-    {'state': 'error'} when the releases cannot be had."""
-    url = os.environ.get('YNOTE_RELEASES_URL') or RELEASES_URL
+def _ask(url, timeout):
     request = urllib.request.Request(url, headers={
         'Accept': 'application/vnd.github+json', 'User-Agent': 'Ynote'})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.load(response)
+
+
+def latest_url(releases_url):
+    """The newest release's address, beside the list's."""
+    return releases_url.split('?')[0].rstrip('/') + '/latest'
+
+
+def check(timeout=10):
+    """{'state': 'new', 'releases': [...]}, {'state': 'latest'}, or
+    {'state': 'error'} when the releases cannot be had.
+
+    GitHub's list of releases can lack a new release for a while after it is
+    out, 15 minutes and more for 2.9.2, while its newest release already
+    names it: so the newest is asked for too, and added when the list lacks
+    it. The list alone has the releases between, with what each changed."""
+    url = os.environ.get('YNOTE_RELEASES_URL') or RELEASES_URL
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            releases = json.load(response)
+        releases = _ask(url, timeout)
     except (OSError, ValueError):
         return {'state': 'error'}
     if not isinstance(releases, list):
         return {'state': 'error'}
+    try:
+        latest = _ask(latest_url(url), timeout)
+    except (OSError, ValueError):
+        latest = None
+    if isinstance(latest, dict) and latest.get('tag_name') not in [
+            r.get('tag_name') for r in releases if isinstance(r, dict)]:
+        releases = [latest] + releases
     newer = newer_releases(releases)
     if not newer:
         return {'state': 'latest'}

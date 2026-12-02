@@ -49,6 +49,29 @@ def test_check_says_new_latest_or_error(monkeypatch):
         assert updates.check() == {'state': 'error'}, body
 
 
+def test_check_adds_the_newest_release_the_list_lacks_yet(monkeypatch):
+    monkeypatch.setattr(updates, '__version__', '1.0.0')
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            latest = self.path.endswith('/latest')
+            body = b'{"tag_name": "Release_1.2.0"}' if latest else b'[{"tag_name": "Release_1.1.0"}]'
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv('YNOTE_RELEASES_URL', f'http://127.0.0.1:{server.server_address[1]}/releases?per_page=30')
+    assert [r['version'] for r in updates.check()['releases']] == ['1.2.0', '1.1.0']
+
+
+def test_latest_url_is_beside_the_list():
+    assert updates.latest_url(updates.RELEASES_URL) == 'https://api.github.com/repos/vacu9708/ynote/releases/latest'
+
+
 def test_a_package_is_taken_only_from_the_projects_releases(monkeypatch):
     monkeypatch.delenv('YNOTE_RELEASES_URL', raising=False)
     ours = 'https://github.com/vacu9708/ynote/releases/download/Release_2.9.0/ynote_2.9.0.deb'
