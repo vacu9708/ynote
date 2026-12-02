@@ -278,7 +278,7 @@ def test_T19_show_all_shows_every_hidden_note(app, inp):
     app.note('b')
 
 
-def test_T20_f1_shows_the_shortcuts_with_their_keys_and_the_version(app, inp):
+def test_T20_f1_shows_help_the_shortcuts_with_their_keys_and_the_version(app, inp):
     from tests.e2e.driver import Atspi
     from ynote import __version__
     start(app, 'hello')
@@ -296,7 +296,7 @@ def test_T20_f1_shows_the_shortcuts_with_their_keys_and_the_version(app, inp):
                 return text
         return None
     text = wait_until(page_text, what='the shortcuts')
-    assert f'Ynote {__version__}' in text and 'Ctrl' in text, text[:400]
+    assert 'Version' in text and __version__ in text and 'Ctrl' in text, text[:400]
 
 
 def test_T21_a_collapsed_note_is_its_title_bar(app, inp):

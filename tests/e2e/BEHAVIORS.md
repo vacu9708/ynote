@@ -62,8 +62,8 @@ one test starts xcompmgr), and placing notes across two monitors (D4, D9).
 - B13 Always on top keeps the note on top, and is saved [WM]
 - B14 Right-clicking the title bar opens the note menu (T23)
 - B15 Start at login turned off turns the autostart entry off, and it stays off on later starts
-- B16 The keyboard shortcuts (F1) show the version and where the notes are saved (T20)
-- B17 The keyboard shortcuts list every action with keys or Markdown (T20)
+- B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, and its project, which a click opens (T20)
+- B17 Help lists every action with keys or Markdown (T20)
 
 ## C. Hidden notes
 
@@ -365,7 +365,7 @@ note.
 - T24b The first wheel notch after the pointer comes into a note scrolls too, up as well as down **[GNOME]**
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it
-- T20 F1 shows the keyboard shortcuts, made from the actions, with Ynote's version and where its notes are
+- T20 F1 shows Help: the keyboard shortcuts, made from the actions, and About, with Ynote's version and where its notes are
 - T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
 - T28 Quitting with a dialog open quits, and saves the notes
 - T29 Find fits a note made narrow while it is open: the box keeps room to type, and the buttons it has no room for go below it

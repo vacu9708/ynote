@@ -155,6 +155,24 @@ function stepper(spec) {
       el('button', {title: 'Larger', onclick: () => change(1)}, 'A+')));
 }
 
+// Help's About, across both columns and lined up with them: a label and a
+// value each, the pairs in turn left and right, a link chosen by a click.
+function about(pairs) {
+  const column = half => el('div', {class: 'about-column'}, half.flatMap(pair => {
+      let value;
+      if (pair.id) {
+        value = el('span', {class: 'about-link', role: 'link'}, pair.value);
+        value.addEventListener('click', () => post({type: 'pick', id: pair.id}));
+      } else {
+        value = el('span', {class: pair.path ? 'md' : 'about-value'}, pair.value);
+      }
+      return [el('span', {class: 'about-label'}, pair.label), value];
+    }));
+  return el('div', {class: 'about'}, el('div', {class: 'section'}, 'About'),
+    el('div', {class: 'about-columns'}, column(pairs.filter((_p, i) => i % 2 === 0)),
+      column(pairs.filter((_p, i) => i % 2 === 1))));
+}
+
 function render(items) {
   rows = [];
   current = -1;
@@ -166,7 +184,7 @@ function render(items) {
         el('span', {class: 'label'}, item.header),
         item.count !== undefined ? el('span', {class: 'count'}, String(item.count)) : null);
     }
-    if (item.note) return el('div', {class: 'note-line'}, item.note);
+    if (item.about) return about(item.about);
     if (item.swatches) return swatches(item.swatches);
     if (item.slider) return slider(item.slider);
     if (item.stepper) return stepper(item.stepper);

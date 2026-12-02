@@ -557,6 +557,10 @@ export function setupChrome(editor, post) {
       else if (id === 'unlink') applyLink(menu.range, {href: ''});
       return;
     }
+    if (menu.name === 'help') {
+      if (id === 'project') post({type: 'open-link', url: menus.PROJECT_URL});
+      return;
+    }
     if (menu.name === 'emoji') {
       if (!value) return;
       editor.run((state, dispatch) => { dispatch(state.tr.insertText(value).scrollIntoView()); return true; });

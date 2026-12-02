@@ -131,9 +131,12 @@ function blockSections(state) {
   return sections;
 }
 
-// The keyboard shortcuts page: every action with keys or Markdown, by
-// group, in two columns; then the version, who made Ynote, and where the
-// notes are.
+// Where Ynote is made: newer versions, and where to tell of a bug.
+export const PROJECT_URL = 'https://github.com/vacu9708/ynote';
+
+// Help (F1): every action with keys or Markdown, by group, in two columns;
+// then About: the version, who made Ynote, where the notes are, and its
+// project, which a click opens.
 export function helpPage(actions, props) {
   const items = [];
   let group = null;
@@ -143,7 +146,12 @@ export function helpPage(actions, props) {
     items.push({static: true, label: a.label.replace('…', ''), md: a.md, keys: a.keys});
   }
   items.push({section: 'Insert anything'}, {static: true, label: 'Type / at the start of a line', md: '/table'});
-  items.push({note: `Ynote ${props.version || ''} by Youngsik Yang · notes in ${props.notesPath || '~/.config/ynote'}`});
+  items.push({about: [
+    {label: 'Version', value: props.version || ''},
+    {label: 'Made by', value: 'Youngsik Yang'},
+    {label: 'Notes', value: props.notesPath || '~/.config/ynote', path: true},
+    {label: 'Project', value: PROJECT_URL.replace('https://', ''), id: 'project'},
+  ]});
   return items;
 }
 

@@ -150,7 +150,7 @@ defined in `packaging/ynote.desktop`. Keep the dependency list in
 `packaging/debian/control` and the Requirements section above in sync.
 
 The package version comes from `__version__` in `ynote/__init__.py`, which is
-also what the keyboard shortcuts (F1) and `ynote --version` show.
+also what Help (F1) and `ynote --version` show.
 
 ## Rules of the code
 
@@ -173,8 +173,8 @@ also what the keyboard shortcuts (F1) and `ynote --version` show.
   one hidden thing it keeps is the way to them: F1.
 - **The project page,** `docs/index.html`, says what README.md says: change
   both together. It shows the README's pictures from `main`.
-- **The keyboard shortcuts** (F1, `menus.helpPage()`) are made from the
-  actions (`web/src/actions.js`): every action with keys or Markdown.
+- **The keyboard shortcuts** in Help (F1, `menus.helpPage()`) are made
+  from the actions (`web/src/actions.js`): every action with keys or Markdown.
 - Update ARCHITECTURE.md when a mechanism changes.
 
 ## Commits

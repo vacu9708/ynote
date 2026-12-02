@@ -245,7 +245,7 @@ sequenceDiagram
   Each wait has a number, and only `painted` with it ends it: an answer to
   an earlier one, as from the page drawn while hidden, came too early.
 - **Actions.** `actions.js` lists every action once. The toolbar, ＋, the /
-  menu, the note's menu, and the keyboard shortcuts (F1) are made from it, so
+  menu, the note's menu, and Help's keyboard shortcuts (F1) are made from it, so
   an action has the same name, icon, Markdown, and keys everywhere. An action
   the window does (`window: true`) posts its id to the app.
 - **Menus.** The page builds a menu as JSON and posts it with the rectangle it
@@ -377,8 +377,8 @@ sequenceDiagram
   the hidden notes under a title, latest hidden first, each a card of its
   note's colors, centered below the pointer that chose it
   (`web_note_window.HiddenList`), and
-  the keyboard shortcuts, made from the actions (`menus.helpPage()`), in two
-  columns with the version and where the notes are. The tray menu lists the
+  Help, the keyboard shortcuts made from the actions (`menus.helpPage()`) in
+  two columns, then About: the version, where the notes are, and the project. The tray menu lists the
   open and the hidden notes in a submenu each instead, which the desktop
   draws by the icon and closes. No menu opens from outside a note: on a Wayland desktop an X
   app knows neither where the pointer is over the shell nor of a click on

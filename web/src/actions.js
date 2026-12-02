@@ -1,5 +1,5 @@
 // Every action of a note, in one list: the toolbar, the menus, the / menu,
-// and the keyboard shortcuts page are all made from it, so a
+// and Help's keyboard shortcuts are all made from it, so a
 // new action shows everywhere with the same name, icon, Markdown, and keys.
 //
 // An action: {id, label, icon, md, keys, run(ctx), enabled(ctx), active(ctx)}
@@ -111,7 +111,7 @@ export const ACTIONS = [
   {id: 'delete', group: 'Notes', label: 'Delete note…', icon: 'trash', danger: true,
     run: ({chrome}) => { chrome.confirmDelete(); return true; }, enabled: () => true},
   {id: 'hidden-notes', group: 'Notes', label: 'Hidden notes', icon: 'hidden', window: true},
-  {id: 'help', group: 'Notes', label: 'Keyboard shortcuts', icon: 'help', keys: ['F1'],
+  {id: 'help', group: 'Notes', label: 'Help', icon: 'help', keys: ['F1'],
     run: ({chrome}) => { chrome.openHelp(); return true; }, enabled: () => true},
   // Every note, hidden ones too, as a Markdown file each (export.py).
   {id: 'export-markdown', group: 'Notes', label: 'Export all as Markdown…', icon: 'export', window: true},
