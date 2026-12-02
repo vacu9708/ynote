@@ -130,13 +130,19 @@ in `tests/e2e/out.failed/` by the next run.
 - **Test where edge cases hide**, down to the small details: editing, the
   cursor and selections, formats, tables, expands, the clipboard, wrapping.
 - **Every expected behavior gets a test**, those listed in
-  `tests/e2e/BEHAVIORS.md`. The maintainer leaves one out when its test
-  costs too much or the behavior matters too little: a return on the test
-  against what it costs. The cost is the test's writing and its keeping:
-  run time on every image, flakiness, and any new setup it needs, as
-  hardware or a new kind of tool; a tool the tests already have makes it
-  cheap. Look again when the cost changes. A behavior left out is not
-  written in `BEHAVIORS.md`; if it breaks, the fix adds its test.
+  `tests/e2e/BEHAVIORS.md`. The maintainer leaves one out for one of two
+  reasons, weighing what the test returns against what it costs:
+  - **The test costs too much.** Its cost is its writing and its keeping:
+    - run time on every image;
+    - flakiness;
+    - any new setup it needs, as hardware or a new kind of tool. A tool the
+      tests already have makes it cheap.
+  - **The behavior matters too little.**
+
+  A behavior left out:
+  - is not written in `BEHAVIORS.md`, which lists expected behaviors only;
+  - is looked at again when the cost changes;
+  - gets its test with the fix, if it breaks.
 - **When what should happen is unclear**, look at what Confluence does, and
   other editors people know, then do what works best for the person
   writing.
