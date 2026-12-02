@@ -199,7 +199,7 @@ def buttons(frame, label):
 
 def text_box(frame, needle):
     """The screen box of the first text in frame that holds needle, as
-    (x, y, w, h) of its first character to its last."""
+    (x, y, w, h)."""
     def find():
         for acc in find_all(frame, lambda a: a.get_text_iface() is not None, limit=40):
             text = acc.get_text_iface()
@@ -208,10 +208,11 @@ def text_box(frame, needle):
             at = whole.find(needle)
             if at < 0:
                 continue
-            first = Atspi.Text.get_character_extents(text, at, Atspi.CoordType.SCREEN)
-            last = Atspi.Text.get_character_extents(text, at + len(needle) - 1, Atspi.CoordType.SCREEN)
-            if first.width:
-                return first.x, first.y, last.x + last.width - first.x, first.height
+            # The range, not its first character: next to a collapsed block
+            # the first character's box is the block's.
+            box = Atspi.Text.get_range_extents(text, at, at + len(needle), Atspi.CoordType.SCREEN)
+            if box.width:
+                return box.x, box.y, box.width, box.height
         return None
     return wait_until(find, what=f'text {needle!r}')
 
