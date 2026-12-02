@@ -326,6 +326,14 @@ def test_U19_two_slashes_where_a_word_starts_type_todays_date(app, inp):
     assert_saved(app, f"paragraph('log {today} done')")
 
 
+def test_U19b_backspace_right_after_the_date_deletes_a_character_of_it(app, inp):
+    start(app, 'log ')
+    inp.type('//')
+    inp.key('backspace')
+    today = datetime.date.today().isoformat()
+    assert_saved(app, f"paragraph('log {today[:-1]}')")
+
+
 def test_U20_two_slashes_after_other_text_stay_as_typed(app, inp):
     start(app, '')
     inp.type('https://example.com')

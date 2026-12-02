@@ -22,7 +22,8 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
 ![Three Ynote notes: a pinned yellow note debugging a camera that sends no frames over a GMSL2 link, with a heading, a code block of shell commands in colors with one command selected and its Run and Copy buttons, a kernel log screenshot, bullets with an emoji, inline code, and numbered fix steps; a green note with a table of camera sensors being brought up, an open expand holding a checklist, a folded expand, a quote, and links to a folder and a file; and a blue to-do list with a link](assets/ynote-screenshot.png)
 
 - **Type `/` to insert anything**, an emoji by its name too, or type Markdown
-  such as `**bold**` or `- ` and it turns into formatting
+  such as `**bold**` or `- ` and it turns into formatting, which Ctrl+Z
+  gives back as typed
 - **Find in every note**, hidden and archived ones too, plain or as a regular
   expression: hidden notes stay out of the way until you need them, as
   runbooks do, and old ones rest in an archive

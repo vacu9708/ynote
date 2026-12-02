@@ -137,6 +137,7 @@ much effort for little).
 - F7 `> ` starts a quote
 - F8 A line of `---` is a divider
 - F10 `[text](address)` typed makes a link
+- F11 Right after Markdown made something of what was typed, `**bold**`, `` `code` ``, a link, `#`, `-`, `---`, or `//` for the date, Ctrl+Z gives the text as typed, with its last character in, so typing on makes nothing of it again (Ctrl+Z gave the text one character short, as `**bold`, and `//` gave `/`, which the next `/` made a date again); Redo makes it of it again, as in Confluence (what was typed went in as typed, and the rule was a step on it); text typed after a rule is a Ctrl+Z step of its own. Backspace stays what it is, as in Confluence: it deletes a character of the bold text or the date, and after `#` or `-` takes the heading or bullet away
 - F9 Each tool's tooltip shows its name, the Markdown typed for it, and its keys (T15)
 
 ## G. Lists: bullets and to-dos
@@ -403,6 +404,7 @@ note.
 - U28 Left at the very start of a code block, a table, or an expand does the same before it: where no line comes before, as after another expand, below an expand's title, or at the note's start, it makes an empty line there, which goes again if left as it is; so every two blocks side by side can have a line put between them (an expand right below another could not)
 - U29 Right at the end of a folded expand's title goes after the expand, and at the end of an open one's title onto its first line, made when a block comes first
 - U19 // where a word starts types today's date, as in Confluence
+- U19b Backspace right after the date deletes a character of it, as in Confluence; Ctrl+Z gives the slashes (F11)
 - U20 // after other text, as in https://, stays as typed
 
 ## V. Copy and paste

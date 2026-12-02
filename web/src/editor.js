@@ -5,7 +5,7 @@ import {EditorView, Decoration, DecorationSet} from 'prosemirror-view';
 import {Node} from 'prosemirror-model';
 import {keymap} from 'prosemirror-keymap';
 import {baseKeymap, chainCommands, splitBlock} from 'prosemirror-commands';
-import {history, undo, redo} from 'prosemirror-history';
+import {history, undo, redo, closeHistory} from 'prosemirror-history';
 import {inputRules, InputRule, wrappingInputRule, textblockTypeInputRule} from 'prosemirror-inputrules';
 import {findWrapping} from 'prosemirror-transform';
 import {tableEditing, goToNextCell} from 'prosemirror-tables';
@@ -96,20 +96,31 @@ const todoRule = new InputRule(/^\s*\[([ xX]?)\]\s$/, (state, match, start, end)
 // other text, as in https://, stays.
 const dateRule = new InputRule(/(?:^|\s)(\/\/)$/, (state, match, start, end) => {
   if (state.doc.resolve(start).parent.type.spec.code) return null;
-  // The second / is being typed and not in the text yet: the first goes.
-  return state.tr.insertText(today(), end - 1, end);
+  return state.tr.insertText(today(), end - 2, end);
 });
 
 const dividerRule = new InputRule(/^---$/, (state, match, start, end) => {
   const $start = state.doc.resolve(start);
-  // The last - is being typed and not in the line yet: the line is "--".
-  if ($start.parent.type !== paragraph || $start.parent.content.size !== 2) return null;
+  if ($start.parent.type !== paragraph || $start.parent.content.size !== 3) return null;
   const tr = state.tr.replaceWith($start.before(), $start.after(),
     [horizontal_rule.create(), paragraph.create()]);
   return tr.setSelection(TextSelection.create(tr.doc, $start.before() + 2));
 });
 
-const rules = inputRules({rules: [
+// Typed Markdown is two steps in the history, as in Confluence: what was
+// typed goes in as typed, and then the rule makes something of it. Ctrl+Z
+// takes the rule back and leaves the text as typed, `//` or `**bold**`, and
+// Redo makes it of it again. A rule's handler sees the text as typed in the
+// note, the last character too: it is the range from start to end that it
+// makes something of. A rule is a step of its own, and what is typed next
+// another.
+const ruleMade = new PluginKey('ruleMade');
+const ownStep = rule => new InputRule(rule.match, (state, match, start, end) => {
+  const tr = rule.handler(state, match, start, end);
+  return tr && closeHistory(tr).setMeta(ruleMade, true);
+}, {inCode: rule.inCode, inCodeMark: rule.inCodeMark});
+
+const ruleList = [
   wrappingInputRule(/^\s*[-*]\s$/, bullet_list),
   // A new numbered list, not joined to one right before it.
   wrappingInputRule(/^1\.\s$/, ordered_list, null, () => false),
@@ -122,7 +133,42 @@ const rules = inputRules({rules: [
   markRule(/(?<![*\\])\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, schema.marks.strong),
   markRule(/(?<![`\\])`([^`]+)`$/, schema.marks.code),
   linkRule,
-]});
+].map(ownStep);
+
+// The library's plugin stays for what is typed in a composing (Korean) input:
+// it makes something of it once the composition ends, when the text is in
+// the note already. The plugin after it does the rest, as the library does
+// but with the text typed in first.
+const rules = inputRules({rules: ruleList});
+
+const typedRules = new Plugin({
+  props: {handleTextInput(view, from, to, text) {
+    if (view.composing) return false;
+    const {state} = view;
+    const $from = state.doc.resolve(from);
+    const before = $from.parent.textBetween(Math.max(0, $from.parentOffset - 500), $from.parentOffset, null, '\ufffc');
+    const typed = state.tr.insertText(text, from, to);
+    typed.setSelection(TextSelection.create(typed.doc, from + text.length));
+    const made = state.apply(typed);
+    for (const rule of ruleList) {
+      if (!rule.inCodeMark && $from.marks().some(m => m.type.spec.code)) continue;
+      if ($from.parent.type.spec.code) {
+        if (!rule.inCode) continue;
+      } else if (rule.inCode === 'only') continue;
+      const match = rule.match.exec(before + text);
+      if (!match || match[0].length < text.length) continue;
+      const start = from - (match[0].length - text.length);
+      if (!rule.handler(made, match, start, from + text.length)) continue;
+      view.dispatch(typed);
+      const tr = rule.handler(view.state, match, start, from + text.length);
+      if (tr) view.dispatch(tr);
+      return true;
+    }
+    return false;
+  }},
+  // What is typed next is a step of its own, not part of the rule's.
+  appendTransaction: (trs, _old, state) => trs.some(tr => tr.getMeta(ruleMade)) ? closeHistory(state.tr) : null,
+});
 
 // --- Keys ------------------------------------------------------------------
 
@@ -614,7 +660,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     }),
   });
   const plugins = [
-    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, rules, keys, keymap(baseKeymap),
+    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,

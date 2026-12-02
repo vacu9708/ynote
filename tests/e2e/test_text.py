@@ -122,6 +122,35 @@ CASES = {
         ('',), {}, ['> a'], "blockquote(paragraph('a')) paragraph()"),
     'F8 a line of --- is a divider': (
         ('',), {}, ['---'], "horizontal_rule() paragraph()"),
+    'F11 Ctrl+Z right after **bold** gives it as typed, and typing on makes nothing of it': (
+        ('',), {}, ['**bold**', '^ctrl+z', ' x'], P("'**bold** x'") + ' paragraph()'),
+    'F11 Redo after Ctrl+Z makes it bold again': (
+        ('',), {}, ['**bold**', '^ctrl+z', '^ctrl+shift+z'], P("'bold'[strong]") + ' paragraph()'),
+    'F11 Redo with Ctrl+Y does the same': (
+        ('',), {}, ['**bold**', '^ctrl+z', '^ctrl+y'], P("'bold'[strong]") + ' paragraph()'),
+    'F11 Redo after Ctrl+Z makes the heading again': (
+        ('',), {}, ['# T', '^ctrl+z', '^ctrl+z', '^ctrl+shift+z', '^ctrl+shift+z'],
+        "heading('T') paragraph()"),
+    'F11 Backspace right after **bold** deletes a character of the bold text': (
+        ('',), {}, ['**bold**', '^backspace'], P("'bol'[strong]") + ' paragraph()'),
+    'F11 Ctrl+Z right after `code` gives it as typed': (
+        ('',), {}, ['`ls`', '^ctrl+z', 'x'], P("'`ls`x'") + ' paragraph()'),
+    'F11 Ctrl+Z right after a link gives it as typed': (
+        ('',), {}, ['[x](http://a.b)', '^ctrl+z'], P("'[x](http://a.b)'") + ' paragraph()'),
+    'F11 Ctrl+Z right after # gives it as typed': (
+        ('',), {}, ['# ', '^ctrl+z', 'x'], P("'# x'") + ' paragraph()'),
+    'F11 Ctrl+Z right after - gives it as typed': (
+        ('',), {}, ['- ', '^ctrl+z', 'x'], P("'- x'") + ' paragraph()'),
+    'F11 Ctrl+Z right after --- gives it as typed': (
+        ('',), {}, ['---', '^ctrl+z', 'x'], P("'---x'") + ' paragraph()'),
+    'F11 text typed after a rule is its own Ctrl+Z step': (
+        ('',), {}, ['hi **bold**', 'x', '^ctrl+z'], P("'hi ' 'bold'[strong]") + ' paragraph()'),
+    'F11 text typed after # is its own Ctrl+Z step': (
+        ('',), {}, ['# ', 'T', '^ctrl+z'], "heading() paragraph()"),
+    'F11 Ctrl+Z right after // gives the slashes as typed': (
+        ('',), {}, ['a //', '^ctrl+z', ' b'], P("'a // b'") + ' paragraph()'),
+    'F11 Backspace right after - takes the bullet away': (
+        ('',), {}, ['- ', '^backspace', 'x'], P("'x'") + ' paragraph()'),
 
     # G. lists
     'G1 Ctrl+8 makes a bullet': (
