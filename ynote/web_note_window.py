@@ -398,10 +398,26 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             self.app._keep_all_images = True
 
     def _do_title(self, message):
-        self.title = message.get('title', '').strip()
+        self._set_title(message.get('title', ''))
+
+    def _set_title(self, title):
+        self.title = title.strip()
         self.set_title(self.title or UNTITLED_LABEL)
         self._queue_save()
         self.app._rebuild_indicator_menu()
+
+    def rename(self, title):
+        """Give the note a title, as Rename does."""
+        self._set_title(title)
+        self._send(title=self.title)
+
+    def agent_edit(self, edit_id, doc, seen, kept):
+        """Make the note's content doc, as `ynote` asks (agent.py), if it
+        holds seen and kept, when given. The page answers with agent-done."""
+        call_js(self.view, 'ynote.agentEdit', edit_id, doc, seen, kept)
+
+    def _do_agent_done(self, message):
+        self.app.agent.edited(message.get('id'), message.get('error'))
 
     def _do_move(self, _message):
         if self._press and not self.is_maximized():
@@ -499,6 +515,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.app.new_note(near=self)
 
     def _do_hide(self, _message):
+        self.hide_note()
+
+    def hide_note(self):
         self._close_my_popup()
         self.hide()
         self.app.put_first_in_hidden([self])
@@ -1067,6 +1086,21 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def set_hidden_count(self, count):
         self._hidden_count = count
         self._send(hiddenCount=count)
+
+    def show_unfocused(self):
+        """Show the note and leave the focus to the window in use, as `ynote`
+        does (agent.py): keys typed there, as the next words to an agent,
+        stay there."""
+        if self.get_visible():
+            return
+
+        def mapped(*_args):
+            self.set_focus_on_map(True)
+            self.disconnect(handler)
+            return False
+        self.set_focus_on_map(False)
+        handler = self.connect('map-event', mapped)
+        self.show()
 
     def grab_text_focus(self):
         self.view.grab_focus()

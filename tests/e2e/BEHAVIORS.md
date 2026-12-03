@@ -66,7 +66,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - B13 Always on top keeps the note on top, and is saved [WM]
 - B14 Right-clicking the title bar opens the note menu (T23)
 - B15 Start at login turned off turns the autostart entry off, and it stays off on later starts
-- B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, and its project, which a click opens (T20)
+- B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, its project, which a click opens, and the command that lets Claude Code read and edit the notes (T20)
 - B17 Help lists every action with keys or Markdown but Help itself, by section, Insert led by /; the Markdown lines up down a column (T20)
 - B18 Check for updates, in Help's About, says when a newer Ynote is out, with what each newer release changed, newest first, and Get it opens the release (B25, B26)
 - B19 Check for updates says when this is the latest version
@@ -593,6 +593,25 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL27 Backspace after it and Delete before it take it whole, and Ctrl+Z brings it back
 - FL28 Up or Down into it puts the caret at its nearer end, never in its name
 
+## AG. The ynote command, for AI agents
+
+The `ynote` commands read and change the notes of the Ynote running, as an
+AI agent such as Claude Code runs them; none deletes a note.
+
+- AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, and code blocks with their titles and collapsed state in their fences
+- AG2 What `ynote read` gives, written back with `ynote write`, leaves the note as it was
+- AG3 An image file written as `![name](path)` shows in the note from a copy in images/, and reads back as that copy's path
+- AG4 A path written as a link, from the folder the command ran in too, is a link to that file or folder
+- AG5 `ynote replace` changes text there once, in the open note at once, and Ctrl+Z in the note takes it back in one step
+- AG6 `ynote replace` of text there twice, or not at all, changes nothing and says so
+- AG7 `ynote code` changes the code of the code block with that title, inside an expand too, in a hidden note, which stays hidden; a collapsed block stays collapsed
+- AG8 `ynote notes` lists every note, shown, hidden, or archived, and `ynote find` every line that holds the text, any case
+- AG9 `ynote rename`, `ynote hide`, and `ynote show` do as the note's own Rename, Hide note, and the hidden notes' list do
+- AG10 A title that two notes have is refused, and an id names one
+- AG11 With Ynote not running, a command says so
+- AG12 `ynote install-claude-skill` puts the skill into `~/.claude/skills/ynote/`
+- AG13 A note made or shown by a command leaves the focus where it is: keys typed go on into the window in use
+
 ## TB. The toolbar
 
 - TB1 Toolbar, in the note menu, hides the bottom bar of every note, hidden notes' and new notes' too, and is kept in settings.json
@@ -608,6 +627,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 | --- | --- |
 | A15, on an X server with no primary monitor | The containers' X server has a primary monitor: the test needs an X server of its own. |
 | W2, Ctrl+C in a Run's terminal | The fake terminal the tests use takes no keys. |
+| An edit by `ynote` refused when the note was typed in after it was read | The typing would have to land between the command reading the note and the page making the edit, a few milliseconds the test cannot aim at. |
 | B16, a click on Help's project opens it | It matters too little: one path, which Ynote's other links prove (J2). |
 | T20b, Ctrl+C copies what is selected in Help | It matters too little: one key on a page that only shows text. |
 | D9, panels left out of the work area | The headless desktop has no panel. |

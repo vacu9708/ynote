@@ -166,7 +166,8 @@ function stepper(spec) {
 // Help's About, across both columns and lined up with them: a label and a
 // value each, the pairs in turn left and right, a link chosen by a click.
 // Help's end: Ynote, its icon, version, and maker on the left; where the
-// notes are and the project, which a click opens, on the right.
+// notes are, the project, which a click opens, and the command that lets
+// Claude Code read and edit the notes (ynote/cli.py), on the right.
 function about({version, author, notes, project}) {
   const link = el('span', {class: 'about-link', role: 'link'}, project, strokeIcon('open', 12));
   link.addEventListener('click', () => post({type: 'pick', id: 'project'}));
@@ -179,7 +180,10 @@ function about({version, author, notes, project}) {
         el('div', {class: 'about-author'}, `by ${author}`))),
     el('div', {class: 'about-places'},
       el('span', {class: 'about-label'}, strokeIcon('folder', 14), 'Notes'), el('span', {class: 'md'}, notes),
-      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link),
+      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link,
+      el('span', {class: 'about-label', title: 'Run it once in a terminal to let Claude Code read and edit the notes'},
+        strokeIcon('terminal', 14), 'Claude Code'),
+      el('span', {class: 'md'}, 'ynote install-claude-skill')),
     el('div', {class: 'about-releases', hidden: true}));
 }
 

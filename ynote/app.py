@@ -12,6 +12,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio
 
 from . import autostart, dialogs, focus, run, tray, wheel
+from .agent import Agent
 from .config import (
     APP_ID, AUTOSTART_FILE, CODE_ANCHOR, CODE_PAD_CHAR, CONF_DIR, EXPAND_END,
     ICON_PATH, IMAGES_DIR, NEW_NOTE_LABEL, NEW_NOTE_SIDE, NOTES_FILE,
@@ -113,6 +114,12 @@ class PostItApp(Gtk.Application):
         clipboard.connect('owner-change', self._on_clipboard_owner_change)
 
         self._setup_status_icon()
+
+        # What the `ynote` commands ask, as Claude Code does (agent.py).
+        self.agent = Agent(self)
+        connection = self.get_dbus_connection()
+        if connection is not None:
+            self.agent.register(connection)
 
         self._load()
         self.hold()
@@ -500,7 +507,9 @@ class PostItApp(Gtk.Application):
                                             'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE})
         return False
 
-    def new_note(self, near=None, at_pointer=False):
+    def new_note(self, near=None, at_pointer=False, take_focus=True):
+        """A new note, shown and typed into; without take_focus, shown and
+        left to the window in use (show_unfocused())."""
         w, self._spare = self._spare, None
         if w is None:
             d = {'id': str(uuid.uuid4()), 'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE}
@@ -531,13 +540,17 @@ class PostItApp(Gtk.Application):
         elif near is not None:
             w.place(*near.get_position())
         self.notes[w.note_id] = w
-        w.grab_text_focus()
-        focus.present_now(w)
+        if take_focus:
+            w.grab_text_focus()
+            focus.present_now(w)
+        else:
+            w.show_unfocused()
         self.save_all()
         self._rebuild_indicator_menu()
         # The next one, made at once: its page, loading while this note is
         # typed in, did not slow the typing.
         GLib.idle_add(self._make_spare)
+        return w
 
     def delete_note(self, note_id: str):
         if note_id in self.notes:
@@ -547,9 +560,12 @@ class PostItApp(Gtk.Application):
         self.save_all()
         self._rebuild_indicator_menu()
 
-    def show_note(self, note_id: str):
+    def show_note(self, note_id: str, take_focus=True):
         if note_id in self.notes:
-            focus.present_now(self.notes[note_id])
+            if take_focus:
+                focus.present_now(self.notes[note_id])
+            else:
+                self.notes[note_id].show_unfocused()
         self._rebuild_indicator_menu()
         self.save_all()
 

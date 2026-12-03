@@ -936,6 +936,14 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
       if (tr && !error) view.updateState(view.state.apply(tr));
       return error;
     },
+    // The document json is, as a note holding it would load it: the
+    // rules a note keeps applied (normalize()). Throws when it is not one.
+    normalized(json) {
+      const doc = Node.fromJSON(schema, json);
+      doc.check();
+      const tr = normalize(EditorState.create({doc, plugins}));
+      return tr ? tr.doc : doc;
+    },
     // A note kept as it was saved, which could not be read here: nothing
     // changes its content, by keys or otherwise (lockPlugin).
     lock() {

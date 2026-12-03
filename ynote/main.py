@@ -11,6 +11,13 @@ def main(argv=None):
     if '--version' in argv[1:]:
         print(f'Ynote {__version__}')
         return 0
+    # `ynote read NOTE` and the others: a request to the Ynote running.
+    from . import cli
+    if argv[1:2] and argv[1] in cli.COMMANDS:
+        return cli.main(argv[1:])
+    if argv[1:2] in (['--help'], ['-h']):
+        print(cli.USAGE)
+        return 0
 
     # Ynote needs GTK's X11 backend (see ARCHITECTURE.md). GTK reads this when
     # it loads, so set it before importing the app. Left unset, GTK prefers any

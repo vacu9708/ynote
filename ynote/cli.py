@@ -1,0 +1,136 @@
+"""The `ynote` commands that read and change the notes of the running
+Ynote, for an AI agent such as Claude Code, or a script: `ynote notes`,
+`ynote read NOTE`, and the rest (see ynote --help). Each is one request to
+the app over D-Bus (agent.py). No command deletes a note.
+
+`ynote install-claude-skill` puts the skill that teaches Claude Code these
+commands into Claude Code's skills folder.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+from gi.repository import Gio, GLib
+
+from .agent import COMMANDS as REQUESTS, INTERFACE, OBJECT_PATH
+from .config import APP_ID
+
+SKILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skill', 'SKILL.md')
+# How long a request waits for the app, in ms.
+CALL_TIMEOUT_MS = 20000
+
+COMMANDS = REQUESTS + ('install-claude-skill',)
+
+USAGE = '''ynote [--version]
+       ynote COMMAND ...
+
+Read and change the notes of the running Ynote. NOTE is a note's title, or
+its id when titles repeat. Markdown and code are read from standard input.
+
+  notes                    the notes: id, shown/hidden/archived, title, first line
+  read NOTE                a note as Markdown
+  find TEXT                the lines that hold TEXT: note id, title, line
+  new TITLE                a new note holding the Markdown; prints its id
+  write NOTE               a note made to hold the Markdown
+  append NOTE              the Markdown added at the end of a note
+  replace NOTE OLD NEW     text OLD, there once in the note's Markdown, made NEW
+  code NOTE TITLE          the code of the code block titled TITLE made the input
+  rename NOTE TITLE        a note given a title
+  hide NOTE, show NOTE     a note hidden, or shown
+  install-claude-skill     teach Claude Code these commands (~/.claude/skills/ynote)
+
+In Markdown, a fence names a code block's title and whether it is collapsed,
+```bash title="Build" collapsed; an image is ![name](path to its file).'''
+
+
+def _parser():
+    parser = argparse.ArgumentParser(prog='ynote', usage=USAGE, add_help=False)
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('notes')
+    commands.add_parser('read').add_argument('note')
+    commands.add_parser('find').add_argument('text')
+    commands.add_parser('new').add_argument('title')
+    commands.add_parser('write').add_argument('note')
+    commands.add_parser('append').add_argument('note')
+    replace = commands.add_parser('replace')
+    for name in ('note', 'old', 'new'):
+        replace.add_argument(name)
+    code = commands.add_parser('code')
+    code.add_argument('note')
+    code.add_argument('title')
+    rename = commands.add_parser('rename')
+    rename.add_argument('note')
+    rename.add_argument('title')
+    commands.add_parser('hide').add_argument('note')
+    commands.add_parser('show').add_argument('note')
+    commands.add_parser('install-claude-skill')
+    return parser
+
+
+def _input(what):
+    if sys.stdin.isatty():
+        raise SystemExit(f'ynote: give the {what} on standard input')
+    return sys.stdin.read()
+
+
+def _call(request):
+    """The app's reply to a request; exits when it is not running."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        running = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                'org.freedesktop.DBus', 'NameHasOwner',
+                                GLib.Variant('(s)', (APP_ID,)), None, 0, -1, None).unpack()[0]
+    except GLib.Error:
+        running = False
+    if not running:
+        raise SystemExit('ynote: Ynote is not running: start it first')
+    try:
+        result = bus.call_sync(APP_ID, OBJECT_PATH, INTERFACE, 'Call',
+                               GLib.Variant('(s)', (json.dumps(request),)),
+                               GLib.VariantType('(s)'), 0, CALL_TIMEOUT_MS, None)
+    except GLib.Error as e:
+        raise SystemExit(f'ynote: Ynote did not answer ({e.message}); '
+                         'an older one may be running: quit it and start it again')
+    reply = json.loads(result.unpack()[0])
+    if 'error' in reply:
+        raise SystemExit(f"ynote: {reply['error']}")
+    return reply
+
+
+def install_skill():
+    folder = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'),
+                          'skills', 'ynote')
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, 'SKILL.md')
+    shutil.copyfile(SKILL_FILE, target)
+    print(f'Installed the Ynote skill for Claude Code: {target}')
+
+
+def main(args):
+    options = _parser().parse_args(args)
+    command = options.command
+    if command == 'install-claude-skill':
+        install_skill()
+        return 0
+    request = {key: value for key, value in vars(options).items() if value is not None}
+    request['cwd'] = os.getcwd()
+    if command in ('new', 'write', 'append'):
+        request['markdown'] = _input('Markdown')
+    elif command == 'code':
+        text = _input('code')
+        request['text'] = text[:-1] if text.endswith('\n') else text
+    reply = _call(request)
+
+    if command == 'notes':
+        for note in reply['notes']:
+            print('\t'.join([note['id'], note['state'], note['title'], note['first_line']]))
+    elif command == 'read':
+        sys.stdout.write(reply['markdown'].rstrip('\n') + '\n')
+    elif command == 'find':
+        for match in reply['matches']:
+            print('\t'.join([match['id'], match['title'], match['line']]))
+    elif command == 'new':
+        print(reply['id'])
+    return 0

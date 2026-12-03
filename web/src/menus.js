@@ -139,8 +139,9 @@ export const PROJECT_URL = 'https://github.com/vacu9708/ynote';
 
 // Help (F1): every action with keys or Markdown, by group, in two columns,
 // Insert led by /, which inserts anything; then About: the version, who
-// made Ynote, where the notes are, and its project, which a click opens.
-// Help itself is left out, as it is open.
+// made Ynote, where the notes are, its project, which a click opens, and
+// how to let Claude Code into the notes. Help itself is left out, as it
+// is open.
 export function helpPage(actions, props) {
   const items = [];
   let group = null;

@@ -11,6 +11,7 @@ import {setImagesUrl, schema} from './schema.js';
 import {rangeBeforeTitle} from './commands.js';
 import {runBlock, stopBlock, setRunState} from './runs.js';
 import {TextSelection} from 'prosemirror-state';
+import {closeHistory} from 'prosemirror-history';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -96,6 +97,38 @@ window.ynote = {
     });
   },
   text() { return editor.doc().textBetween(0, editor.doc().content.size, '\n', '￼'); },
+  // An edit `ynote` asked for (ynote/agent.py): the content made doc, as
+  // one step to undo, by replacing only the part that differs, so the
+  // caret and what is folded elsewhere stay. Nothing changes when the note
+  // no longer holds seen, the content the edit was made from, as typed in
+  // since, or when it does not hold kept, what its Markdown reads back as,
+  // for an edit through Markdown, which would lose the rest.
+  agentEdit(id, doc, seen, kept) {
+    let error = null;
+    try {
+      const {state} = editor.view;
+      const next = editor.normalized(doc);
+      if (seen && !editor.normalized(seen).eq(state.doc)) {
+        error = 'changed';
+      } else if (kept && !editor.normalized(kept).eq(state.doc)) {
+        error = 'not-kept';
+      } else {
+        const start = state.doc.content.findDiffStart(next.content);
+        if (start != null) {
+          let {a: endA, b: endB} = state.doc.content.findDiffEnd(next.content);
+          const overlap = start - Math.min(endA, endB);
+          if (overlap > 0) { endA += overlap; endB += overlap; }
+          const tr = closeHistory(state.tr).replace(start, endA, next.slice(start, endB));
+          // A slice that does not fit as it was cut goes in whole.
+          if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content);
+          editor.view.dispatch(tr);
+        }
+      }
+    } catch (e) {
+      error = String(e && e.message || e);
+    }
+    post({type: 'agent-done', id, error});
+  },
 
   // The clipboard, which the app keeps (web_note_window.py).
   cut() {

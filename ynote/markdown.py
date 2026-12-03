@@ -192,10 +192,26 @@ def image_markdown(meta, folder='images'):
     return f'![{alt}]({folder}/{os.path.basename(meta.get("file", ""))})'
 
 
-def to_markdown(state, image=None):
+def _fence(language, head=None):
+    """A code block's opening fence: ```bash, and with head, its title and
+    whether it is collapsed, (title, collapsed), after the language:
+    ```bash title="Build" collapsed. Other apps read the language alone."""
+    info = language or ''
+    title, collapsed = head or ('', False)
+    if title or collapsed:
+        info += ' title="' + re.sub(r'(["\\])', r'\\\1', title) + '"'
+    if collapsed:
+        info += ' collapsed'
+    return FENCE + info
+
+
+def to_markdown(state, image=None, heads=False):
     """The state's text as Markdown. Images are left out, as other apps
     cannot reach their files, unless image is given: image(meta) is the
-    Markdown of an image, from its metadata (images.py)."""
+    Markdown of an image, from its metadata (images.py). With heads, each
+    code block's fence holds its title and whether it is collapsed (_fence()),
+    as `ynote read` gives a note; the clipboard leaves them out, as an app
+    that does not read them could show them as code."""
     text = state.get('text', '')
     # A table of editors is a placeholder in the text at its offset.
     rich_tables = {table.get('offset'): table.get('rows') or []
@@ -208,6 +224,8 @@ def to_markdown(state, image=None):
     block = _flags(len(text), state.get('code', []))
     inline = _flags(len(text), state.get('backtick', []))
     languages = {at: language for at, language in state.get('languages') or []}
+    code_heads = ({at: (title, collapsed) for at, title, collapsed in state.get('code_heads') or []}
+                  if heads else {})
     link = [None] * len(text)
     for start, end, href in state.get('links', []) or []:
         for i in range(max(0, start), min(len(text), end)):
@@ -250,9 +268,9 @@ def to_markdown(state, image=None):
         language = languages.get(start) if is_block else None
         if is_block and in_block and language is not None:
             # A block right after another.
-            out.extend([FENCE, FENCE + language])
+            out.extend([FENCE, _fence(language, code_heads.get(start))])
         elif is_block != in_block:
-            out.append(FENCE + (language or ''))
+            out.append(_fence(language, code_heads.get(start)) if is_block else FENCE)
             in_block = is_block
         if is_block:
             table_columns = None
@@ -274,8 +292,9 @@ def to_markdown(state, image=None):
             continue
         if table_columns is not None:
             table_columns = None
-            # Text right under a table would be read as one more row.
-            if line.strip():
+            # Text right under a table would be read as one more row. The
+            # end of an expand puts a blank line of its own.
+            if line.strip() and line != EXPAND_END:
                 out.append('')
 
         # A section: GitHub reads Markdown inside <details> only after a
@@ -364,15 +383,30 @@ _LINK_RE = re.compile(r'!?\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 _AUTOLINK_RE = re.compile(r'<((?:https?|ftp|file)://[^>\s]+)>')
 _ESCAPE_RE = re.compile(r'\\([!-/:-@\[-`{-~])')
 _DELIMITER_CELL_RE = re.compile(r'^:?-+:?$')
+_TITLE_RE = re.compile(r'(?:^|\s)title="((?:\\.|[^"\\])*)"')
+
+
+def _fence_info(info):
+    """What a fence says after its backticks, as (language, title,
+    collapsed): ```bash title="Build" collapsed, as _fence() writes it. The
+    language is the first word before the title, as other apps read it."""
+    m = _TITLE_RE.search(info)
+    words = (info[:m.start()] if m else info).split()
+    rest = words[1:] + (info[m.end():].split() if m else [])
+    title = re.sub(r'\\(.)', r'\1', m.group(1)) if m else ''
+    return (words[0].lower() if words else ''), title, 'collapsed' in rest
 
 
 class _Builder:
-    def __init__(self):
+    def __init__(self, image=None):
         self.text = []
         self.length = 0
         self.ranges = {'bold': [], 'heading': [], 'code': [], 'backtick': []}
         self.links = []
         self.languages = []
+        self.code_heads = []
+        self.image = image
+        self.images = []
 
     def add(self, text, kind=None):
         if kind is not None and text:
@@ -385,9 +419,17 @@ class _Builder:
         linked; the rest as _plain() gives it."""
         pos = 0
         for m in _LINK_RE.finditer(text):
+            meta = None
             if m.group(0).startswith('!'):
-                continue
+                meta = self.image and self.image(_plain(m.group(1)), m.group(2))
+                if not meta:
+                    continue
             self.add(_plain(text[pos:m.start()]), kind)
+            if meta:
+                self.images.append(dict(meta, offset=self.length))
+                self.add(IMAGE_ANCHOR)
+                pos = m.end()
+                continue
             label = _plain(m.group(1)) or m.group(2)
             start = self.length
             self.add(label, kind)
@@ -396,8 +438,8 @@ class _Builder:
         self.add(_plain(text[pos:]), kind)
 
     def state(self):
-        return dict(self.ranges, text=''.join(self.text), images=[], links=self.links,
-                    languages=self.languages)
+        return dict(self.ranges, text=''.join(self.text), images=self.images, links=self.links,
+                    languages=self.languages, code_heads=self.code_heads)
 
 
 def _plain(text):
@@ -644,11 +686,15 @@ def _folded_items(lines):
     return out
 
 
-def from_markdown(text):
-    """A state for Markdown text, ready to paste into a note."""
-    builder = _Builder()
+def from_markdown(text, image=None):
+    """A state for Markdown text, ready to paste into a note. An image,
+    ![its name](its file), is put in when image is given and
+    image(name, file) gives its metadata (images.py); else it is text.
+    A fence's title and whether it is collapsed (_fence()) are kept."""
+    builder = _Builder(image)
     fence = None
     language = None   # the language of the fence just opened
+    head = None       # its title and whether it is collapsed
     levels = []   # the indents of the list items open, one per level
     first = True
     lines = _folded_items(_without_divider_gaps(_sections(text.replace('\r\n', '\n').split('\n'))))
@@ -700,8 +746,7 @@ def from_markdown(text):
             if m:
                 fence = m.group(1)
                 # ```bash: the language, the first word after the fence.
-                info = line.strip()[len(fence):].split()
-                language = info[0].lower() if info else ''
+                language, *head = _fence_info(line.strip()[len(fence):])
                 levels = []
                 continue
 
@@ -712,6 +757,8 @@ def from_markdown(text):
         if fence is not None:
             if language is not None:
                 builder.languages.append([builder.length, language])
+                if head[0] or head[1]:
+                    builder.code_heads.append([builder.length, *head])
                 language = None
             builder.add(line or CODE_ANCHOR, 'code')
             continue
@@ -787,7 +834,8 @@ def fit_between(state, before, after):
         return state
     shifted = {key: [[s + lead, e + lead] for s, e in ranges]
                for key, ranges in state.items()
-               if key not in ('text', 'images', 'languages')}
+               if key not in ('text', 'images', 'languages', 'code_heads')}
     shifted['languages'] = [[at + lead, language] for at, language in state.get('languages') or []]
+    shifted['code_heads'] = [[at + lead, *head] for at, *head in state.get('code_heads') or []]
     text = '\n' * lead + state['text'] + ('\n' if trail else '')
     return dict(shifted, text=text, images=state.get('images', []))

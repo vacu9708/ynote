@@ -136,6 +136,10 @@ class _Converter:
         # Where each code block starts, with its language, as ```bash names
         # it, or '': a block right after another stays a block of its own.
         self.languages = {int(at): language for at, language in state.get('languages') or []}
+        # The title of each code block that has one, and whether it is
+        # collapsed, by where it starts, as ```bash title="Build" collapsed
+        # names them (markdown.py).
+        self.heads = {int(at): (title, collapsed) for at, title, collapsed in state.get('code_heads') or []}
         # The open expands, innermost last, each the list of blocks it
         # holds; the first is the note itself.
         self.stack = [[]]
@@ -234,6 +238,7 @@ class _Converter:
         block of a language of its own."""
         line = line.replace(CODE_ANCHOR, '').replace(IMAGE_ANCHOR, '')
         language = self.languages.get(start)
+        title, collapsed = self.heads.get(start, ('', False))
         if self.prev == 'code' and language is None:
             block = self.blocks[-1]
             text = block['content'][0]['text'] if block.get('content') else ''
@@ -245,6 +250,8 @@ class _Converter:
             block = {'type': 'code_block'}
             if language:
                 block['attrs'] = {'language': language}
+            if title or collapsed:
+                block['attrs'] = dict(block.get('attrs') or {}, title=title, collapsed=bool(collapsed))
             if line:
                 block['content'] = [{'type': 'text', 'text': line}]
             self.add(block)
@@ -468,6 +475,7 @@ class _StateBuilder:
         self.bold, self.heading, self.code, self.backtick = [], [], [], []
         self.links = []
         self.languages = []
+        self.code_heads = []
         self.images, self.tables = [], []
         self.allow_tables = allow_tables
         self.lines = 0
@@ -523,12 +531,15 @@ class _StateBuilder:
             self.line('', content, heading=True)
         elif kind == 'code_block':
             text = ''.join(c.get('text', '') for c in content)
-            language = (node.get('attrs') or {}).get('language')
+            attrs = node.get('attrs') or {}
+            language = attrs.get('language')
             for i, code_line in enumerate(text.split('\n')):
                 self._newline()
                 start = len(self.text)
                 if i == 0:
                     self.languages.append([start, language or ''])
+                    if attrs.get('title') or attrs.get('collapsed'):
+                        self.code_heads.append([start, attrs.get('title') or '', bool(attrs.get('collapsed'))])
                 self.text += code_line or CODE_ANCHOR
                 self.code.append([start, len(self.text)])
         elif kind == 'horizontal_rule':
@@ -580,6 +591,7 @@ class _StateBuilder:
     def state(self):
         return {'text': self.text, 'bold': self.bold, 'heading': self.heading,
                 'code': self.code, 'backtick': self.backtick, 'languages': self.languages,
+                'code_heads': self.code_heads,
                 'images': self.images, 'tables': self.tables, 'links': self.links}
 
 

@@ -322,3 +322,47 @@ def test_brackets_in_a_links_text_come_back_as_they_were():
     assert md == '[x\\[1\\] (v2).pdf](file:///a/x%5B1%5D%20%28v2%29.pdf)'
     back = from_markdown(md)
     assert back['text'] == text and back['links'] == [[0, len(text), 'file:///a/x%5B1%5D%20%28v2%29.pdf']]
+
+
+def blocks_of(markdown, image=None):
+    from ynote.convert import state_blocks
+    return state_blocks(from_markdown(markdown, image))
+
+
+def markdown_of(blocks, heads=False):
+    from ynote.convert import state_of
+    return to_markdown(state_of(blocks), heads=heads)
+
+
+def test_a_code_blocks_title_and_collapsed_go_in_its_fence_when_asked_and_come_back():
+    md = ('```bash title="Build \\"all\\"" collapsed\nmake\n```\n'
+          '```sh title="Run"\n./run\n```\n'
+          '``` title="" collapsed\nls\n```')
+    blocks = blocks_of(md)
+
+    assert [b['attrs'] for b in blocks] == [
+        {'language': 'bash', 'title': 'Build "all"', 'collapsed': True},
+        {'language': 'sh', 'title': 'Run', 'collapsed': False},
+        {'title': '', 'collapsed': True}]
+    assert markdown_of(blocks, heads=True) == md
+    # Copied, they are left out, as other apps could show them as code.
+    assert markdown_of(blocks) == '```bash\nmake\n```\n```sh\n./run\n```\n```\nls\n```'
+
+
+def test_a_table_ending_an_expand_has_one_blank_line_after_it():
+    md = '<details>\n<summary>T</summary>\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n</details>'
+    blocks = blocks_of(md)
+
+    assert markdown_of(blocks) == md
+    assert [b['type'] for b in blocks[0]['content']] == ['expand_title', 'table']
+
+
+def test_an_image_is_put_in_where_image_gives_its_file_else_left_as_text():
+    def image(name, target):
+        return {'file': 'f.png', 'original_name': name} if target == 'a.png' else None
+    blocks = blocks_of('see ![shot](a.png) and ![no](b.png)', image)
+
+    assert blocks[0]['content'][:2] == [
+        {'type': 'text', 'text': 'see '},
+        {'type': 'image', 'attrs': {'file': 'f.png', 'name': 'shot'}}]
+    assert blocks[0]['content'][2]['text'].startswith(' and ')

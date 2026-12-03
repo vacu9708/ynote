@@ -16,12 +16,14 @@ GTK dependency, so they are unit-tested without a display.
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryTextColor': '#1A202C', 'primaryBorderColor': '#4A5568', 'lineColor': '#64748B', 'edgeLabelBackground': '#FFFFFF', 'titleColor': '#1A202C'}}}%%
 flowchart LR
     Main["ynote.py, main.py<br/>entry point"]
+    Cli["cli.py<br/>ynote commands"]
 
     subgraph GTK["GTK layer"]
         App["app.py<br/>PostItApp"]
         Window["web_note_window.py<br/>WebNoteWindow"]
         Popup["web_popup.py<br/>WebPopup, every menu"]
         Tray["tray.py<br/>tray indicator"]
+        Agent["agent.py<br/>Agent, the commands' requests"]
     end
 
     subgraph Page["Web pages, web/src"]
@@ -38,6 +40,11 @@ flowchart LR
     end
 
     Main -->|starts| App
+    Main -->|runs a command with| Cli
+    Cli -->|request over D-Bus| Agent
+    App -->|owns| Agent
+    Agent -->|edits through| Window
+    Agent -->|uses| Markdown
     App -->|owns one per note| Window
     App -->|uses| Tray
     App -->|uses| Storage
@@ -50,7 +57,7 @@ flowchart LR
     App -->|uses| Other
 
     classDef node fill:#FFFFFF,stroke:#4A5568,color:#1A202C
-    class Main,App,Window,Popup,Tray,Note,Menu,Storage,Convert,Markdown,Search,Other node
+    class Main,Cli,App,Window,Popup,Tray,Agent,Note,Menu,Storage,Convert,Markdown,Search,Other node
     style GTK fill:#FFF4D6,stroke:#B7791F,color:#3D2C00
     style Page fill:#E6F0FF,stroke:#2B6CB0,color:#102A54
     style Pure fill:#E8F8EF,stroke:#2F855A,color:#143C2B
@@ -58,7 +65,9 @@ flowchart LR
 
 | Module | Responsibility |
 | --- | --- |
-| `ynote.py`, `ynote/main.py` | Entry point. Handles `--version`, selects GTK's X11 backend, then runs `PostItApp`. |
+| `ynote.py`, `ynote/main.py` | Entry point. Handles `--version` and the `ynote` commands (`cli.py`), selects GTK's X11 backend, then runs `PostItApp`. |
+| `ynote/cli.py` | The `ynote` commands that read and change the notes of the running Ynote, for an AI agent such as Claude Code: each one request to `agent.py`. Also installs the skill, `ynote/skill/SKILL.md`, that teaches Claude Code the commands. |
+| `ynote/agent.py` | `Agent`, the D-Bus object the commands call: a note as Markdown, and Markdown made into a note's content, which its page puts in. |
 | `ynote/__init__.py` | Holds `__version__`, the only place the version is set. |
 | `ynote/app.py` | Application lifecycle, the tray, the set of notes, the hidden notes' order, Alt+scroll, the clipboard Ynote keeps, and saving. |
 | `ynote/web_note_window.py` | `WebNoteWindow`, one note's window: position, size, moving and resizing on the page's request, collapse, keep on top, hide, snapping, opacity, the clipboard, finding in every note, and saving. |
@@ -67,7 +76,7 @@ flowchart LR
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
 | `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `codefold.js` (a collapsed code block), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
 | `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which `markdown.py` reads. |
-| `ynote/markdown.py` | A rich state to Markdown for the clipboard, and pasted Markdown back. |
+| `ynote/markdown.py` | A rich state to Markdown for the clipboard and the `ynote` commands, and Markdown back. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
 | `ynote/dialogs.py` | Dialogs over a note, kept on its monitor, and run without being modal. |
 | `ynote/files.py` | Links to files and folders: their `file://` addresses, paths, and names, and what dropped or chosen files put in a note. |
@@ -186,6 +195,55 @@ sequenceDiagram
   which covers its undo history, or the clipboard Ynote keeps refers to it.
   Quitting saves once more and keeps only images the saved notes, or
   `notes-old.json`, use.
+
+## The `ynote` commands
+
+`ynote read NOTE` and the other commands (`cli.py`) let an AI agent such as
+Claude Code, or a script, read and change the notes of the Ynote running. A
+command cannot write `notes.json` itself, as the app saves over it, so each
+is one D-Bus call to the app on its own bus name: `Call` of the
+`io.github.youngsikyang.ynote.Agent` interface, a JSON request in and a JSON
+reply out (`agent.py`). No command deletes a note.
+
+A note goes out and comes in as Markdown (`agent.note_markdown()`), the
+clipboard's with more: a code block's fence holds its title and whether it
+is collapsed, ```` ```bash title="Build" collapsed ````, and an image is the
+path of its file. Read and written back, it is the same note.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#FFFFFF', 'actorBorder': '#4A5568', 'actorTextColor': '#1A202C', 'actorLineColor': '#64748B', 'signalColor': '#1A202C', 'signalTextColor': '#1A202C', 'noteBkgColor': '#FFF4D6', 'noteBorderColor': '#B7791F', 'noteTextColor': '#1A202C', 'labelBoxBkgColor': '#E2E8F0', 'labelBoxBorderColor': '#4A5568', 'labelTextColor': '#1A202C', 'loopTextColor': '#1A202C'}}}%%
+sequenceDiagram
+    box rgb(255, 255, 255)
+    participant Claude as Claude Code
+    participant Cli as ynote command
+    participant Agent as Agent, agent.py
+    participant Win as WebNoteWindow
+    participant Page as note page
+    end
+    Note over Claude,Page: An edit is made in the open note as one undo step, and saved as any edit is
+    Claude->>Cli: ynote replace NOTE OLD NEW
+    Cli->>Agent: JSON request, over D-Bus
+    Agent->>Agent: the note's Markdown, changed, made a document
+    Agent->>Win: new document and the one it was made from, agent_edit()
+    Win->>Page: both documents, ynote.agentEdit()
+    Page->>Page: one transaction over the part that differs
+    Page->>Win: changed message with the document
+    Page->>Win: agent-done message
+    Win->>Agent: the edit done, edited()
+    Agent-->>Cli: JSON reply
+```
+
+- The page replaces only the part that differs, found with
+  `findDiffStart()` and `findDiffEnd()`, so the caret and the rest stay, and
+  Ctrl+Z in the note takes the edit back in one step.
+- The page first checks that the note still holds the document the edit was
+  made from. One typed in since, or holding what Markdown does not keep,
+  which `replace` would lose elsewhere in it, is refused, and the agent reads
+  it again.
+- A note made or shown by a command leaves the focus where it is
+  (`show_unfocused()`): what is typed in the terminal stays there.
+- `ynote install-claude-skill` copies `ynote/skill/SKILL.md` into
+  `~/.claude/skills/ynote/`, where Claude Code finds it.
 
 ## Startup
 
