@@ -8,7 +8,8 @@ A paragraph with **bold**, `inline code`, and **`bold code`**, and Korean: í•œê¸
 
 # Lists
 - First item
-- Second item
+- Second item, with a line break (Shift+Enter)
+  and its second line
   - Indented item
     - Indented further
 - [ ] A to-do

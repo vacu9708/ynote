@@ -19,6 +19,14 @@ def test_N5_a_pasted_markdown_link_is_a_link(app, inp):
     assert_saved(app, "paragraph('see ' 'the docs'[link] ' now')", last_line=False)
 
 
+def test_N5b_a_numbered_list_pasted_with_a_line_under_each_item_is_one_list_with_a_break_in_each(app, inp):
+    start(app, '')
+    paste(app, inp, '1. **One**  \n   about one\n\n2. **Two**  \n   about two\n\n3. Three')
+    assert_saved(app, "ordered_list(list_item(paragraph('One'[strong] hard_break() 'about one')) "
+                      "list_item(paragraph('Two'[strong] hard_break() 'about two')) "
+                      "list_item(paragraph('Three')))", last_line=False)
+
+
 def test_N6_a_heading_or_code_pasted_after_text_starts_a_line(app, inp):
     start(app, 'ab')
     paste(app, inp, '# Title\n```\nls\n```')

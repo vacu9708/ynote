@@ -16,7 +16,7 @@ import re
 from .config import (
     BULLET_MARKER, CHECKBOX_MARKER, CHECKED_MARKER, CODE_ANCHOR, CODE_PAD_CHAR,
     NUMBER_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, QUOTE_MARKER,
-    DIVIDER_TEXT, IMAGE_ANCHOR, TABLE_MARKER,
+    DIVIDER_TEXT, IMAGE_ANCHOR, LINE_BREAK, TABLE_MARKER,
 )
 
 MARKDOWN_MARKERS = {
@@ -132,7 +132,7 @@ def _table_row(text, start, end, bold, inline, link, columns):
     for cell in text[cell_start:end].split('\t'):
         cell_end = cell_start + len(cell)
         body = _inline(cell, bold[cell_start:cell_end], inline[cell_start:cell_end], link[cell_start:cell_end]).strip()
-        cells.append(body.replace('|', '\\|'))
+        cells.append(body.replace(LINE_BREAK, '<br>').replace('|', '\\|'))
         cell_start = cell_end + 1
     cells += [''] * (columns - len(cells))
     return '| ' + ' | '.join(cells) + ' |'
@@ -284,7 +284,7 @@ def to_markdown(state, image=None):
                             (EXPAND_CLOSED, '<details>')):
             if line.startswith(marker):
                 body = start + len(marker)
-                title = _inline(text[body:end], bold[body:end], inline[body:end], link[body:end]).strip()
+                title = _inline(text[body:end], bold[body:end], inline[body:end], link[body:end]).strip().replace(LINE_BREAK, ' ')
                 out.extend([tag, f'<summary>{title}</summary>', ''])
                 break
         else:
@@ -323,14 +323,18 @@ def to_markdown(state, image=None):
                 numbers[level] = 0
                 widths[level] = len(MARKDOWN_INDENT)
             body_start = start + len(indent) + len(marker)
-            out.append(' ' * sum(widths[:level]) + prefix
-                       + _inline(text[body_start:end], bold[body_start:end], inline[body_start:end], link[body_start:end]))
+            lead = ' ' * sum(widths[:level])
+            # A line break in the item goes on under its text, as in a quote
+            # under its >.
+            under = lead + (prefix if marker == QUOTE_MARKER else ' ' * widths[level])
+            body = _inline(text[body_start:end], bold[body_start:end], inline[body_start:end], link[body_start:end])
+            out.append(lead + prefix + body.replace(LINE_BREAK, '  \n' + under))
             continue
         del numbers[:], widths[:]
         if end > start and all(heading[start:end]):
-            out.append('# ' + _inline(text[start:end], bold[start:end], inline[start:end], link[start:end]).strip())
+            out.append('# ' + _inline(text[start:end], bold[start:end], inline[start:end], link[start:end]).strip().replace(LINE_BREAK, ' '))
         else:
-            out.append(_inline(line, bold[start:end], inline[start:end], link[start:end]))
+            out.append(_inline(line, bold[start:end], inline[start:end], link[start:end]).replace(LINE_BREAK, '  \n'))
     if in_block:
         out.append(FENCE)
     # Nothing follows a last expand: no blank line after it.
@@ -629,7 +633,7 @@ def _folded_items(lines):
         elif (last is not None and len(line) - len(line.lstrip()) > indent
               and not _HEADING_RE.match(line) and not _QUOTE_RE.match(line)
               and not _BREAK_RE.match(line) and '|' not in line):
-            out[last] = out[last].rstrip() + ' ' + line.strip()
+            out[last] = out[last].rstrip() + LINE_BREAK + line.strip()
             gap = []
         else:
             out.extend(gap)

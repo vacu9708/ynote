@@ -302,6 +302,17 @@ def test_an_indented_first_item_goes_in_an_item_with_no_line_of_its_own():
     assert doc_format(note_doc({'text': B + 'a\n\t' + B + 'b'})) == 1
 
 
+def test_a_line_break_makes_a_note_format_3_and_reads_back_as_the_same_note():
+    from ynote.config import BULLET_MARKER as B, LINE_BREAK
+    from ynote.convert import doc_format, doc_text, note_doc, state_blocks, state_of
+    doc = note_doc({'text': f'{B}a{LINE_BREAK}b\n{B}c'})
+    item = doc['content'][0]['content'][0]['content'][0]
+    assert item['content'] == [{'type': 'text', 'text': 'a'}, {'type': 'hard_break'}, {'type': 'text', 'text': 'b'}]
+    assert doc_format(doc) == 3
+    assert doc_text(doc).split('\n')[0] == 'a b'
+    assert state_blocks(state_of(doc['content']))[0] == doc['content'][0]
+
+
 def test_a_step_with_nothing_to_change_changes_nothing():
     from ynote.convert import changes_on_migrating, migrate
     assert migrate({'type': 'doc'}, 1) == {'type': 'doc'}

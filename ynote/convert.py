@@ -10,7 +10,7 @@ import re
 
 from .config import (
     BULLET_MARKER, CHECKBOX_MARKER, CHECKED_MARKER, CODE_ANCHOR, CODE_PAD_CHAR,
-    DIVIDER_TEXT, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, IMAGE_ANCHOR,
+    DIVIDER_TEXT, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, IMAGE_ANCHOR, LINE_BREAK,
     NUMBER_MARKER, OLD_CODE_PAD_CHAR, QUOTE_MARKER, TABLE_MARKER)
 
 # How many spaces made a level of a list before a tab did (as editor.py).
@@ -171,6 +171,10 @@ class _Converter:
         for i in range(start, end):
             ch = self.text[i]
             if ch == CODE_ANCHOR or self._is_pad(i):
+                continue
+            if ch == LINE_BREAK:
+                flush()
+                nodes.append({'type': 'hard_break'})
                 continue
             if ch == IMAGE_ANCHOR:
                 image = self.images.get(i)
@@ -403,6 +407,9 @@ def doc_text(doc):
         if kind == 'text':
             line.append(node.get('text', ''))
             return
+        if kind == 'hard_break':
+            line.append(' ')
+            return
         if kind == 'image':
             return
         children = node.get('content') or []
@@ -447,7 +454,7 @@ def _blocks_of(nodes):
             kind = node['type']
         if kind == 'expand_title':
             node = dict(node, type='paragraph')
-        if kind == 'text' or kind == 'image':
+        if kind in ('text', 'image', 'hard_break'):
             node = {'type': 'paragraph', 'content': [node]}
         out.append(node)
     return out
@@ -472,6 +479,9 @@ class _StateBuilder:
 
     def inline(self, nodes):
         for node in nodes or []:
+            if node.get('type') == 'hard_break':
+                self.text += LINE_BREAK
+                continue
             if node.get('type') == 'image':
                 attrs = node.get('attrs') or {}
                 self.images.append({'file': attrs.get('file', ''),
@@ -589,8 +599,9 @@ def state_of(nodes, allow_tables=True):
 # raises config.FORMAT and adds the step here, which the notes saved before
 # go through as they open.
 # None for a step that needs no change: 2 only added items that start with
-# a list, with no line of their own, which format 1 cannot hold.
-MIGRATIONS = {1: None}
+# a list, with no line of their own, which format 1 cannot hold, and 3 line
+# breaks inside a line (hard_break), which format 2 cannot hold.
+MIGRATIONS = {1: None, 2: None}
 
 
 def migrate(doc, fmt):
@@ -610,16 +621,23 @@ def changes_on_migrating(fmt):
 
 def doc_format(doc):
     """The lowest format that holds doc, saved with it, so a Ynote before
-    reads every note it can: 2 with an item that starts with a list, else 1."""
-    def holder(node):
+    reads every note it can: 3 with a line break, 2 with an item that starts
+    with a list, else 1."""
+    def holder(node, wanted):
         if not isinstance(node, dict):
             return False
         content = node.get('content') or []
-        if (node.get('type') == 'list_item' and content and isinstance(content[0], dict)
-                and content[0].get('type') in LISTS):
+        if wanted(node, content):
             return True
-        return any(holder(c) for c in content)
-    return 2 if holder(doc) else 1
+        return any(holder(c, wanted) for c in content)
+    def line_break(node, _content):
+        return node.get('type') == 'hard_break'
+    def list_first(node, content):
+        return (node.get('type') == 'list_item' and content and isinstance(content[0], dict)
+                and content[0].get('type') in LISTS)
+    if holder(doc, line_break):
+        return 3
+    return 2 if holder(doc, list_first) else 1
 
 
 def well_formed(node, top=True):

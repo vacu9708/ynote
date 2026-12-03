@@ -120,6 +120,15 @@ const nodes = {
     toDOM: node => ['img', {src: imageSrc(node.attrs.file), 'data-file': node.attrs.file, alt: node.attrs.name}],
   },
 
+  // A line break inside a line, made with Shift+Enter: in a list item it
+  // keeps what follows in the item, with no bullet or number of its own.
+  hard_break: {
+    inline: true, group: 'inline', selectable: false,
+    parseDOM: [{tag: 'br'}],
+    toDOM: () => ['br'],
+    leafText: () => '\n',
+  },
+
   text: {group: 'inline'},
 
   // Cells hold anything a note does but a table: every block but a table is

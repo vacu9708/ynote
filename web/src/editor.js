@@ -774,6 +774,7 @@ const keys = keymap({
   'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
+  'Shift-Enter': cmd.lineBreak,
   'ArrowDown': chainCommands(overSelectedCollapsed(1), pastSelectedDivider(1), outOfCode('down'), overCollapsed(1, 'down')),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendOverCollapsed(1, 'down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendOverCollapsed(-1, 'up'), extendPastDivider('up')),

@@ -288,6 +288,26 @@ CASES = {
     'G5b Ctrl+A, beyond the list, and Tab leave the note as it is': (
         (B + 'one\n' + B + 'two',), {}, ['^ctrl+a', '^tab', '^ctrl+end', 'X'],
         "bullet_list(" + item("'one'") + " " + item("'two'") + ") paragraph('X')"),
+    'G30 Shift+Enter in a bullet item breaks the line in the item': (
+        (B + 'a',), {}, ['^shift+enter', 'b'], "bullet_list(" + item("'a' hard_break() 'b'") + ") paragraph()"),
+    'G30 Shift+Enter in a numbered item breaks the line in the item, and the next item is numbered 2': (
+        (N + 'a\n' + N + 'c',), {}, ['^up', '^end', '^shift+enter', 'b'],
+        "ordered_list(" + item("'a' hard_break() 'b'") + " " + item("'c'") + ") paragraph()"),
+    'G30 Shift+Enter in a to-do item breaks the line in the item': (
+        (TODO + 'a',), {}, ['^shift+enter', 'b'],
+        "bullet_list(" + item("'a' hard_break() 'b'", 'todo') + ") paragraph()"),
+    'G30 Shift+Enter in a plain line breaks it': (
+        ('ab',), {}, ['^left', '^shift+enter'], P("'a' hard_break() 'b'")),
+    'G30 Enter after a break splits the item at the cursor, the line before it kept': (
+        (B + 'a',), {}, ['^shift+enter', 'b', '^enter', 'c'],
+        "bullet_list(" + item("'a' hard_break() 'b'") + " " + item("'c'") + ") paragraph()"),
+    'G30 Backspace after a break takes it away': (
+        (B + 'a',), {}, ['^shift+enter', '^backspace', 'b'], "bullet_list(" + item("'ab'") + ") paragraph()"),
+    'G30 Shift+Enter keeps the bold typed on': (
+        (B + 'a',), {}, ['^ctrl+b', '^shift+enter', 'b'], "bullet_list(" + item("'a' hard_break() 'b'[strong]") + ") paragraph()"),
+    'G30 Shift+Enter over a selection replaces it': (
+        (B + 'abc',), {}, ['^left', '^shift+left', '^shift+enter'],
+        "bullet_list(" + item("'a' hard_break() 'c'") + ") paragraph()"),
     'G21 a numbered first item indented counts no number of its own': (
         ('\u2062 one\n\u2062 two',), {}, ['^home', '^tab'],
         "ordered_list(list_item(ordered_list(" + item("'one'") + ")) " + item("'two'") + ")"),

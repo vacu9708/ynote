@@ -71,6 +71,7 @@ export function toggleHeading(state, dispatch) {
 function inlineMarkdown(block) {
   let out = '';
   block.forEach(child => {
+    if (child.type === schema.nodes.hard_break) out += '\n';
     if (!child.isText) return;
     let text = child.text;
     if (child.marks.some(m => m.type === schema.marks.code)) text = '`' + text + '`';
@@ -868,6 +869,15 @@ export function deleteBlock(type) {
   };
 }
 
+
+// Shift+Enter: a line break inside the line, as in Confluence. In a list item
+// what follows stays in the item, with no bullet, number, or box of its own.
+// A heading, a title, and code keep the key as it was.
+export function lineBreak(state, dispatch) {
+  if (state.selection.$from.parent.type !== paragraph) return false;
+  if (dispatch) dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView());
+  return true;
+}
 
 // Enter in a list: a new item of the same kind, an open to-do after a done
 // one. An empty item ends the list (splitListItem lifts it).

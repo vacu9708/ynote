@@ -1,5 +1,5 @@
 """Markdown on the clipboard: a note's text and formats to Markdown and back."""
-from ynote.config import CODE_ANCHOR, CODE_PAD_CHAR, NUMBER_MARKER
+from ynote.config import CODE_ANCHOR, CODE_PAD_CHAR, LINE_BREAK, NUMBER_MARKER
 from ynote.markdown import fit_between, from_markdown, is_all_code, to_markdown
 
 PAD = CODE_PAD_CHAR
@@ -262,14 +262,35 @@ def test_markdown_numbered_items_come_back_numbered():
     assert st['text'] == f'{n}one\n\t• sub\n{n}two\n{n}ten'
 
 
-def test_a_loose_numbered_list_stays_one_list():
+def test_a_loose_numbered_list_stays_one_list_with_a_line_break_in_each_item():
     # Blank lines between items, and a line indented under each, as an AI's
-    # answer has them: one list, not one list of one for each.
+    # answer has them: one list, not one list of one for each, and the line
+    # under an item a line break in it.
     st = from_markdown('1. **One**  \n   about one\n\n2. **Two**  \n   about two\n\n3. Three')
 
-    n = NUMBER_MARKER
-    assert st['text'] == f'{n}One about one\n{n}Two about two\n{n}Three'
+    n, b = NUMBER_MARKER, LINE_BREAK
+    assert st['text'] == f'{n}One{b}about one\n{n}Two{b}about two\n{n}Three'
     assert st['bold'] == [[2, 5], [18, 21]]
+
+
+def test_a_line_break_in_an_item_is_a_line_under_its_text_in_markdown():
+    from ynote.config import BULLET_MARKER, CHECKBOX_MARKER, QUOTE_MARKER
+    b = LINE_BREAK
+    text = (f'{NUMBER_MARKER}a{b}b\n{BULLET_MARKER}c{b}d\n{CHECKBOX_MARKER}e{b}f\n'
+            f'\t{BULLET_MARKER}g{b}h\n{QUOTE_MARKER}i{b}j\nk{b}l')
+
+    md = to_markdown(state(text))
+
+    assert md == ('1. a  \n   b\n- c  \n  d\n- [ ] e  \n  f\n  - g  \n    h\n> i  \n> j\nk  \nl')
+    assert from_markdown(md)['text'].split('\n')[:4] == [
+        f'{NUMBER_MARKER}a{b}b', f'{BULLET_MARKER}c{b}d', f'{CHECKBOX_MARKER}e{b}f', f'\t{BULLET_MARKER}g{b}h']
+
+
+def test_a_line_break_in_a_heading_or_a_cell_is_a_space_or_a_br():
+    from ynote.config import TABLE_MARKER
+    b = LINE_BREAK
+    assert to_markdown(state(f'ab{b}cd', heading=[[0, 5]])) == '# ab cd'
+    assert to_markdown(state(f'{TABLE_MARKER}a{b}b\tc\n{TABLE_MARKER}d\te')).split('\n')[0] == '| a<br>b | c |'
 
 
 def test_blank_lines_between_bullets_keep_the_list_whole_and_those_after_it_stay():

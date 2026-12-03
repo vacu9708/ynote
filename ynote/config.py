@@ -22,7 +22,7 @@ BACKUPS_KEPT = 7
 # saved before formats were numbered, with a document, is format 1; one
 # without, Ynote 1's, is 0. A note is saved in the lowest format that holds
 # it (convert.doc_format()), so the Ynote before still reads all it can.
-FORMAT = 2
+FORMAT = 3
 IMAGES_DIR = os.path.join(CONF_DIR, 'images')
 SETTINGS_FILE = os.path.join(CONF_DIR, 'settings.json')
 
@@ -30,6 +30,10 @@ SETTINGS_FILE = os.path.join(CONF_DIR, 'settings.json')
 AUTOSTART_FILE = os.path.expanduser('~/.config/autostart/ynote.desktop')
 
 IMAGE_ANCHOR = '\uFFFC'
+
+# A line break inside a line, as Shift+Enter makes in a list item: one
+# character of the old format's text, which a document holds as a hard_break.
+LINE_BREAK = '\u2028'
 
 # Invisible sentinel used so an otherwise empty line can carry the code tag.
 # Older versions used NBSP (\u00a0), which renders as a visible space.

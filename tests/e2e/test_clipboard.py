@@ -323,3 +323,17 @@ def test_V18_lines_copied_from_a_titles_end_go_out_without_the_title(app, inp):
     inp.key('shift+down')
     inp.key('shift+end')
     assert copied(app, inp) == 'one\ntwo'
+
+
+def test_V19_an_item_with_a_line_break_is_copied_as_a_line_under_its_text_and_pastes_back(app, inp):
+    start(app, BULLET_MARKER + 'a')
+    inp.key('shift+enter')
+    inp.type('b')
+    inp.key('ctrl+a')
+    assert copied(app, inp) == '- a  \n  b'
+    inp.key('end')
+    inp.key('enter')
+    inp.key('enter')
+    inp.key('ctrl+v')
+    assert_saved(app, "bullet_list(list_item(paragraph('a' hard_break() 'b'))) paragraph() paragraph() "
+                      "bullet_list(list_item(paragraph('a' hard_break() 'b')))", last_line=False)

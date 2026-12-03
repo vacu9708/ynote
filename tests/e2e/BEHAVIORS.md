@@ -37,7 +37,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - A17 A note moved and resized is saved where it is, and opens there again [WM]
 - A18 A note the editor cannot read, or whose document is not one, opens read-only under a notice and is saved exactly as it was; typing in it changes nothing
 - A19 A note a newer Ynote saved, of a higher format, opens read-only under a notice and is saved as it was, with what that Ynote added; while one is open, no image is cleaned up
-- A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
+- A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 3 with a line break (G30), 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
 - A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
 - A22 Running on into a new day, the first save keeps that day's copy in backups/, of the notes as they were before it
 
@@ -178,6 +178,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - G18 An empty item shows its bullet at once, as one with text does
 - G19 `1. ` typed starts a numbered list; Enter numbers the next item, and Enter on an empty one ends the list; another number typed stays text, as a list starts at 1
 - G20 Ctrl+7 (the toolbar, ＋, or /numbered) numbers the selected lines, a whole list of bullets and to-dos, or takes the numbers away; Ctrl+8 makes a numbered list bullets, and Ctrl+9 or `[ ] ` a to-do in a bullet list: a numbered list holds no to-dos
+- G30 Shift+Enter breaks the line where the caret is, in a plain line, a bullet, a numbered item, or a to-do, as in Confluence: what follows stays in the item with no bullet, number, or box of its own, Enter after it splits the item at the caret, Backspace right after it takes it away, and a selection is replaced; it is Markdown's two spaces and a line under the item's text, copied out and pasted in
 - G21 Tab nests a numbered item in a numbered list, numbered a. b. c., then i. ii. iii. (G22); a first item indented has no number of its own, and the next counts from 1
 - G22 Numbers are drawn beside the items, an empty item's too [px]
 - G22b The numbers on the screen close up when an item goes [px]
@@ -310,7 +311,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - N3 A paste into another note keeps everything as it was (V3)
 - N4 Once another app takes the clipboard, its text is pasted, not Ynote's copy (V4)
 - N5 Markdown from another app pastes in with its formats, and a link as a link
-- N5b A numbered list pasted with blank lines between its items, or a line indented under each, stays one list, numbered in order (tests/test_markdown.py)
+- N5b A numbered list pasted with blank lines between its items, or a line indented under each, stays one list, numbered in order, the line under an item a line break in it (G30)
 - N6 A heading or code block pasted after text starts a line of its own
 - N7 Ctrl+Shift+V pastes the text alone, without reading Markdown (V7)
 - N8 Cut and paste brings everything back, tables included (V8)
@@ -465,6 +466,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V15 A copy or cut whose selection ends at the very start of an expand's title, as Shift+Down past what is above it ends it, leaves that expand out, and an expand whose title it starts at goes whole
 - V16 An expand's title is one line of text: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats, and Ctrl+Shift+V's lines go in on it too
 - V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image
+- V19 An item with a line break (G30) is copied as its text and a line under it, and pastes back as the same item
 - V18 Lines copied from the end of an expand's title into its lines go out as those lines
 
 ## W. Running commands

@@ -343,6 +343,19 @@ def test_A22_running_into_a_new_day_the_first_save_keeps_a_copy_of_the_notes(app
         assert json.load(f)[0]['doc']['content'] == note('t', 'x a')['doc']['content']
 
 
+def test_A20_a_note_with_a_line_break_is_saved_as_format_3(app):
+    write(app, [note('plain', 'a'), note('t', 'a', x=560)])
+    app.start()
+    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    app.inp.type('b')
+    assert_saved(app, "paragraph('ab')", note_id='plain')
+    WebNote(app, app.note('t').frame).click_text(200, 10)
+    app.inp.key('shift+enter')
+    app.inp.type('c')
+    assert_saved(app, "paragraph('a' hard_break() 'c')", note_id='t')
+    assert saved_note(app, 't')['format'] == 3 and saved_note(app, 'plain')['format'] == 1
+
+
 def test_A20_a_note_with_an_indented_first_item_is_saved_as_format_2(app):
     held = {'type': 'doc', 'content': [{'type': 'bullet_list', 'content': [{
         'type': 'list_item', 'attrs': {'checked': None}, 'content': [{'type': 'bullet_list', 'content': [{
