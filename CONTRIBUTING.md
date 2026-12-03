@@ -148,6 +148,9 @@ test.
   proves a behavior again after every change (regression testing), on both
   Ubuntu versions, which no one can do by hand across hundreds of
   behaviors.
+- **A behavior another test already proves** gets no second test: it would
+  cost run time on every image and show nothing more. The same code used by
+  two behaviors is not the same behavior: each is proved by its own.
 - **Leaving one out** weighs what its test returns against what it costs,
   for one of two reasons:
 
