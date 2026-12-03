@@ -405,6 +405,30 @@ function pastSelectedDivider(dir) {
   };
 }
 
+// Out of a code block's title by the keys, to the line above (dir -1) or
+// below it, as from the block selected, collapsed (overSelectedCollapsed());
+// an open block's Down, or Right at the end, goes into its code.
+function leaveTitle(view, pos, dir) {
+  view.focus();
+  const {state} = view;
+  const node = state.doc.nodeAt(pos);
+  if (!node || node.type !== code_block) return;
+  const dispatch = tr => view.dispatch(tr);
+  if (isCollapsed(node)) {
+    view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
+    overSelectedCollapsed(dir)(view.state, dispatch, view);
+  } else if (dir > 0) {
+    view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, pos + 1)).scrollIntoView());
+  } else {
+    const prev = state.doc.resolve(pos).nodeBefore;
+    if (prev && (prev.type === paragraph || prev.type === heading)) {
+      view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, pos - 1)).scrollIntoView());
+    } else {
+      cursorBefore(state, dispatch, pos);
+    }
+  }
+}
+
 // Shift+Up or Down from a line beside collapsed code blocks, or from
 // between two: the selection's end goes over all that follow one another,
 // as Up and Down go, to the edge of the line past them, or to their own
@@ -845,7 +869,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     nodeViews: {
       expand: (node, v, getPos) => new ExpandView(node, v, getPos),
       list_item: (node, v, getPos, decorations) => new ListItemView(node, v, getPos, decorations),
-      code_block: (node, v, getPos, decorations) => new CodeBlockView(node, v, getPos, onCopy, onRun, onStop, decorations),
+      code_block: (node, v, getPos, decorations) => new CodeBlockView(node, v, getPos, onCopy, onRun, onStop, decorations, leaveTitle),
     },
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},
   });

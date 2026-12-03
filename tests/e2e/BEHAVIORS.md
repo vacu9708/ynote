@@ -219,6 +219,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - I27 Up, Down, Left, and Right go by a titled block's head as by any code block's edge, never into its title
 - I28 A drag over a collapsed block, or ending on its title, down or up, selects it whole, never a part of its code, and one ending on the first it reaches of two one after another stops at it, without the other; what is typed then goes in its place; past it, by a drag or by Shift with Up or Down, a selection's end goes into the line next to it, or else stays at its edge, taking in no code, divider, table, or expand beyond it, and Left or Right then makes a line there; one ending on an open block's head ends at its code; a drag in a titled block's code selects what it passes; a press on a block's chevron, Run, or Copy, moved a little, selects nothing
 - I29 A collapsed block selected, by Backspace or Delete beside it or in a selection, is drawn selected [px]
+- I30 Up and Down go out of a code block's title, and Left at its start or Right at its end, to the lines around the block, as from the block selected, the title kept as it is; an open block's Down, or Right at the end, goes into its code
 
 ## J. Dividers, links, emoji
 

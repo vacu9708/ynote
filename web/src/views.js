@@ -174,7 +174,7 @@ export class ListItemView {
 // it: Enter, or leaving it named, collapses it; Esc, or leaving it empty,
 // does not. A title emptied expands the block.
 export class CodeBlockView {
-  constructor(node, view, getPos, onCopy, onRun, onStop, decorations) {
+  constructor(node, view, getPos, onCopy, onRun, onStop, decorations, onLeave) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
@@ -236,6 +236,19 @@ export class CodeBlockView {
         this.naming = false;
         this.render();
         view.focus();
+      } else if (!this.naming && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        // Up and Down, and Left at its start or Right at its end, go out of
+        // the title, as out of any line: it is the one place the keys had
+        // no way out of, but Enter and Esc.
+        const {selectionStart: from, selectionEnd: to, value} = this.title;
+        const dir = event.key === 'ArrowUp' || (event.key === 'ArrowLeft' && !from && !to) ? -1
+          : event.key === 'ArrowDown' || (event.key === 'ArrowRight' && from === value.length && to === value.length) ? 1 : 0;
+        if (!dir) return;
+        event.preventDefault();
+        this.done = true;
+        this.commit();
+        const pos = getPos();
+        if (pos !== undefined && onLeave) onLeave(view, pos, dir);
       }
     });
     this.title.addEventListener('focus', () => { this.done = false; });

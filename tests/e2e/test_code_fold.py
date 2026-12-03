@@ -865,3 +865,54 @@ def test_I20_up_from_a_divider_selected_goes_over_an_expands_collapsed_blocks_to
     inp.type('Z')
     assert_saved(app, "expand(expand_title('TZ') code_block['A' collapsed]('one') "
                       "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
+
+
+# ---------------------------------------------------------------- out of a title
+
+def test_I30_up_and_down_go_out_of_a_collapsed_blocks_title_to_the_lines_around_it(app, inp):
+    note = collapsed(app, inp)
+    inp.click(*center(title_field(note)))
+    inp.key('up')
+    inp.type('U')
+    inp.click(*center(title_field(note)))
+    inp.key('down')
+    inp.type('D')
+    assert_saved(app, f"paragraph('xU') code_block['build' collapsed]({CODE!r}) paragraph('Dy')")
+
+
+def test_I30_left_at_the_start_and_right_at_the_end_of_a_title_go_out_of_it(app, inp):
+    note = collapsed(app, inp)
+    inp.click(*center(title_field(note)))
+    inp.key('home')
+    inp.key('right')                        # still in it
+    inp.key('left')
+    inp.key('left')                         # out, above
+    inp.type('L')
+    inp.click(*center(title_field(note)))
+    inp.key('end')
+    inp.key('left')                         # still in it
+    inp.key('right')
+    inp.key('right')                        # out, below
+    inp.type('R')
+    assert_saved(app, f"paragraph('xL') code_block['build' collapsed]({CODE!r}) paragraph('Ry')")
+
+
+def test_I30_an_open_blocks_title_goes_up_to_the_line_above_and_down_into_its_code(app, inp):
+    note = titled_open(app, inp)
+    inp.click(*center(title_field(note)))
+    inp.key('up')
+    inp.type('U')
+    inp.click(*center(title_field(note)))
+    inp.key('down')
+    inp.type('D')
+    assert_saved(app, f"paragraph('xU') code_block['build']({'D' + CODE!r}) paragraph('y')")
+
+
+def test_I30_a_title_changed_is_kept_as_the_caret_goes_out(app, inp):
+    note = collapsed(app, inp)
+    inp.click(*center(title_field(note)))
+    inp.key('end')
+    inp.type('2')
+    inp.key('down')
+    inp.type('D')
+    assert_saved(app, f"paragraph('x') code_block['build2' collapsed]({CODE!r}) paragraph('Dy')")
