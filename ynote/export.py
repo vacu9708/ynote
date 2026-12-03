@@ -11,7 +11,7 @@ import re
 import shutil
 
 from .config import UNTITLED_LABEL
-from .convert import doc_text, state_of
+from .convert import doc_text
 from .images import doc_image_files
 from .markdown import image_markdown, to_markdown
 
@@ -47,8 +47,8 @@ def unique_path(path):
 def note_markdown(doc):
     """A note's document as Markdown, its images linked in the images
     folder."""
-    state = state_of((doc or {}).get('content') or [])
-    markdown = to_markdown(state, lambda meta: image_markdown(meta, IMAGES_FOLDER))
+    markdown = to_markdown((doc or {}).get('content') or [],
+                           lambda attrs: image_markdown(attrs, IMAGES_FOLDER))
     return markdown.rstrip('\n') + '\n'
 
 

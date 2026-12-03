@@ -18,7 +18,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from ynote.config import NOTES_FILE  # noqa: E402
-from ynote.convert import state_blocks  # noqa: E402
 from ynote.markdown import from_markdown  # noqa: E402
 from ynote.storage import back_up, load_notes, save_notes  # noqa: E402
 
@@ -39,7 +38,7 @@ def build(markdown):
     """The document of a note holding markdown pasted into it, with the
     line a note always ends with. A fence names a code block's title and
     whether it is collapsed: ```bash title="Build" collapsed."""
-    blocks = state_blocks(from_markdown(markdown))
+    blocks = from_markdown(markdown)
     if not blocks or blocks[-1]['type'] != 'paragraph':
         blocks.append({'type': 'paragraph'})
     return {'type': 'doc', 'content': blocks}

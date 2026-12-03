@@ -1,517 +1,655 @@
-"""Markdown for the clipboard: a copy goes out as Markdown, and Markdown pasted
-in comes back with its formats.
+"""Markdown of a note's blocks, and blocks from Markdown: what the clipboard
+gives other apps and takes from them, what Export writes, and what the
+`ynote` commands read and write (agent.py).
 
-A note is kept as plain text with format ranges (see models.py), not as
-Markdown, so search, undo and the editor see the text as it is shown. These
-functions convert between that and Markdown at the clipboard only. They take
-and give a rich state as NoteWindow uses it for its own clipboard: 'text' and
-the 'bold', 'heading', 'code' (code block lines) and 'backtick' (inline code)
-ranges, as [start, end] offsets into the text. A table is in the text itself:
-each row starts with TABLE_MARKER and has its cells separated by tabs. So is a
-section that folds away, which is HTML's <details> in Markdown.
+Blocks are a document's content, ProseMirror's JSON in the schema of
+web/src/schema.js. The Markdown is GitHub's, written a line to a paragraph,
+as a note is read: each line is a paragraph of its own, and an empty line an
+empty paragraph. A list item or a quote holds blocks of any kind, indented
+under the item's text or behind >; a section that folds away is HTML's
+<details>; a table cell's lines are joined by <br>. Text Markdown would read
+as a format is escaped, and a blank line that only keeps two blocks apart,
+as before a table, is written and read alike, so a note's Markdown reads
+back as the same note, but for bold on spaces and in a table's header row,
+which is bold anyway. What Markdown cannot hold would come back otherwise:
+the page checks for that before an edit (agentEdit() in web/src/note.js).
 """
 import os
 import re
 
-from .config import (
-    BULLET_MARKER, CHECKBOX_MARKER, CHECKED_MARKER, CODE_ANCHOR, CODE_PAD_CHAR,
-    NUMBER_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN, QUOTE_MARKER,
-    DIVIDER_TEXT, IMAGE_ANCHOR, LINE_BREAK, TABLE_MARKER,
-)
+from .convert import URL_RE, blocks_of, paragraph, trim_url
 
-MARKDOWN_MARKERS = {
-    BULLET_MARKER: '- ',
-    CHECKBOX_MARKER: '- [ ] ',
-    CHECKED_MARKER: '- [x] ',
-    # Numbered in to_markdown(), 1. 2. 3. in each list.
-    NUMBER_MARKER: '1. ',
-    QUOTE_MARKER: '> ',
-}
-# A level of a nested list in Markdown, as GitHub writes it.
-MARKDOWN_INDENT = '  '
-FENCE = '```'
-
-_INVISIBLE = {CODE_ANCHOR: '', CODE_PAD_CHAR: '', IMAGE_ANCHOR: '',
-              TABLE_MARKER: '', EXPAND_END: ''}
+# What a backslash escapes, as CommonMark has it: ASCII punctuation.
+_PUNCTUATION = set('!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~')
+_LISTS = ('bullet_list', 'ordered_list')
 
 
-def _clean(text):
-    return ''.join(_INVISIBLE.get(c, c) for c in text)
+def _blank(node):
+    """Whether node is an empty paragraph: an empty line in Markdown."""
+    return node.get('type') == 'paragraph' and not node.get('content')
 
 
-def _flags(length, ranges):
-    flags = [False] * length
-    for start, end in ranges:
-        for i in range(max(0, start), min(length, end)):
-            flags[i] = True
-    return flags
+# A space or a tab as a character reference, where Markdown would drop it:
+# at the ends of a heading's text, or starting a line under a list; and,
+# with the other kind of reference, at the ends of a table cell, whose
+# lines are read after. A reference that is text has a backslash (_escape()).
+_SPACE_REFS = {' ': '&#32;', '\t': '&#9;'}
+_SPACE_RE = re.compile(r'&#(32|9);')
+_SPACE_END_RE = re.compile(r'(\\*)&#(32|9);$')
+_CELL_REFS = {' ': '&#x20;', '\t': '&#x9;'}
+_CELL_START_RE = re.compile(r'^(?:&#x(?:20|9);)+')
+_CELL_END_RE = re.compile(r'(\\*)(&#x(?:20|9);)$')
 
 
-def is_all_code(state):
-    """Whether every character of the state but its line breaks is code, so
-    it is copied as it is: a command goes into a terminal without fences."""
-    text = state.get('text', '')
-    code = _flags(len(text), state.get('code', []) + state.get('backtick', []))
-    visible = [i for i, c in enumerate(text) if c != '\n']
-    return bool(visible) and all(code[i] for i in visible)
+def _spaces_kept(text, lead=True, trail=True):
+    """text with the space or tab at its start, with lead, and at its end,
+    with trail, as a character reference."""
+    chars = list(text)
+    if lead and chars and chars[0] in _SPACE_REFS:
+        chars[0] = _SPACE_REFS[chars[0]]
+    if trail and chars and chars[-1] in _SPACE_REFS:
+        chars[-1] = _SPACE_REFS[chars[-1]]
+    return ''.join(chars)
+
+
+def _spaces_back(text):
+    """text with a character reference _spaces_kept() wrote at either end
+    a space or a tab again."""
+    end = _SPACE_END_RE.search(text)
+    if end and len(end.group(1)) % 2 == 0:
+        text = text[:end.end(1)] + (' ' if end.group(2) == '32' else '\t')
+    start = _SPACE_RE.match(text)
+    if start:
+        text = (' ' if start.group(1) == '32' else '\t') + text[start.end():]
+    return text
+
+
+def _cell_ends_kept(text):
+    """A cell's Markdown with the spaces and tabs at its ends as references."""
+    body = text.strip(' \t')
+    if not body:
+        return ''.join(_CELL_REFS[ch] for ch in text)
+    lead = text[:len(text) - len(text.lstrip(' \t'))]
+    trail = text[len(text.rstrip(' \t')):]
+    return (''.join(_CELL_REFS[ch] for ch in lead) + body
+            + ''.join(_CELL_REFS[ch] for ch in trail))
+
+
+def _cell_ends_back(text):
+    """A cell's Markdown with the references _cell_ends_kept() wrote spaces
+    and tabs again."""
+    def back(refs):
+        return refs.replace('&#x20;', ' ').replace('&#x9;', '\t')
+    # From the end, up to a reference that is text, after a backslash.
+    tail = ''
+    while True:
+        end = _CELL_END_RE.search(text)
+        if not end or len(end.group(1)) % 2:
+            break
+        tail = back(end.group(2)) + tail
+        text = text[:end.start(2)]
+    text += tail
+    start = _CELL_START_RE.match(text)
+    if start:
+        text = back(start.group(0)) + text[start.end():]
+    return text
+
+
+def _apart(before, block):
+    """Whether a blank line that is no paragraph goes between before and
+    block: after a table, which would take the next line as a row, and a
+    section, as GitHub needs; before a divider, which under text makes it a
+    heading, and a table; and between two quotes, which would be one."""
+    a, b = before.get('type'), block.get('type')
+    return (a in ('table', 'expand') or b in ('horizontal_rule', 'table')
+            or a == b == 'blockquote')
+
+
+def _without_bold(nodes):
+    """nodes, and all they hold, without bold."""
+    out = []
+    for node in nodes:
+        node = dict(node)
+        if node.get('marks'):
+            node['marks'] = [m for m in node['marks'] if m.get('type') != 'strong']
+        if node.get('content'):
+            node['content'] = _without_bold(node['content'])
+        out.append(node)
+    return out
+
+
+def _marks(node):
+    """A node's marks as (bold, code, the address it links to)."""
+    bold = code = False
+    href = None
+    for mark in node.get('marks') or []:
+        kind = mark.get('type')
+        if kind == 'strong':
+            bold = True
+        elif kind == 'code':
+            code = True
+        elif kind == 'link':
+            href = (mark.get('attrs') or {}).get('href') or None
+    return bold, code, href
+
+
+def is_all_code(blocks):
+    """Whether everything the blocks show is code, a code block's or inline,
+    so a copy of them goes out as it is: a command goes into a terminal
+    without fences."""
+    seen = False
+
+    def code_only(nodes):
+        nonlocal seen
+        for node in nodes:
+            kind = node.get('type')
+            if kind == 'code_block':
+                seen = seen or bool(node.get('content'))
+            elif kind in ('paragraph', 'heading'):
+                for child in node.get('content') or []:
+                    if child.get('type') != 'text' or not _marks(child)[1]:
+                        return False
+                    seen = True
+            else:
+                return False
+        return True
+    return code_only(blocks_of(blocks)) and seen
+
+
+def image_markdown(attrs, folder='images'):
+    """An image as Markdown, ![its name](folder/its file)."""
+    alt = _escape(attrs.get('name') or '', urls=False).replace('\n', ' ')
+    return f'![{alt}]({_destination(os.path.join(folder, os.path.basename(attrs.get("file") or "")))})'
 
 
 # ------------------------------------------------------------------ to Markdown
 
+def _escape(text, urls=True):
+    """Text as Markdown that reads back as that text, not as a format: a
+    backslash before what would start one. With urls, an address is kept
+    from being read as a link: a note's address that is not one."""
+    out = []
+    last = len(text) - 1
+    for i, ch in enumerate(text):
+        if ch in '\\`[]':
+            out.append('\\' + ch)
+        elif ch == '*' and (i in (0, last) or text[i - 1] == '*' or text[i + 1] == '*'):
+            # Bold is two stars, and a star at either end could make two
+            # with the stars of the bold beside it.
+            out.append('\\*')
+        elif ch == '&' and i < last and text[i + 1] == '#':
+            # What could be a character reference, as &#32; for a space.
+            out.append('\\&')
+        elif ch == '<' and i < last and (text[i + 1].isalpha() or text[i + 1] in '/!?'):
+            # What could be HTML, as <details>, or an address in <>.
+            out.append('\\<')
+        else:
+            out.append(ch)
+    escaped = ''.join(out)
+    if urls:
+        escaped = re.sub(r'(?i)\b(https?):(?=//)', r'\1\\:', escaped)
+    return escaped
+
+
+# A <br> in a table cell, and the backslashes before it: odd, they make it
+# the cell's text, as in code, not a break (_cell_lines()).
+_BR_ESCAPE_RE = re.compile(r'(\\*)(<br\s*/?>)', re.I)
+_BR_ESCAPED_RE = re.compile(r'(\\+)(<br\s*/?>)', re.I)
+
+
 def _code_span(body):
-    """body as an inline code span, with a fence longer than any run of
-    backticks in it."""
+    """body as inline code, between more backticks than any run of them in
+    it, and a space inside each end where Markdown would take one off."""
     longest = max((len(run) for run in re.findall('`+', body)), default=0)
     fence = '`' * (longest + 1)
-    if body.startswith('`') or body.endswith('`'):
+    if (body[0] == '`' or body[-1] == '`'
+            or (body[0] == ' ' and body[-1] == ' ' and body.strip())):
         body = f' {body} '
     return f'{fence}{body}{fence}'
 
 
-def _inline(text, bold, code, link=None):
-    """One line of text with its bold, inline code, and links as Markdown:
-    a link as [its text](its address), or the address alone when that is
-    its text."""
-    out = []
-    i = 0
-    while i < len(text):
-        if link and link[i]:
+def _destination(href):
+    """A link's or an image's address as Markdown writes it: in <> when it
+    holds what would end it, as a space or a ) without its (."""
+    depth = 0
+    for ch in href:
+        depth += {'(': 1, ')': -1}.get(ch, 0)
+        if depth < 0:
+            break
+    if not href or depth != 0 or re.search(r'[\s<>\\`]', href):
+        # A backtick, too, which would start code.
+        return '<' + re.sub(r'([<>\\`])', r'\\\1', href) + '>'
+    return href
+
+
+def _is_bare(href, text, before, after):
+    """Whether a link whose text is its address can be written as the
+    address alone: Markdown read back makes such an address a link, as
+    typing does, of the whole of it."""
+    if text != href or not re.fullmatch(r'\S+', text) or _escape(text, urls=False) != text:
+        return False
+    found = URL_RE.match(text)
+    if not found or trim_url(found.group(0)) != text:
+        return False
+    return (before is None or before.isspace()) and (after is None or after.isspace())
+
+
+class _Writer:
+    def __init__(self, image=None, heads=False):
+        self.image = image
+        self.heads = heads
+        self.in_cell = False
+
+    # --- inline ---------------------------------------------------------
+
+    def _pieces(self, nodes, urls):
+        """Nodes with no link among them, bold or not alike, as Markdown."""
+        out = []
+        text = ''
+
+        def flush():
+            nonlocal text
+            if text:
+                out.append(_escape(text, urls))
+            text = ''
+        for node in nodes:
+            if node.get('type') == 'image':
+                flush()
+                if self.image:
+                    out.append(self.image(node.get('attrs') or {}))
+            elif _marks(node)[1]:
+                flush()
+                # Code right after code is one span: two would read as one
+                # holding backticks.
+                if out and isinstance(out[-1], list):
+                    out[-1].append(node.get('text', ''))
+                else:
+                    out.append([node.get('text', '')])
+            else:
+                text += node.get('text', '')
+        flush()
+        def span(body):
+            if self.in_cell and self.heads:
+                body = _BR_ESCAPE_RE.sub(lambda m: '\\' * (2 * len(m.group(1)) + 1) + m.group(2), body)
+            return _code_span(body)
+        return ''.join(span(''.join(part)) if isinstance(part, list) else part for part in out)
+
+    def _span(self, nodes, urls=True):
+        """Nodes with no link among them as Markdown: each run of bold
+        between **, the spaces at its ends outside them."""
+        out = []
+        i = 0
+        while i < len(nodes):
+            bold = _marks(nodes[i])[0]
             j = i
-            while j < len(text) and link[j] == link[i]:
+            while j < len(nodes) and _marks(nodes[j])[0] == bold:
                 j += 1
-            label = _inline(text[i:j], bold[i:j], code[i:j]).strip()
-            href = link[i]
-            # Brackets in the text, as a file's name may have, would end it.
-            label = re.sub(r'([\\\[\]])', r'\\\1', label)
-            out.append(href if label in (href, '') else f'[{label}]({href})')
+            run = nodes[i:j]
             i = j
-            continue
-        # A run bold or not, its inline code as spans in it: bold around
-        # code is **`code`**.
-        j = i
-        while j < len(text) and bold[j] == bold[i] and not (link and link[j]):
-            j += 1
-        parts = []
-        k = i
-        while k < j:
-            m = k
-            while m < j and code[m] == code[k]:
-                m += 1
-            piece = _clean(text[k:m])
-            if not code[k]:
-                parts.append(piece)
-            elif piece.strip():
-                parts.append(_code_span(piece))
-            k = m
-        run = ''.join(parts)
-        if bold[i] and run.strip():
-            # Emphasis cannot start or end with a space in Markdown.
-            lead = run[:len(run) - len(run.lstrip())]
-            trail = run[len(run.rstrip()):]
-            out.append(f'{lead}**{run.strip()}**{trail}')
-        else:
-            out.append(run)
-        i = j
-    return ''.join(out)
-
-
-def _list_parts(line):
-    stripped = line.lstrip(' \t')
-    indent = line[:len(line) - len(stripped)]
-    for marker in MARKDOWN_MARKERS:
-        if stripped.startswith(marker):
-            return indent, marker, stripped[len(marker):]
-    return None
-
-
-def _table_row(text, start, end, bold, inline, link, columns):
-    """One row of a table, the text from start to end, as a Markdown row of
-    `columns` cells."""
-    cells = []
-    cell_start = start + len(TABLE_MARKER)
-    for cell in text[cell_start:end].split('\t'):
-        cell_end = cell_start + len(cell)
-        body = _inline(cell, bold[cell_start:cell_end], inline[cell_start:cell_end], link[cell_start:cell_end]).strip()
-        cells.append(body.replace(LINE_BREAK, '<br>').replace('|', '\\|'))
-        cell_start = cell_end + 1
-    cells += [''] * (columns - len(cells))
-    return '| ' + ' | '.join(cells) + ' |'
-
-
-def _cell_markdown(cell, image=None):
-    """A table cell's text and formats as the Markdown of one cell: its
-    lines joined by <br>, as GitHub breaks a line in a cell, and any pipe
-    escaped."""
-    # A line of code is inline code there, as a cell has no room for fences.
-    cell = dict(cell, code=[],
-                backtick=cell.get('backtick', []) + cell.get('code', []))
-    lines = [line.strip() for line in to_markdown(cell, image).split('\n')]
-    return '<br>'.join(lines).replace('|', '\\|')
-
-
-def _rich_table(rows, image=None):
-    """A table of editors' rows as a Markdown table, its first row the
-    header."""
-    columns = max(len(row) for row in rows)
-    out = []
-    for number, row in enumerate(rows):
-        # A header is bold in Markdown already.
-        cells = [_cell_markdown(dict(cell, bold=[]) if number == 0 else cell, image)
-                 for cell in row]
-        cells += [''] * (columns - len(cells))
-        out.append('| ' + ' | '.join(cells) + ' |')
-        if number == 0:
-            out.append('| ' + ' | '.join(['---'] * columns) + ' |')
-    return out
-
-
-def _with_images(text, images, rich_tables, image):
-    """The text with each image's anchor made a character of its own, and
-    what each such character stands for, image(meta) of its image. The
-    characters are of a private use plane the text does not hold, one per
-    image, so the ranges keep their offsets and the image goes through the
-    formats as one character."""
-    chars = list(text)
-    shown = {}
-    code = 0xF0000
-    for meta in images or []:
-        offset = int(meta.get('offset', -1))
-        if not (0 <= offset < len(text)) or text[offset] != IMAGE_ANCHOR or offset in rich_tables:
-            continue
-        while chr(code) in text:
-            code += 1
-        chars[offset] = chr(code)
-        shown[chr(code)] = image(meta)
-        code += 1
-    return ''.join(chars), shown
-
-
-def image_markdown(meta, folder='images'):
-    """An image as Markdown, ![its name](folder/its file)."""
-    alt = re.sub(r'([\\\[\]])', r'\\\1', meta.get('original_name') or '').replace('\n', ' ')
-    return f'![{alt}]({folder}/{os.path.basename(meta.get("file", ""))})'
-
-
-def _fence(language, head=None):
-    """A code block's opening fence: ```bash, and with head, its title and
-    whether it is collapsed, (title, collapsed), after the language:
-    ```bash title="Build" collapsed. Other apps read the language alone."""
-    info = language or ''
-    title, collapsed = head or ('', False)
-    if title or collapsed:
-        info += ' title="' + re.sub(r'(["\\])', r'\\\1', title) + '"'
-    if collapsed:
-        info += ' collapsed'
-    return FENCE + info
-
-
-def to_markdown(state, image=None, heads=False):
-    """The state's text as Markdown. Images are left out, as other apps
-    cannot reach their files, unless image is given: image(meta) is the
-    Markdown of an image, from its metadata (images.py). With heads, each
-    code block's fence holds its title and whether it is collapsed (_fence()),
-    as `ynote read` gives a note; the clipboard leaves them out, as an app
-    that does not read them could show them as code."""
-    text = state.get('text', '')
-    # A table of editors is a placeholder in the text at its offset.
-    rich_tables = {table.get('offset'): table.get('rows') or []
-                   for table in state.get('tables', []) or []}
-    shown = {}
-    if image:
-        text, shown = _with_images(text, state.get('images'), rich_tables, image)
-    bold = _flags(len(text), state.get('bold', []))
-    heading = _flags(len(text), state.get('heading', []))
-    block = _flags(len(text), state.get('code', []))
-    inline = _flags(len(text), state.get('backtick', []))
-    languages = {at: language for at, language in state.get('languages') or []}
-    code_heads = ({at: (title, collapsed) for at, title, collapsed in state.get('code_heads') or []}
-                  if heads else {})
-    link = [None] * len(text)
-    for start, end, href in state.get('links', []) or []:
-        for i in range(max(0, start), min(len(text), end)):
-            link[i] = href
-
-    lines = text.split('\n')
-    starts = []
-    offset = 0
-    for line in lines:
-        starts.append(offset)
-        offset += len(line) + 1
-
-    def is_row(n):
-        start = starts[n]
-        end = start + len(lines[n])
-        return (lines[n].startswith(TABLE_MARKER)
-                and not all(block[start:end]))
-
-    out = []
-    in_block = False
-    table_columns = None   # inside a table, how many columns it has
-    # For each level of the list items open: the number of the last item if
-    # numbered, else 0; and how wide its marker is, as an item nested in it
-    # is indented to its text.
-    numbers, widths = [], []
-    for number, line in enumerate(lines):
-        start = starts[number]
-        end = start + len(line)
-        if line == IMAGE_ANCHOR and start in rich_tables:
-            if in_block:
-                out.append(FENCE)
-                in_block = False
-            if out and out[-1].strip():
-                out.append('')
-            out.extend(_rich_table(rich_tables[start], image))
-            # Text right under a table would be read as one more row.
-            table_columns = 0
-            continue
-        is_block = end > start and all(block[start:end])
-        language = languages.get(start) if is_block else None
-        if is_block and in_block and language is not None:
-            # A block right after another.
-            out.extend([FENCE, _fence(language, code_heads.get(start))])
-        elif is_block != in_block:
-            out.append(_fence(language, code_heads.get(start)) if is_block else FENCE)
-            in_block = is_block
-        if is_block:
-            table_columns = None
-            out.append(_clean(line))
-            continue
-
-        if is_row(number):
-            header = table_columns is None
-            if header:
-                last = number
-                while last + 1 < len(lines) and is_row(last + 1):
-                    last += 1
-                table_columns = max(lines[n].count('\t') + 1
-                                    for n in range(number, last + 1))
-            out.append(_table_row(text, start, end, bold, inline, link,
-                                  table_columns))
-            if header:
-                out.append('| ' + ' | '.join(['---'] * table_columns) + ' |')
-            continue
-        if table_columns is not None:
-            table_columns = None
-            # Text right under a table would be read as one more row. The
-            # end of an expand puts a blank line of its own.
-            if line.strip() and line != EXPAND_END:
-                out.append('')
-
-        # A section: GitHub reads Markdown inside <details> only after a
-        # blank line, and ends it at a blank line before </details>.
-        for marker, tag in ((EXPAND_OPEN, '<details open>'),
-                            (EXPAND_CLOSED, '<details>')):
-            if line.startswith(marker):
-                body = start + len(marker)
-                title = _inline(text[body:end], bold[body:end], inline[body:end], link[body:end]).strip().replace(LINE_BREAK, ' ')
-                out.extend([tag, f'<summary>{title}</summary>', ''])
-                break
-        else:
-            if line == EXPAND_END:
-                # A blank line after it too, as Markdown after HTML needs:
-                # always one, which the reader drops (_sections()).
-                out.extend(['', '</details>', ''])
+            if not bold:
+                out.append(self._pieces(run, urls))
                 continue
-        if line.startswith((EXPAND_OPEN, EXPAND_CLOSED)):
-            continue
+            # Markdown cannot start or end bold with a space: they go
+            # outside it, plain.
+            first, last = run[0], run[-1]
+            lead = trail = ''
+            if first.get('type') == 'text' and not _marks(first)[1]:
+                body = first.get('text', '')
+                lead = body[:len(body) - len(body.lstrip())]
+            if last.get('type') == 'text' and not _marks(last)[1]:
+                body = last.get('text', '')
+                trail = body[len(body.rstrip()):]
+            inner = [dict(n) for n in run]
+            if lead:
+                inner[0]['text'] = inner[0]['text'][len(lead):]
+            if trail and inner[-1].get('text', '') != '':
+                inner[-1]['text'] = inner[-1]['text'][:len(inner[-1]['text']) - len(trail)]
+            inner = [n for n in inner if n.get('type') != 'text' or n.get('text')]
+            if not inner:
+                out.append(self._pieces(run, urls))
+                continue
+            out.append(_escape(lead, urls) + '**' + self._pieces(inner, urls) + '**' + _escape(trail, urls))
+        return ''.join(out)
 
-        if line == DIVIDER_TEXT:
-            # Right under text, --- would make that text a heading.
-            if out and out[-1].strip():
+    def lines(self, nodes):
+        """A paragraph's content as lines of Markdown. A line break in it
+        ends a line with two spaces, or with a backslash when the line is
+        empty, which two spaces would make a blank line."""
+        parts = [[]]
+        for node in nodes or []:
+            if node.get('type') == 'hard_break':
+                parts.append([])
+            else:
+                parts[-1].append(node)
+        out = []
+        for number, part in enumerate(parts):
+            line = self.inline(part)
+            if self.in_cell:
+                # The lines of a cell are joined by <br>, which is the break:
+                # two spaces before it would be one too.
+                out.append(self._plain_line(_spaces_kept(line, lead=False) if line.endswith('  ') else line))
+            elif number < len(parts) - 1:
+                # A space of the text before the break's two is kept as a
+                # reference.
+                out.append(self._plain_line(_spaces_kept(line, lead=False)) + '  ' if line else '\\')
+            else:
+                # Two spaces at the end of what is not the last line would
+                # be read as a break.
+                out.append(self._plain_line(_spaces_kept(line, lead=False) if line.endswith('  ') else line))
+        return out
+
+    def inline(self, nodes, joint=' '):
+        """A paragraph's, a heading's, or a title's content as Markdown; a
+        line break in it, as joint."""
+        nodes = [dict(n, type='text', text=joint) if n.get('type') == 'hard_break' else n
+                 for n in nodes or []]
+        nodes = [n for n in nodes if n.get('type') != 'text' or n.get('text')]
+        # Text beside text with the same marks is one piece of it.
+        merged = []
+        for node in nodes:
+            if (merged and node.get('type') == merged[-1].get('type') == 'text'
+                    and _marks(node) == _marks(merged[-1])):
+                merged[-1] = dict(merged[-1], text=merged[-1]['text'] + node['text'])
+            else:
+                merged.append(node)
+        nodes = merged
+        out = []
+        i = 0
+        while i < len(nodes):
+            href = _marks(nodes[i])[2]
+            j = i
+            while j < len(nodes) and _marks(nodes[j])[2] == href:
+                j += 1
+            run = nodes[i:j]
+            if href is None:
+                out.append(self._span(run))
+                i = j
+                continue
+            text = ''.join(n.get('text', '') for n in run) if all(
+                n.get('type') == 'text' and not _marks(n)[1] for n in run) else None
+            before = nodes[i - 1] if i else None
+            after = nodes[j] if j < len(nodes) else None
+            before = (before.get('text') or ' ')[-1] if before else None
+            after = (after.get('text') or ' ')[0] if after else None
+            bolds = {_marks(n)[0] for n in run}
+            if text is not None and len(bolds) == 1 and _is_bare(href, text, before, after):
+                out.append(f'**{text}**' if bolds == {True} else text)
+            else:
+                label = self._span(run, urls=False)
+                # ! before a link would make it an image.
+                bang = re.search(r'(\\*)!$', out[-1]) if out else None
+                if bang and len(bang.group(1)) % 2 == 0:
+                    out[-1] = out[-1][:-1] + '\\!'
+                out.append(f'[{label}]({_destination(href)})')
+            i = j
+        return ''.join(out)
+
+    # --- blocks ---------------------------------------------------------
+
+    @staticmethod
+    def _plain_line(line):
+        """A paragraph's line, with a backslash before what would start a
+        block at its start, as a list item or a heading."""
+        stripped = line.lstrip(' \t')
+        at = len(line) - len(stripped)
+        if not stripped:
+            # Markdown reads a line of spaces as an empty one.
+            return _spaces_kept(line, trail=False)
+        numbered = re.match(r'\d{1,9}([.)])(?=[ \t]|$)', stripped)
+        if numbered:
+            at += numbered.start(1)
+        elif not (re.match(r'(?:[-+*]|#{1,6})(?=[ \t]|$)', stripped)
+                  or stripped[0] == '>' or stripped.startswith('~~~')
+                  or _BREAK_RE.match(stripped) or re.fullmatch(r'=+[ \t]*', stripped)):
+            at = None
+        if at is not None:
+            line = line[:at] + '\\' + line[at:]
+        # A line that could be a table's delimiter row, under another.
+        if '|' in line and '-' in line and re.fullmatch(r'[|\-: \t\\]+', line):
+            line = line.replace('|', '\\|')
+        return line
+
+    def blocks(self, nodes, flip=False):
+        """Blocks as lines of Markdown; with flip, a bullet list first takes
+        the other marker."""
+        out = []
+        before = None       # the block before, but empty paragraphs
+        last = None         # the block right before
+        alternate = False   # whether the list right before took the other marker
+        for number, node in enumerate(nodes):
+            if _blank(node):
                 out.append('')
-            out.append(DIVIDER_TEXT)
-            continue
+                last = node
+                continue
+            if before is not None and _apart(before, node):
+                out.append('')
+            kind = node.get('type')
+            # A list right after one of its kind takes the other marker,
+            # as - and *, or it would be read as one with it.
+            alternate = kind in _LISTS and (
+                (before is not None and before.get('type') == kind and not alternate)
+                or (number == 0 and flip and kind == 'bullet_list'))
+            lines = self.block(node, alternate)
+            if kind == 'paragraph' and before is not None and before.get('type') in _LISTS:
+                # Indented under a list it would be read as the list's.
+                lines[0] = _spaces_kept(lines[0], trail=False)
+            out.extend(lines)
+            before = last = node
+        return out
 
-        parts = _list_parts(line)
-        if parts is not None:
-            indent, marker, _body = parts
-            level = indent.count('\t') + indent.count(' ') // 4
-            # A quote in an item is indented to the item's text and leaves
-            # the numbering as it is.
-            if marker != QUOTE_MARKER:
-                del numbers[level + 1:], widths[level + 1:]
-            while len(widths) < level + (marker != QUOTE_MARKER):
-                numbers.append(0)
-                widths.append(len(MARKDOWN_INDENT))
-            prefix = MARKDOWN_MARKERS[marker]
-            if marker == NUMBER_MARKER:
-                numbers[level] += 1
-                prefix = f'{numbers[level]}. '
-                widths[level] = len(prefix)
-            elif marker != QUOTE_MARKER:
-                numbers[level] = 0
-                widths[level] = len(MARKDOWN_INDENT)
-            body_start = start + len(indent) + len(marker)
-            lead = ' ' * sum(widths[:level])
-            # A line break in the item goes on under its text, as in a quote
-            # under its >.
-            under = lead + (prefix if marker == QUOTE_MARKER else ' ' * widths[level])
-            body = _inline(text[body_start:end], bold[body_start:end], inline[body_start:end], link[body_start:end])
-            out.append(lead + prefix + body.replace(LINE_BREAK, '  \n' + under))
-            continue
-        del numbers[:], widths[:]
-        if end > start and all(heading[start:end]):
-            out.append('# ' + _inline(text[start:end], bold[start:end], inline[start:end], link[start:end]).strip().replace(LINE_BREAK, ' '))
-        else:
-            out.append(_inline(line, bold[start:end], inline[start:end], link[start:end]).replace(LINE_BREAK, '  \n'))
-    if in_block:
-        out.append(FENCE)
-    # Nothing follows a last expand: no blank line after it.
-    if lines and lines[-1] == EXPAND_END and out and out[-1] == '':
-        out.pop()
-    markdown = '\n'.join(out)
-    for char, image_md in shown.items():
-        markdown = markdown.replace(char, image_md)
-    return markdown
+    def block(self, node, alternate=False):
+        kind = node.get('type')
+        content = node.get('content') or []
+        if kind == 'paragraph':
+            return self.lines(content)
+        if kind == 'heading':
+            text = self.inline(content, joint=' ')
+            # Hashes at its end would be read as a closing sequence.
+            closing = re.search(r'(?:^|[ \t])(#+)[ \t]*$', text)
+            if closing:
+                text = text[:closing.start(1)] + '\\' + text[closing.start(1):]
+            text = _spaces_kept(text)
+            return ['# ' + text if text else '#']
+        if kind == 'code_block':
+            return self.code(node)
+        if kind == 'horizontal_rule':
+            return ['---']
+        if kind == 'blockquote':
+            return ['> ' + line if line else '>' for line in self.blocks(content)]
+        if kind in _LISTS:
+            return self.list(node, alternate)
+        if kind == 'expand':
+            return self.expand(node)
+        if kind == 'table':
+            return self.table(node)
+        return self.blocks(content)
+
+    def code(self, node):
+        attrs = node.get('attrs') or {}
+        text = ''.join(c.get('text', '') for c in node.get('content') or [])
+        info = attrs.get('language') or ''
+        if self.heads:
+            title, collapsed = attrs.get('title') or '', bool(attrs.get('collapsed'))
+            if title or collapsed:
+                info += ' title="' + re.sub(r'(["\\])', r'\\\1', title) + '"'
+            if collapsed:
+                info += ' collapsed'
+            if attrs.get('terminal') is False:
+                info += ' no-terminal'
+        # A backtick fence cannot name what has a backtick.
+        char = '~' if '`' in info else '`'
+        longest = max((len(run) for run in re.findall(re.escape(char) + '+', text)), default=0)
+        fence = char * max(3, longest + 1)
+        lines = text.split('\n') if text else []
+        if self.in_cell:
+            # A cell's lines are joined by <br>: one in code, or a backslash
+            # ending a line before it, gets a backslash.
+            lines = [re.sub(r'([\\<])', r'\\\1', line) for line in lines]
+        return [fence + info] + lines + [fence]
+
+    def list(self, node, alternate):
+        ordered = node.get('type') == 'ordered_list'
+        out = []
+        for number, item in enumerate(node.get('content') or [], 1):
+            if ordered:
+                marker = f'{number}{")" if alternate else "."} '
+            else:
+                marker = ('*' if alternate else '-') + ' '
+            # What follows the item's first line goes under its text.
+            indent = ' ' * len(marker)
+            checked = (item.get('attrs') or {}).get('checked')
+            if checked is not None:
+                marker += '[x] ' if checked else '[ ] '
+            # A list starting the item takes the other marker: - - - would
+            # be a divider.
+            lines = self.blocks(item.get('content') or [paragraph()],
+                                flip=not ordered and not alternate)
+            out.append(marker + lines[0] if lines[0] else marker.rstrip())
+            # An empty line in the item keeps its indent, or it would end it.
+            out.extend(indent + line for line in lines[1:])
+        return out
+
+    def expand(self, node):
+        title, *body = node.get('content') or [{}]
+        is_open = (node.get('attrs') or {}).get('open', True)
+        # GitHub reads Markdown in <details> after a blank line, and up to a
+        # blank line before </details>: those are no lines of the section.
+        return ([('<details open>' if is_open else '<details>'),
+                 f'<summary>{_spaces_kept(self.inline(title.get("content")))}</summary>', '']
+                + self.blocks(body) + ['', '</details>'])
+
+    def cell(self, node):
+        """A table cell as one line of Markdown: its lines joined by <br>,
+        as GitHub breaks a line in a cell, and its pipes escaped. For heads, a
+        <br> that is code's own, in inline code there, has a backslash before
+        it, so it is no line break. A header cell's text is bold anyway: its
+        bold is left out."""
+        content = node.get('content') or [paragraph()]
+        if node.get('type') == 'table_header':
+            content = _without_bold(content)
+        self.in_cell = True
+        try:
+            lines = self.blocks(content)
+        finally:
+            self.in_cell = False
+        return _cell_ends_kept('<br>'.join(lines)).replace('|', '\\|')
+
+    def table(self, node):
+        rows = [row.get('content') or [] for row in node.get('content') or []]
+        columns = max((len(row) for row in rows), default=0)
+        out = []
+        for number, row in enumerate(rows):
+            cells = [self.cell(cell) for cell in row] + [''] * (columns - len(row))
+            out.append('| ' + ' | '.join(cells) + ' |')
+            if number == 0:
+                out.append('| ' + ' | '.join(['---'] * columns) + ' |')
+        return out
+
+
+def to_markdown(blocks, image=None, heads=False):
+    """Blocks, or the nodes a copy holds, as Markdown. Images are left out,
+    as other apps cannot reach their files, unless image is given:
+    image(attrs) is the Markdown of an image. With heads, a code block's
+    fence holds its title, whether it is collapsed, and whether Run uses no
+    terminal: ```bash title="Build" collapsed no-terminal, and a <br> that
+    is inline code's own in a table cell has a backslash before it, as
+    `ynote read` gives a note, which reads back as the same note; a copy
+    leaves them out, as an app that does not read them could show them in
+    the code."""
+    return '\n'.join(_Writer(image, heads).blocks(blocks_of(blocks)))
 
 
 # ------------------------------------------------------------------ from Markdown
 
-_FENCE_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
+_FENCE_RE = re.compile(r'^( {0,3})(`{3,}|~{3,})(.*)$')
 _HEADING_RE = re.compile(r'^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$')
 _BREAK_RE = re.compile(r'^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$')
 _DETAILS_RE = re.compile(
-    r'^\s*<details(\s+open)?\s*>\s*(?:<summary>(.*?)</summary>)?\s*$', re.I)
-_SUMMARY_RE = re.compile(r'^\s*<summary>(.*?)</summary>\s*$', re.I)
+    r'^\s*<details(\s+open)?\s*>\s*(?:<summary>((?:\\.|[^\\])*?)</summary>)?\s*$', re.I)
+_SUMMARY_RE = re.compile(r'^\s*<summary>((?:\\.|[^\\])*?)</summary>\s*$', re.I)
 _DETAILS_END_RE = re.compile(r'^\s*</details>\s*$', re.I)
 _QUOTE_RE = re.compile(r'^ {0,3}>[ \t]?(.*)$')
-_ITEM_RE = re.compile(r'^([ \t]*)[-*+][ \t]+(?:\[([ xX])\][ \t]+)?(.*)$')
-_NUMBERED_RE = re.compile(r'^([ \t]*)\d{1,9}[.)][ \t]+(.*)$')
-# Only **: __ would take apart names like __init__ in pasted text.
-_BOLD_RE = re.compile(r'\*\*(?=\S)(.+?)(?<=\S)\*\*')
-_LINK_RE = re.compile(r'!?\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
-_AUTOLINK_RE = re.compile(r'<((?:https?|ftp|file)://[^>\s]+)>')
-_ESCAPE_RE = re.compile(r'\\([!-/:-@\[-`{-~])')
+_ITEM_RE = re.compile(r'^([ \t]*)([-*+]|\d{1,9}[.)])(?:[ \t]|$)')
+
+
+def _break_at(line):
+    """Where the line break a line ends in starts, or None: two or more
+    spaces, or a backslash that no backslash escapes."""
+    m = re.search(r' {2,}$', line)
+    if m:
+        return m.start()
+    if re.search(r'(?<!\\)(?:\\\\)*\\$', line):
+        return len(line) - 1
+    return None
+_TODO_RE = re.compile(r'^\[([ xX])\](?:[ \t]|$)')
 _DELIMITER_CELL_RE = re.compile(r'^:?-+:?$')
+_BOLD_RE = re.compile(r'\*\*(?=\S)(.+?)(?<=\S)\*\*')
+_AUTOLINK_RE = re.compile(r'<((?:https?|ftp|file)://[^>\s]+)>', re.I)
+_BR_RE = re.compile(r'<br\s*/?>', re.I)
 _TITLE_RE = re.compile(r'(?:^|\s)title="((?:\\.|[^"\\])*)"')
 
 
 def _fence_info(info):
     """What a fence says after its backticks, as (language, title,
-    collapsed): ```bash title="Build" collapsed, as _fence() writes it. The
-    language is the first word before the title, as other apps read it."""
+    collapsed, terminal): ```bash title="Build" collapsed no-terminal, as
+    to_markdown() writes it. The language is the first word before the
+    title, as other apps read it."""
     m = _TITLE_RE.search(info)
     words = (info[:m.start()] if m else info).split()
+    if words and words[0] in ('collapsed', 'no-terminal'):
+        # No language, as a fence with only no-terminal.
+        words.insert(0, '')
     rest = words[1:] + (info[m.end():].split() if m else [])
     title = re.sub(r'\\(.)', r'\1', m.group(1)) if m else ''
-    return (words[0].lower() if words else ''), title, 'collapsed' in rest
+    return (words[0].lower() if words else ''), title, 'collapsed' in rest, 'no-terminal' not in rest
 
 
-class _Builder:
-    def __init__(self, image=None):
-        self.text = []
-        self.length = 0
-        self.ranges = {'bold': [], 'heading': [], 'code': [], 'backtick': []}
-        self.links = []
-        self.languages = []
-        self.code_heads = []
-        self.image = image
-        self.images = []
-
-    def add(self, text, kind=None):
-        if kind is not None and text:
-            self.ranges[kind].append([self.length, self.length + len(text)])
-        self.text.append(text)
-        self.length += len(text)
-
-    def add_plain(self, text, kind=None):
-        """Text outside code: a link [its text](its address) as its text,
-        linked; the rest as _plain() gives it."""
-        pos = 0
-        for m in _LINK_RE.finditer(text):
-            meta = None
-            if m.group(0).startswith('!'):
-                meta = self.image and self.image(_plain(m.group(1)), m.group(2))
-                if not meta:
-                    continue
-            self.add(_plain(text[pos:m.start()]), kind)
-            if meta:
-                self.images.append(dict(meta, offset=self.length))
-                self.add(IMAGE_ANCHOR)
-                pos = m.end()
-                continue
-            label = _plain(m.group(1)) or m.group(2)
-            start = self.length
-            self.add(label, kind)
-            self.links.append([start, self.length, m.group(2)])
-            pos = m.end()
-        self.add(_plain(text[pos:]), kind)
-
-    def state(self):
-        return dict(self.ranges, text=''.join(self.text), images=self.images, links=self.links,
-                    languages=self.languages, code_heads=self.code_heads)
+def _indent(line):
+    """How far line is indented, a tab to the next of every four columns."""
+    width = 0
+    for ch in line:
+        if ch == ' ':
+            width += 1
+        elif ch == '\t':
+            width += 4 - width % 4
+        else:
+            break
+    return width
 
 
-def _plain(text):
-    """Text outside code: links as their text and address, escapes undone."""
-    def link(m):
-        label, url = m.group(1), m.group(2)
-        return url if not label or label == url else f'{label} ({url})'
-    text = _LINK_RE.sub(link, text)
-    text = _AUTOLINK_RE.sub(r'\1', text)
-    return _ESCAPE_RE.sub(r'\1', text)
+def _dedent(line, columns):
+    """line without its first columns of indent, as far as it has them."""
+    width = i = 0
+    while i < len(line) and width < columns and line[i] in ' \t':
+        step = 1 if line[i] == ' ' else 4 - width % 4
+        if width + step > columns:
+            # A tab across the cut: the rest of it as spaces.
+            return ' ' * (width + step - columns) + line[i + 1:]
+        width += step
+        i += 1
+    return line[i:]
 
 
-def _add_inline(builder, text):
-    """Add one line of Markdown text: code spans first, then bold in what is
-    left, as Markdown reads them."""
-    i = 0
-    plain_start = 0
-    pieces = []
-    while i < len(text):
-        if text[i] == '\\' and i + 1 < len(text):
-            i += 2
-            continue
-        if text[i] != '`':
-            i += 1
-            continue
-        run = len(text[i:]) - len(text[i:].lstrip('`'))
-        close = re.compile(r'(?<!`)' + '`' * run + r'(?!`)')
-        m = close.search(text, i + run)
-        if m is None:
-            i += run
-            continue
-        body = text[i + run:m.start()]
-        if (len(body) > 2 and body[0] == ' ' and body[-1] == ' '
-                and body.strip()):
-            body = body[1:-1]
-        pieces.append(('text', text[plain_start:i]))
-        pieces.append(('code', body))
-        i = plain_start = m.end()
-    pieces.append(('text', text[plain_start:]))
+def _fence(line):
+    """The fence a line opens, as (its indent, its run), or None: a run of
+    backticks cannot name what holds a backtick."""
+    m = _FENCE_RE.match(line)
+    if not m or (m.group(2)[0] == '`' and '`' in m.group(3)):
+        return None
+    return m
 
-    # Bold is found on the line with each code span as one character, so
-    # bold may hold code, as **`code`** does.
-    line = ''.join('\0' if kind == 'code' else piece for kind, piece in pieces)
-    state = [None] * len(line)          # None plain, True bold, False a marker
-    for m in _BOLD_RE.finditer(line):
-        for k in range(m.start(), m.end()):
-            state[k] = m.start(1) <= k < m.end(1) or False
-    at = 0
-    for kind, piece in pieces:
-        if kind == 'code':
-            if piece.strip():
-                start = builder.length
-                builder.add(CODE_PAD_CHAR + piece + CODE_PAD_CHAR, 'backtick')
-                if state[at]:
-                    builder.ranges['bold'].append([start, builder.length])
-            at += 1
-            continue
-        k = 0
-        while k < len(piece):
-            j = k
-            while j < len(piece) and state[at + j] == state[at + k]:
-                j += 1
-            if state[at + k] is not False:
-                builder.add_plain(piece[k:j], 'bold' if state[at + k] else None)
-            k = j
-        at += len(piece)
+
+def _closes(line, run):
+    stripped = line.strip()
+    return (_indent(line) < 4 and len(stripped) >= len(run)
+            and not stripped.strip(run[0]))
 
 
 def _table_cells(line):
     """The cells of a Markdown table row, or None for a line that is not
-    one. An escaped pipe is a pipe in a cell, also in code."""
-    if '|' not in line or line.startswith('    '):
+    one. A pipe with a backslash before it is a pipe in a cell, also in
+    code, as GitHub reads it."""
+    if '|' not in line or _indent(line) >= 4:
         return None
     row = line.strip()
     if row.startswith('|'):
@@ -520,8 +658,8 @@ def _table_cells(line):
         row = row[:-1]
     cells, cell, i = [], [], 0
     while i < len(row):
-        if row[i] == '\\' and i + 1 < len(row):
-            cell.append('|' if row[i + 1] == '|' else row[i:i + 2])
+        if row[i] == '\\' and row[i + 1:i + 2] == '|':
+            cell.append('|')
             i += 2
             continue
         if row[i] == '|':
@@ -531,11 +669,7 @@ def _table_cells(line):
             cell.append(row[i])
         i += 1
     cells.append(''.join(cell))
-    # A cell is one line of a note's table, where a tab is between cells.
-    # A cell is one line of tab-separated text until it is made a table of
-    # editors, which takes U+2028 for a line break in a cell.
-    return [re.sub(r'<br\s*/?>', '\u2028', c.strip(), flags=re.I)
-            .replace('\t', ' ') for c in cells]
+    return [c.strip() for c in cells]
 
 
 def _table_columns(lines, at):
@@ -544,298 +678,481 @@ def _table_columns(lines, at):
     if at + 1 >= len(lines):
         return None
     header, delimiter = _table_cells(lines[at]), _table_cells(lines[at + 1])
-    if (header is None or delimiter is None
-            or len(header) != len(delimiter)
+    if (header is None or delimiter is None or len(header) != len(delimiter)
             or not all(_DELIMITER_CELL_RE.match(c) for c in delimiter)):
         return None
     return len(header)
 
 
-def _add_table_row(builder, cells, columns):
-    cells = (cells + [''] * columns)[:columns]
-    builder.add(TABLE_MARKER)
-    for index, cell in enumerate(cells):
-        if index:
-            builder.add('\t')
-        _add_inline(builder, cell)
-
-
-def _sections(lines):
-    """The lines with each <details> block made a title line, its summary
-    in it, and an end line, without the blank lines that only Markdown needs
-    around a block's content. Code fences are left as they are."""
-    out = []
-    fence = None
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        m = _FENCE_RE.match(line)
-        if fence is not None or m:
-            if fence is None:
-                fence = m.group(1)
-            elif (line.strip() and not line.strip().lstrip(fence[0])
-                  and len(line.strip()) >= len(fence)):
-                fence = None
-            out.append(line)
-            i += 1
+def _cell_lines(cell):
+    """A cell's lines, split at each <br> that no backslash escapes."""
+    lines, start, i = [], 0, 0
+    while i < len(cell):
+        if cell[i] == '\\':
+            i += 2
             continue
-        m = _DETAILS_RE.match(line)
+        m = _BR_RE.match(cell, i)
         if m:
-            title = m.group(2)
-            if title is None and i + 1 < len(lines):
-                summary = _SUMMARY_RE.match(lines[i + 1])
-                if summary:
-                    title = summary.group(1)
-                    i += 1
-            marker = EXPAND_OPEN if m.group(1) else EXPAND_CLOSED
-            out.append(('section', marker, title or ''))
-            i += 1
-            if i < len(lines) and not lines[i].strip():
-                i += 1
+            lines.append(cell[start:i])
+            i = start = m.end()
             continue
-        if _DETAILS_END_RE.match(line):
-            if out and out[-1] == '':
-                out.pop()
-            out.append(('end',))
-            i += 1
-            if i < len(lines) and not lines[i].strip():
-                i += 1
-            continue
-        out.append(line)
         i += 1
-    return out
+    lines.append(cell[start:])
+    return lines
 
 
-def _without_divider_gaps(lines):
-    """The lines without the one blank line before a divider that to_markdown
-    makes, so --- does not make the text above it a heading: it is no line of
-    the note, and pasted back it left an empty one above the divider, where
-    the caret went and seemed lost. Code, and a table's rows, are left."""
-    out = []
-    fence = None
-    for line in lines:
-        if isinstance(line, tuple):
-            out.append(line)
-            continue
-        m = _FENCE_RE.match(line)
-        if fence is not None or m:
-            if fence is None:
-                fence = m.group(1)
-            elif (line.strip() and not line.strip().lstrip(fence[0])
-                  and len(line.strip()) >= len(fence)):
-                fence = None
-            out.append(line)
-            continue
-        if (_BREAK_RE.match(line) and len(out) >= 2 and out[-1] == ''
-                and isinstance(out[-2], str) and out[-2].strip() and '|' not in out[-2]):
-            out.pop()
-        out.append(line)
-    return out
+def _text(text, bold=False, code=False, href=None):
+    node = {'type': 'text', 'text': text}
+    marks = ([{'type': 'strong'}] if bold else []) + ([{'type': 'code'}] if code else []) + (
+        [{'type': 'link', 'attrs': {'href': href}}] if href else [])
+    if marks:
+        node['marks'] = marks
+    return node
 
 
-def _folded_items(lines):
-    """The lines with a list kept whole: the blank lines between its items go,
-    and a line indented under an item, which a note's item cannot hold as a
-    line of its own, goes on the item's line, so a numbered list that has
-    them is still one list, numbered 1, 2, 3, not many lists of one."""
-    out = []
-    fence = None
-    last = None     # the index in out of the item the list is at, or None
-    gap = []        # blank lines since it
-    indent = 0
-    for line in lines:
-        if isinstance(line, tuple):
-            out.extend(gap)
-            gap = []
-            last = None
-            out.append(line)
-            continue
-        m = _FENCE_RE.match(line)
-        if fence is not None or m:
-            if fence is None:
-                fence = m.group(1)
-            elif (line.strip() and not line.strip().lstrip(fence[0])
-                  and len(line.strip()) >= len(fence)):
-                fence = None
-            out.extend(gap)
-            gap = []
-            last = None
-            out.append(line)
-            continue
-        item = _ITEM_RE.match(line) or _NUMBERED_RE.match(line)
-        if item:
-            if last is None:
-                out.extend(gap)
-            gap = []
-            indent = len(item.group(1).expandtabs(4))
-            last = len(out)
-            out.append(line)
-        elif not line.strip():
-            gap.append(line)
-        elif (last is not None and len(line) - len(line.lstrip()) > indent
-              and not _HEADING_RE.match(line) and not _QUOTE_RE.match(line)
-              and not _BREAK_RE.match(line) and '|' not in line):
-            out[last] = out[last].rstrip() + LINE_BREAK + line.strip()
-            gap = []
-        else:
-            out.extend(gap)
-            gap = []
-            last = None
-            out.append(line)
-    out.extend(gap)
-    return out
+class _Reader:
+    def __init__(self, image=None):
+        self.image = image
+        self.in_cell = False
+
+    # --- inline ---------------------------------------------------------
+
+    def inline(self, text):
+        """One line of Markdown as inline nodes: code first, as Markdown
+        reads it, then escapes, links and images, bold, and addresses."""
+        # Code spans, each one character of the line the rest is read on,
+        # with its code by where it is.
+        raw, code_at = [], {}
+        at = i = 0
+        while i < len(text):
+            if text[i] == '\\' and i + 1 < len(text):
+                raw.append(text[i:i + 2])
+                at += 2
+                i += 2
+                continue
+            if text[i] != '`':
+                raw.append(text[i])
+                at += 1
+                i += 1
+                continue
+            run = len(text[i:]) - len(text[i:].lstrip('`'))
+            m = re.compile(r'(?<!`)' + '`' * run + r'(?!`)').search(text, i + run)
+            if m is None:
+                raw.append(text[i:i + run])
+                at += run
+                i += run
+                continue
+            body = text[i + run:m.start()]
+            if len(body) >= 2 and body[0] == ' ' and body[-1] == ' ' and body.strip():
+                body = body[1:-1]
+            if self.in_cell:
+                body = _BR_ESCAPED_RE.sub(lambda m: '\\' * (len(m.group(1)) // 2) + m.group(2), body)
+            code_at[at] = body
+            raw.append('\0')
+            at += 1
+            i = m.end()
+        line = ''.join(raw)
+        n = len(line)
+
+        syntax = [False] * n      # a character that is Markdown's, not text
+        literal = [False] * n     # one that is text whatever it is
+        bold = [False] * n
+        link = [None] * n
+        images = {}               # where an image is, its node, or text for it
+
+        i = 0
+        while i < n:
+            if line[i] == '\\' and i + 1 < n and line[i + 1] in _PUNCTUATION:
+                syntax[i] = literal[i + 1] = True
+                i += 2
+            else:
+                i += 1
+
+        def plain(at):
+            return not literal[at] and not syntax[at]
+
+        def label_end(start):
+            """Where the ] that closes the [ at start is, or None."""
+            depth = 0
+            for at in range(start, n):
+                if not plain(at):
+                    continue
+                if line[at] == '[':
+                    depth += 1
+                elif line[at] == ']':
+                    depth -= 1
+                    if depth == 0:
+                        return at
+            return None
+
+        def destination(start):
+            """The address of a link from the ( at start, and where its ) is,
+            or None."""
+            at = start + 1
+            while at < n and line[at] in ' \t':
+                at += 1
+            href = []
+            if at < n and line[at] == '<':
+                at += 1
+                while at < n and not (line[at] == '>' and plain(at)):
+                    if at in code_at or (line[at] == '<' and plain(at)):
+                        return None
+                    if not syntax[at]:
+                        href.append(line[at])
+                    at += 1
+                if at >= n:
+                    return None
+                at += 1
+            else:
+                depth = 0
+                while at < n and not line[at].isspace():
+                    if at in code_at:
+                        return None
+                    if plain(at) and line[at] == '(':
+                        depth += 1
+                    elif plain(at) and line[at] == ')':
+                        if depth == 0:
+                            break
+                        depth -= 1
+                    if not syntax[at]:
+                        href.append(line[at])
+                    at += 1
+            # A title, which a note has no place for.
+            m = re.compile(r'[ \t]+(?:"[^"]*"|\'[^\']*\')').match(line, at)
+            if m:
+                at = m.end()
+            while at < n and line[at] in ' \t':
+                at += 1
+            if at >= n or line[at] != ')' or not plain(at):
+                return None
+            return ''.join(href), at
+
+        def links(start, end, in_label):
+            at = start
+            while at < end:
+                image = line[at] == '!' and at + 1 < end and line[at + 1] == '[' and plain(at) and plain(at + 1)
+                if not image and not (line[at] == '[' and plain(at)):
+                    if line[at] == '<' and plain(at) and not in_label:
+                        m = _AUTOLINK_RE.match(line, at)
+                        if m and all(x not in code_at for x in range(m.start(), m.end())):
+                            syntax[at] = syntax[m.end() - 1] = True
+                            for x in range(at + 1, m.end() - 1):
+                                literal[x], link[x] = True, m.group(1)
+                            at = m.end()
+                            continue
+                    at += 1
+                    continue
+                opening = at + 1 if image else at
+                close = label_end(opening)
+                found = close is not None and close + 1 < end and line[close + 1] == '(' and plain(close + 1)
+                found = found and destination(close + 1)
+                if not found or (in_label and not image):
+                    at += 1
+                    continue
+                href, last = found
+                if close + 1 > end or last >= end:
+                    at += 1
+                    continue
+                for x in range(at, opening + 1):
+                    syntax[x] = True
+                for x in range(close, last + 1):
+                    syntax[x] = True
+                if image:
+                    alt = ''.join(line[x] for x in range(opening + 1, close) if not syntax[x] and x not in code_at)
+                    for x in range(opening + 1, close):
+                        syntax[x] = True
+                    attrs = self.image and self.image(alt, href)
+                    # One that cannot be put in, as on the web, a link to it.
+                    images[at] = ({'type': 'image', 'attrs': {'file': attrs['file'], 'name': attrs.get('name', alt)}}
+                                  if attrs else _text(alt or href, False, False, href or None))
+                else:
+                    for x in range(opening + 1, close):
+                        link[x] = href
+                    links(opening + 1, close, True)
+                at = last + 1
+
+        links(0, n, False)
+
+        # Bold, read where neither an escape nor a link's own characters are.
+        shown = ''.join('\1' if literal[x] else '\2' if syntax[x] else line[x] for x in range(n))
+        for m in _BOLD_RE.finditer(shown):
+            for x in (m.start(), m.start() + 1, m.end() - 2, m.end() - 1):
+                syntax[x] = True
+            for x in range(m.start(1), m.end(1)):
+                bold[x] = True
+
+        # Addresses in plain text, links as typing makes them.
+        at = 0
+        while at < n:
+            if not plain(at) or at in code_at or link[at] or at in images:
+                at += 1
+                continue
+            end = at
+            while end < n and plain(end) and end not in code_at and not link[end] and end not in images:
+                end += 1
+            run = line[at:end]
+            for m in URL_RE.finditer(run):
+                url = trim_url(m.group(0))
+                if '://' in url and not url.endswith('://'):
+                    for x in range(at + m.start(), at + m.start() + len(url)):
+                        link[x] = url
+            at = end
+
+        nodes = []
+
+        def add(node):
+            last = nodes[-1] if nodes else None
+            if (last and last.get('type') == 'text' and node.get('type') == 'text'
+                    and last.get('marks') == node.get('marks')):
+                last['text'] += node['text']
+            else:
+                nodes.append(node)
+        for x in range(n):
+            if x in images:
+                found = images[x]
+                if found['type'] == 'text':
+                    if found['text']:
+                        add(_text(found['text'], bold[x], False, _marks(found)[2] or link[x]))
+                elif bold[x] or link[x]:
+                    add(dict(found, marks=_text('', bold[x], False, link[x])['marks']))
+                else:
+                    add(found)
+                continue
+            if syntax[x]:
+                continue
+            if x in code_at:
+                if code_at[x]:
+                    add(_text(code_at[x], bold[x], True, link[x]))
+                continue
+            add(_text(line[x], bold[x], False, link[x]))
+        return nodes
+
+    # --- blocks ---------------------------------------------------------
+
+    def blocks(self, lines, cell=False):
+        """Lines of Markdown as blocks. In a cell, no table."""
+        out = []
+        blanks = 0      # the empty paragraphs at the end of out, from blank lines
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                out.append(paragraph())
+                blanks += 1
+                i += 1
+                continue
+            block, i = self.block(lines, i, cell)
+            # The blank line that only keeps two blocks apart is no line.
+            if blanks and len(out) > blanks and _apart(out[-blanks - 1], block):
+                out.pop()
+            out.append(block)
+            blanks = 0
+        return out
+
+    def block(self, lines, i, cell):
+        """The block lines[i] starts, and where the next starts."""
+        line = lines[i]
+        fence = _fence(line)
+        if fence:
+            return self.code(lines, i, fence, cell)
+        details = _DETAILS_RE.match(line)
+        if details:
+            return self.expand(lines, i, details, cell)
+        if _BREAK_RE.match(line):
+            return {'type': 'horizontal_rule'}, i + 1
+        m = _HEADING_RE.match(line)
+        if m:
+            content = self.inline(_spaces_back((m.group(1) or '').strip()))
+            return dict({'type': 'heading'}, **({'content': content} if content else {})), i + 1
+        if _QUOTE_RE.match(line):
+            inner = []
+            while i < len(lines) and _QUOTE_RE.match(lines[i]):
+                inner.append(_QUOTE_RE.match(lines[i]).group(1))
+                i += 1
+            return {'type': 'blockquote', 'content': self.blocks(inner, cell) or [paragraph()]}, i
+        if _ITEM_RE.match(line):
+            return self.list(lines, i, cell)
+        columns = None if cell else _table_columns(lines, i)
+        if columns:
+            return self.table(lines, i, columns)
+        return self.paragraph(lines, i)
+
+    def paragraph(self, lines, i):
+        """The paragraph lines[i] starts, and where the next block starts: a
+        line that ends in two spaces or a backslash and is followed by a line
+        of text goes on in the same paragraph, a line break between them."""
+        content = []
+        while True:
+            line = lines[i]
+            i += 1
+            mark = _break_at(line)
+            follows = mark is not None and i < len(lines) and self.continues(lines, i)
+            if follows:
+                line = line[:mark]
+            content.extend(self.inline(_spaces_back(line)))
+            if not follows:
+                break
+            content.append({'type': 'hard_break'})
+        return paragraph(content or None), i
+
+    def continues(self, lines, i):
+        """Whether lines[i] goes on the paragraph above it: it is text, which
+        starts no block, or the backslash alone that is an empty line before
+        a break."""
+        line = lines[i]
+        if not line.strip():
+            return False
+        if line == '\\':
+            return True
+        return not (_fence(line) or _DETAILS_RE.match(line) or _DETAILS_END_RE.match(line)
+                    or _BREAK_RE.match(line) or _HEADING_RE.match(line) or _QUOTE_RE.match(line)
+                    or _ITEM_RE.match(line))
+
+    def code(self, lines, i, fence, cell=False):
+        indent, run = len(fence.group(1)), fence.group(2)
+        language, title, collapsed, terminal = _fence_info(fence.group(3))
+        body = []
+        i += 1
+        while i < len(lines) and not _closes(lines[i], run):
+            line = _dedent(lines[i], indent)
+            body.append(re.sub(r'\\([\\<])', r'\1', line) if cell else line)
+            i += 1
+        block = {'type': 'code_block'}
+        attrs = {}
+        if language:
+            attrs['language'] = language
+        if title or collapsed:
+            attrs.update(title=title, collapsed=collapsed)
+        if not terminal:
+            attrs['terminal'] = False
+        if attrs:
+            block['attrs'] = attrs
+        if '\n'.join(body):
+            block['content'] = [{'type': 'text', 'text': '\n'.join(body)}]
+        return block, i + 1
+
+    def expand(self, lines, i, details, cell=False):
+        title = details.group(2)
+        i += 1
+        if title is None and i < len(lines) and _SUMMARY_RE.match(lines[i]):
+            title = _SUMMARY_RE.match(lines[i]).group(1)
+            i += 1
+        # Up to its </details>, past those of the sections it holds and what
+        # code holds.
+        inner, depth, fence = [], 0, None
+        while i < len(lines):
+            line = lines[i]
+            if fence:
+                if _closes(line.lstrip(), fence):
+                    fence = None
+            elif _fence(line.lstrip()):
+                fence = _fence(line.lstrip()).group(2)
+            elif _DETAILS_RE.match(line):
+                depth += 1
+            elif _DETAILS_END_RE.match(line):
+                if depth == 0:
+                    i += 1
+                    break
+                depth -= 1
+            inner.append(line)
+            i += 1
+        # The blank lines GitHub needs around what it holds.
+        if inner and not inner[0].strip():
+            inner = inner[1:]
+        if inner and not inner[-1].strip():
+            inner = inner[:-1]
+        heading = {'type': 'expand_title'}
+        content = self.inline(_spaces_back((title or '').strip()))
+        if content:
+            heading['content'] = content
+        return {'type': 'expand', 'attrs': {'open': bool(details.group(1))},
+                'content': [heading] + (self.blocks(inner, cell) or [paragraph()])}, i
+
+    def list(self, lines, i, cell):
+        def kind(marker):
+            # A list goes on while its items have its marker: -, *, or +,
+            # or a number with . or ).
+            return marker[-1] if marker[-1] in '.)' else marker
+        first = kind(_ITEM_RE.match(lines[i]).group(2))
+        ordered = first in '.)'
+        items = []
+        while i < len(lines):
+            m = _ITEM_RE.match(lines[i])
+            if not m or _BREAK_RE.match(lines[i]) or kind(m.group(2)) != first:
+                break
+            indent = _indent(lines[i])
+            start = indent + len(m.group(2)) + 1
+            rest = _dedent(lines[i], indent)[len(m.group(2)) + 1:]
+            checked = None
+            todo = _TODO_RE.match(rest)
+            if todo:
+                checked = todo.group(1) != ' '
+                rest = rest[todo.end():]
+            # What goes under its text is its own: as far in as the text,
+            # or two columns in from the marker, as some write a list
+            # under a number.
+            least = min(start, indent + 2)
+            body = [rest]
+            i += 1
+            while i < len(lines):
+                line = lines[i]
+                if line.strip():
+                    if _indent(line) < least:
+                        break
+                    body.append(_dedent(line, start))
+                    i += 1
+                    continue
+                if _indent(line) >= start:
+                    body.append(_dedent(line, start))
+                    i += 1
+                    continue
+                # An empty line, of an item only when the next line is.
+                ahead = next((x for x in lines[i + 1:] if x.strip()), None)
+                if ahead is None:
+                    break
+                if _indent(ahead) < least:
+                    # Blank lines between the items of a list, as an AI's
+                    # answer has them, do not end it: the next item is its own.
+                    n = _ITEM_RE.match(ahead)
+                    if (n and _indent(ahead) == indent and kind(n.group(2)) == first
+                            and not _BREAK_RE.match(ahead)):
+                        i = lines.index(ahead, i)
+                    break
+                body.append('')
+                i += 1
+            content = self.blocks(body, cell) or [paragraph()]
+            if content[0].get('type') not in ('paragraph',) + _LISTS:
+                content.insert(0, paragraph())
+            items.append({'type': 'list_item', 'attrs': {'checked': checked}, 'content': content})
+        return {'type': 'ordered_list' if ordered else 'bullet_list', 'content': items}, i
+
+    def table(self, lines, i, columns):
+        rows = []
+        at = i + 2
+        found = [_table_cells(lines[i])]
+        while at < len(lines) and lines[at].strip() and _table_cells(lines[at]) is not None:
+            found.append(_table_cells(lines[at]))
+            at += 1
+        for number, cells in enumerate(found):
+            cells = (cells + [''] * columns)[:columns]
+            row = []
+            for cell in cells:
+                self.in_cell = True
+                try:
+                    content = self.blocks(_cell_lines(_cell_ends_back(cell)), cell=True) or [paragraph()]
+                finally:
+                    self.in_cell = False
+                row.append({'type': 'table_header' if number == 0 else 'table_cell',
+                            'attrs': {'colspan': 1, 'rowspan': 1, 'colwidth': None},
+                            'content': content})
+            rows.append({'type': 'table_row', 'content': row})
+        return {'type': 'table', 'content': rows}, at
 
 
 def from_markdown(text, image=None):
-    """A state for Markdown text, ready to paste into a note. An image,
+    """Markdown as blocks, as a paste of it makes them. An image,
     ![its name](its file), is put in when image is given and
-    image(name, file) gives its metadata (images.py); else it is text.
-    A fence's title and whether it is collapsed (_fence()) are kept."""
-    builder = _Builder(image)
-    fence = None
-    language = None   # the language of the fence just opened
-    head = None       # its title and whether it is collapsed
-    levels = []   # the indents of the list items open, one per level
-    first = True
-    lines = _folded_items(_without_divider_gaps(_sections(text.replace('\r\n', '\n').split('\n'))))
-    table_columns = None   # inside a table, how many columns it has
-    skip_delimiter = False
-    for number, line in enumerate(lines):
-        if skip_delimiter:
-            skip_delimiter = False
-            continue
-        if isinstance(line, tuple):
-            table_columns = None
-            levels = []
-            if not first:
-                builder.add('\n')
-            first = False
-            if line[0] == 'end':
-                builder.add(EXPAND_END)
-            else:
-                builder.add(line[1])
-                _add_inline(builder, line[2])
-            continue
-        if table_columns is not None:
-            cells = _table_cells(line) if line.strip() else None
-            if cells is None:
-                table_columns = None
-            else:
-                builder.add('\n')
-                _add_table_row(builder, cells, table_columns)
-                continue
-        if fence is None:
-            columns = _table_columns(lines, number)
-            if columns is not None:
-                if not first:
-                    builder.add('\n')
-                first = False
-                _add_table_row(builder, _table_cells(line), columns)
-                table_columns = columns
-                skip_delimiter = True
-                levels = []
-                continue
-        # A fence line leaves no line of its own.
-        if fence is not None:
-            if line.strip() and not line.strip().lstrip(fence[0]) \
-                    and len(line.strip()) >= len(fence):
-                fence = language = None
-                continue
-        else:
-            m = _FENCE_RE.match(line)
-            if m:
-                fence = m.group(1)
-                # ```bash: the language, the first word after the fence.
-                language, *head = _fence_info(line.strip()[len(fence):])
-                levels = []
-                continue
-
-        if not first:
-            builder.add('\n')
-        first = False
-
-        if fence is not None:
-            if language is not None:
-                builder.languages.append([builder.length, language])
-                if head[0] or head[1]:
-                    builder.code_heads.append([builder.length, *head])
-                language = None
-            builder.add(line or CODE_ANCHOR, 'code')
-            continue
-        if _BREAK_RE.match(line):
-            builder.add(DIVIDER_TEXT)
-            levels = []
-            continue
-        m = _HEADING_RE.match(line)
-        if m:
-            start = builder.length
-            # Bold in a heading makes it bolder.
-            _add_inline(builder, (m.group(1) or '').strip())
-            if builder.length > start:
-                builder.ranges['heading'].append([start, builder.length])
-            levels = []
-            continue
-        m = _QUOTE_RE.match(line)
-        if m:
-            builder.add(QUOTE_MARKER)
-            _add_inline(builder, m.group(1))
-            levels = []
-            continue
-        m = _ITEM_RE.match(line)
-        numbered = None if m else _NUMBERED_RE.match(line)
-        if m or numbered:
-            indent = len((m or numbered).group(1).expandtabs(4))
-            while levels and indent < levels[-1]:
-                levels.pop()
-            if not levels or indent > levels[-1]:
-                levels.append(indent)
-            if numbered:
-                marker, body = NUMBER_MARKER, numbered.group(2)
-            else:
-                check = m.group(2)
-                marker = (BULLET_MARKER if check is None
-                          else CHECKBOX_MARKER if check == ' ' else CHECKED_MARKER)
-                body = m.group(3)
-            builder.add('\t' * (len(levels) - 1) + marker)
-            _add_inline(builder, body)
-            continue
-        levels = []
-        _add_inline(builder, line)
-    return builder.state()
-
-
-def _line_kinds(state):
-    """For the first and the last line of the state, whether it must be a
-    line of its own: a list item, a divider, a heading, or code."""
-    text = state['text']
-    heading = _flags(len(text), state.get('heading', []))
-    block = _flags(len(text), state.get('code', []))
-
-    def whole(start, end):
-        line = text[start:end]
-        return (line == DIVIDER_TEXT or line.startswith(TABLE_MARKER)
-                or (end > start and (
-            all(heading[start:end]) or all(block[start:end]))))
-    first_end = text.find('\n') if '\n' in text else len(text)
-    last_start = text.rfind('\n') + 1
-    first = whole(0, first_end) or _list_parts(text[:first_end]) is not None
-    return first, whole(last_start, len(text))
-
-
-def fit_between(state, before, after):
-    """The state with a line break added in front when its first line must
-    start a line and `before`, the text ahead of it on the line, is not blank,
-    and one added behind when its last line must end a line and `after` is
-    not empty. A list item takes the text after it on as its own."""
-    first, last = _line_kinds(state)
-    lead = 1 if first and before.strip() else 0
-    trail = last and after != ''
-    if not lead and not trail:
-        return state
-    shifted = {key: [[s + lead, e + lead] for s, e in ranges]
-               for key, ranges in state.items()
-               if key not in ('text', 'images', 'languages', 'code_heads')}
-    shifted['languages'] = [[at + lead, language] for at, language in state.get('languages') or []]
-    shifted['code_heads'] = [[at + lead, *head] for at, *head in state.get('code_heads') or []]
-    text = '\n' * lead + state['text'] + ('\n' if trail else '')
-    return dict(shifted, text=text, images=state.get('images', []))
+    image(name, file) gives its attrs, {'file', 'name'}; else it is a link
+    to its file."""
+    lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    return _Reader(image).blocks(lines)

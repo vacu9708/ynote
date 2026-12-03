@@ -31,11 +31,11 @@ def paragraph(content=None):
 # An http or https address in text, as links.js finds one: it runs to a
 # space or a character that rarely ends one, and leaves out punctuation that
 # ends the sentence, not a ?, which an address can end in.
-_URL_RE = re.compile(r'\bhttps?://[^\s<>"\'`]+', re.I)
+URL_RE = re.compile(r'\bhttps?://[^\s<>"\'`]+', re.I)
 _TRAILING = '.,;:!\'"]}>'
 
 
-def _trim_url(url):
+def trim_url(url):
     while url:
         if url[-1] in _TRAILING:
             url = url[:-1]
@@ -54,8 +54,8 @@ def _linkify_inline(nodes):
             out.append(node)
             continue
         text, pos = node['text'], 0
-        for m in _URL_RE.finditer(text):
-            url = _trim_url(m.group(0))
+        for m in URL_RE.finditer(text):
+            url = trim_url(m.group(0))
             if '://' not in url or url.endswith('://'):
                 continue
             start, end = m.start(), m.start() + len(url)
@@ -137,8 +137,7 @@ class _Converter:
         # it, or '': a block right after another stays a block of its own.
         self.languages = {int(at): language for at, language in state.get('languages') or []}
         # The title of each code block that has one, and whether it is
-        # collapsed, by where it starts, as ```bash title="Build" collapsed
-        # names them (markdown.py).
+        # collapsed, by where it starts.
         self.heads = {int(at): (title, collapsed) for at, title, collapsed in state.get('code_heads') or []}
         # The open expands, innermost last, each the list of blocks it
         # holds; the first is the note itself.
@@ -444,26 +443,37 @@ def doc_text(doc):
     return '\n'.join(lines)
 
 
-# --- From a document back to a rich state, for markdown.py --------------
+# --- From a document back to a rich state, as the clipboard keeps it -----
 
 _WRAP = {'list_item': 'bullet_list', 'table_row': 'table', 'table_cell': 'table_row',
          'table_header': 'table_row'}
 
 
-def _blocks_of(nodes):
+def blocks_of(nodes):
     """Top-level nodes of a fragment as blocks: a list item, a row, or a cell
-    copied alone is wrapped as in a note, and an expand's title is a line."""
+    copied alone is wrapped as in a note, an expand's title is a line, and
+    an expand copied without its title is what was copied in it."""
     out = []
     for node in nodes:
         kind = node.get('type')
+        content = node.get('content') or []
+        if kind == 'expand' and (not content or content[0].get('type') != 'expand_title'):
+            out.extend(blocks_of(content))
+            continue
         while kind in _WRAP:
             node = {'type': _WRAP[kind], 'content': [node]}
             kind = node['type']
         if kind == 'expand_title':
             node = dict(node, type='paragraph')
         if kind in ('text', 'image', 'hard_break'):
-            node = {'type': 'paragraph', 'content': [node]}
+            # Inline nodes side by side are one line.
+            if out and out[-1].get('inline'):
+                out[-1]['content'].append(node)
+                continue
+            node = {'type': 'paragraph', 'content': [node], 'inline': True}
         out.append(node)
+    for node in out:
+        node.pop('inline', None)
     return out
 
 
@@ -597,9 +607,9 @@ class _StateBuilder:
 
 def state_of(nodes, allow_tables=True):
     """The rich state of a list of blocks, or of a fragment's top nodes, as
-    markdown.py takes it."""
+    the clipboard keeps it."""
     builder = _StateBuilder(allow_tables)
-    for node in _blocks_of(nodes):
+    for node in blocks_of(nodes):
         builder.block(node)
     return builder.state()
 

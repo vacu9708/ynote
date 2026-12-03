@@ -48,25 +48,40 @@ EOF
   `code` for a code block with a title, `replace` for a piece of text,
   `append` to add. `write` replaces the whole note: keep everything the
   user did not ask to change, as read.
-- `replace` takes the text as `ynote read` prints it, Markdown included,
-  and it must be there exactly once: give more of it when it is not.
+- `replace` takes the text as `ynote read` prints it, Markdown and
+  backslashes included, and it must be there exactly once: give more of it
+  when it is not.
 - When a command says the note changed, read it again and redo the change.
 - When it says the note holds what its Markdown does not keep, `replace`
-  and `write` cannot change it without losing that: use `code` or `append`,
-  or tell the user what to change by hand.
+  and `write` cannot change it without losing that: use `code` or
+  `append`, or tell the user what to change by hand.
 
 ## The Markdown
 
 What `ynote read` prints, written back, gives the same note:
 
+- Each line is a line of the note, and an empty line an empty one, but for
+  the one Markdown needs after a table or an expand, and before a table or
+  a divider.
 - Headings, **bold**, `inline code`, links, bullet, numbered, and checklist
   items (`- [ ]`, `- [x]`), quotes, dividers (`---`), and tables.
-- A code block's fence holds its language, its title, and whether it is
-  collapsed: ```` ```bash title="Build" collapsed ````.
+- A line break inside a line (Shift+Enter) is two spaces at the end of the
+  line, or a backslash alone on a line that would be empty, and the line
+  under it goes on in the same line of the note: `first  ` then `second`
+  is one line of the note, `first` then `second` are two.
+- A list item or a quote holds more lines and blocks, code blocks and lists
+  too, indented under the item's text or behind `>`. A table cell's lines
+  are joined by `<br>`.
+- A code block's fence holds its language, its title, whether it is
+  collapsed, and whether Run uses no terminal:
+  ```` ```bash title="Build" collapsed no-terminal ````.
 - An expand is `<details open>` (open) or `<details>` (folded), with its
-  title in `<summary>`, and a blank line after both.
+  title in `<summary>`, and a blank line after the summary and before
+  `</details>`.
 - An image is `![name](path)`: reading gives the path of its file, which
   you can open to see it; writing takes any image file's path, and Ynote
   keeps a copy.
 - A link to a file or folder is `[name](path)` to it, written as an absolute
-  path or a `file://` address.
+  path or a `file://` address. An address alone becomes a link.
+- Text that would read as Markdown has a backslash before it, as `\*` or
+  `\#`, and so does an address that is not a link: `https\://`.

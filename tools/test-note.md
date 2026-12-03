@@ -56,12 +56,14 @@ Emoji 😀 🚀 ✅ and a date 2026-12-02 typed with // at a word's start.
 ---
 # Table
 
+
 | Name | Description | State |
 | --- | --- | --- |
 | **Bold name** | First line<br>second line<br>third line | `done` |
 | Pipe | an escaped pipe, as in a \| b | `x \| y` |
 | Long cell | This cell is long on purpose, to see the column shrink to fit the note and its text wrap. 한글도 섞어서 줄바꿈을 봅니다. | Beside empty |
 | Empty cell |  | End |
+
 
 <details open>
 <summary>A table in an open expand</summary>
@@ -77,6 +79,7 @@ Emoji 😀 🚀 ✅ and a date 2026-12-02 typed with // at a word's start.
 <summary>A folded expand: search for banana</summary>
 
 Pasted folded. Searching for **banana** should show it open.
+
 
 | Fruit | Color |
 | --- | --- |

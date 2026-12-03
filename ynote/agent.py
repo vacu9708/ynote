@@ -17,7 +17,7 @@ import sys
 from gi.repository import Gio, GLib
 
 from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
-from .convert import doc_text, state_blocks, state_of
+from .convert import doc_text
 from .files import file_uri, is_image, path_of
 from .markdown import from_markdown, image_markdown, to_markdown
 
@@ -49,8 +49,8 @@ class AgentError(Exception):
 def note_markdown(doc):
     """A note's document as Markdown: code blocks with their titles, and
     images as paths to their files, which can be read."""
-    state = state_of((doc or {}).get('content') or [])
-    return to_markdown(state, lambda meta: image_markdown(meta, IMAGES_DIR), heads=True)
+    return to_markdown((doc or {}).get('content') or [],
+                       lambda attrs: image_markdown(attrs, IMAGES_DIR), heads=True)
 
 
 def _path(target, cwd):
@@ -70,25 +70,25 @@ def markdown_blocks(markdown, cwd=None, copy_image=None):
     made a link to that file or folder."""
     def image(name, target):
         path = _path(target, cwd)
+        if path is not None and os.path.dirname(path) == os.path.normpath(IMAGES_DIR):
+            # The note's own, kept also when its file is gone, as it was.
+            return {'file': os.path.basename(path), 'name': name}
         if path is None or not os.path.isfile(path) or not is_image(path):
             raise AgentError(f'No image at {target}')
-        if os.path.dirname(path) == os.path.normpath(IMAGES_DIR):
-            file = os.path.basename(path)
-        elif copy_image is None:
+        if copy_image is None:
             raise AgentError(f'No image at {target}')
-        else:
-            file = copy_image(path)
-        return {'file': file, 'original_name': name}
+        return {'file': copy_image(path), 'name': name}
 
-    state = from_markdown(markdown, image)
-    links = []
-    for start, end, href in state.get('links') or []:
-        path = _path(href, cwd)
-        if path is not None and os.path.exists(path):
-            href = file_uri(path, os.path.isdir(path) or None)
-        links.append([start, end, href])
-    state['links'] = links
-    blocks = state_blocks(state)
+    def linked(nodes):
+        for node in nodes:
+            for mark in node.get('marks') or []:
+                if mark.get('type') == 'link':
+                    path = _path(mark['attrs']['href'], cwd)
+                    if path is not None and os.path.exists(path):
+                        mark['attrs']['href'] = file_uri(path, os.path.isdir(path) or None)
+            linked(node.get('content') or [])
+    blocks = from_markdown(markdown, image)
+    linked(blocks)
     # A note ends with a line to type on, as one pasted in does.
     if not blocks or blocks[-1].get('type') != 'paragraph':
         blocks.append({'type': 'paragraph'})
@@ -284,8 +284,8 @@ class Agent:
     @staticmethod
     def _kept(w, request):
         """The note as its Markdown reads back. An edit through Markdown
-        needs it to be the note: what the Markdown does not keep, as a
-        list in a table's cell, would be lost elsewhere in it."""
+        needs it to be the note: what the Markdown did not keep would be
+        lost elsewhere in it."""
         return {'type': 'doc', 'content': markdown_blocks(note_markdown(w._doc), request.get('cwd'))}
 
     def _edit(self, w, blocks, answer, reply=None, kept=None, fresh=False):
@@ -323,10 +323,9 @@ class Agent:
         if error == 'changed':
             answer({'error': 'The note was changed meanwhile: read it again, and try again'})
         elif error == 'not-kept':
-            answer({'error': 'The note holds what its Markdown does not keep, as a list or '
-                             'code in a table cell or a list item, which a change through its '
-                             'Markdown would lose: nothing was changed. `ynote code` and '
-                             '`ynote append` can still change it'})
+            answer({'error': 'The note holds what its Markdown does not keep, which a change '
+                             'through its Markdown would lose: nothing was changed. `ynote code` '
+                             'and `ynote append` can still change it'})
         elif error:
             answer({'error': f'The note could not take it: {error}'})
         else:

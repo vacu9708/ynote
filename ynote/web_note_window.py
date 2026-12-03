@@ -34,7 +34,7 @@ from .snap import snap_rect
 from .styles import PALETTE
 from .web_popup import popup
 from .web_view import call_js, new_web_view, page_fades, page_uri, run_js, unhandled
-from .convert import state_blocks, state_of
+from .convert import blocks_of, state_of
 from .markdown import from_markdown, is_all_code, to_markdown
 
 PAGE_URI = page_uri('note.html')
@@ -588,8 +588,15 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         """Keep what the page copied for a paste into a note, and put it on
         the clipboard as Markdown, or as it is when it is all code. plain is
         its text without Markdown, for the find bar."""
-        state = state_of(fragment.get('content') or [])
-        markdown = None if is_all_code(state) else to_markdown(state).rstrip('\n')
+        nodes = blocks_of(fragment.get('content') or [])
+        # A selection ending at a line's start, or starting at one's end,
+        # holds that line, empty: it is not copied.
+        for end, at in (('openEnd', -1), ('openStart', 0)):
+            if (fragment.get(end) and len(nodes) > 1 and nodes[at].get('type') in ('paragraph', 'heading')
+                    and not nodes[at].get('content')):
+                nodes.pop(at)
+        markdown = None if is_all_code(nodes) else to_markdown(nodes).rstrip('\n')
+        state = state_of(nodes)
         self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment),
                                     plain=plain)
 
@@ -623,7 +630,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if plain:
             call_js(self.view, 'ynote.pasteText', text)
             return
-        blocks = state_blocks(from_markdown(text)) or [{'type': 'paragraph'}]
+        blocks = from_markdown(text) or [{'type': 'paragraph'}]
         # A paragraph at either end joins the line it is pasted into; a list,
         # heading, or code block there starts a line of its own.
         open_start = 1 if blocks[0]['type'] == 'paragraph' else 0

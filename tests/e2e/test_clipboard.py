@@ -36,9 +36,8 @@ def copied(app, inp, keys='ctrl+c'):
 def test_V1_copied_text_goes_to_other_apps_as_the_markdown_of_1x(app, inp):
     start(app, TEXT, **FIELDS)
     inp.key('ctrl+a')
-    expected = to_markdown(dict(text=TEXT, bold=FIELDS['bold_ranges'], heading=FIELDS['heading_ranges'],
-                                code=FIELDS['code_ranges'], backtick=FIELDS['backtick_ranges'],
-                                tables=FIELDS['tables']))
+    # Its blocks, as the note opens them, but the line after them.
+    expected = to_markdown(note_doc(dict(text=TEXT, **FIELDS))['content'])
     assert copied(app, inp) == expected
 
 
@@ -81,9 +80,10 @@ def test_V5_markdown_from_another_app_pastes_in_with_its_formats(app, inp):
     start(app, '')
     set_clipboard('# Head\n\n**b** and `c`\n\n- [x] done\n\n| k |\n| --- |\n| v |')
     inp.key('ctrl+v')
-    # The blank lines between blocks stay.
+    # The blank lines between blocks stay, but the one before a table, which
+    # Markdown needs, as before a divider.
     assert_saved(app, "heading('Head') paragraph() paragraph('b'[strong] ' and ' 'c'[code]) paragraph() "
-                      "bullet_list(done(paragraph('done'))) paragraph() "
+                      "bullet_list(done(paragraph('done'))) "
                       "table(table_row(table_header(paragraph('k'))) table_row(table_cell(paragraph('v')))) "
                       "paragraph()")
 

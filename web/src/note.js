@@ -12,6 +12,7 @@ import {rangeBeforeTitle} from './commands.js';
 import {runBlock, stopBlock, setRunState} from './runs.js';
 import {TextSelection} from 'prosemirror-state';
 import {closeHistory} from 'prosemirror-history';
+import {Transform} from 'prosemirror-transform';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -44,6 +45,23 @@ function painted() {
   requestAnimationFrame(() => requestAnimationFrame(() => post({type: 'painted', wait})));
 }
 document.addEventListener('visibilitychange', painted);
+
+// doc without the bold its Markdown leaves out (markdown.py): on spaces,
+// and in a table's header row, which is bold anyway.
+function withoutLostBold(doc) {
+  const tr = new Transform(doc);
+  doc.descendants((node, pos) => {
+    if (node.type === schema.nodes.table_header) {
+      tr.removeMark(pos, pos + node.nodeSize, schema.marks.strong);
+      return false;
+    }
+    if (!node.isText || !schema.marks.strong.isInSet(node.marks)) return;
+    for (const m of node.text.matchAll(/\s+/g)) {
+      tr.removeMark(pos + m.index, pos + m.index + m[0].length, schema.marks.strong);
+    }
+  });
+  return tr.doc;
+}
 
 // A note this Ynote cannot read, or saved by a newer one, kept unchanged:
 // read-only, under a notice of why.
@@ -102,25 +120,29 @@ window.ynote = {
   // caret and what is folded elsewhere stay. Nothing changes when the note
   // no longer holds seen, the content the edit was made from, as typed in
   // since, or when it does not hold kept, what its Markdown reads back as,
-  // for an edit through Markdown, which would lose the rest.
+  // for an edit through Markdown, which would lose the rest. Bold it leaves
+  // out, on spaces and in a header row, is no loss (withoutLostBold()).
   agentEdit(id, doc, seen, kept) {
     let error = null;
     try {
       const {state} = editor.view;
       const next = editor.normalized(doc);
+      // What the edit was made from: the note, or its Markdown read back,
+      // which differs from it only in bold on spaces, at the same places.
+      const base = kept ? editor.normalized(kept) : state.doc;
       if (seen && !editor.normalized(seen).eq(state.doc)) {
         error = 'changed';
-      } else if (kept && !editor.normalized(kept).eq(state.doc)) {
+      } else if (kept && !withoutLostBold(base).eq(withoutLostBold(state.doc))) {
         error = 'not-kept';
       } else {
-        const start = state.doc.content.findDiffStart(next.content);
+        const start = base.content.findDiffStart(next.content);
         if (start != null) {
-          let {a: endA, b: endB} = state.doc.content.findDiffEnd(next.content);
+          let {a: endA, b: endB} = base.content.findDiffEnd(next.content);
           const overlap = start - Math.min(endA, endB);
           if (overlap > 0) { endA += overlap; endB += overlap; }
           const tr = closeHistory(state.tr).replace(start, endA, next.slice(start, endB));
           // A slice that does not fit as it was cut goes in whole.
-          if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content);
+          if (!withoutLostBold(tr.doc).eq(withoutLostBold(next))) tr.replaceWith(0, tr.doc.content.size, next.content);
           editor.view.dispatch(tr);
         }
       }

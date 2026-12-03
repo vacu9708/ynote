@@ -179,7 +179,6 @@ def test_doc_text_puts_table_cells_on_one_line():
 # ---------------------------------------------------------------- state_of
 
 from ynote.convert import state_blocks, state_of  # noqa: E402
-from ynote.markdown import from_markdown, to_markdown  # noqa: E402
 
 
 def roundtrip(text, **ranges):
@@ -206,23 +205,6 @@ def test_state_of_wraps_a_lone_list_item_and_row():
     item = {'type': 'list_item', 'attrs': {'checked': True},
             'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'x'}]}]}
     assert state_of([item])['text'] == CHECKED_MARKER + 'x'
-
-
-def test_markdown_out_and_back_in():
-    text = '\n'.join(['Title', BULLET_MARKER + 'item', CHECKED_MARKER + 'done'])
-    doc = note_doc({'text': text, 'heading_ranges': [[0, 5]]})
-    markdown = to_markdown(state_of(doc['content']))
-    assert markdown == '# Title\n- item\n- [x] done'
-    back = state_blocks(from_markdown(markdown))
-    assert [b['type'] for b in back] == ['heading', 'bullet_list']
-    assert [i['attrs']['checked'] for i in back[1]['content']] == [None, True]
-
-
-def test_a_table_goes_out_as_a_markdown_table():
-    tables = [{'offset': 0, 'rows': [[{'text': 'k', 'bold': [[0, 1]]}, {'text': 'v'}],
-                                     [{'text': 'a|b'}, {'text': 'c'}]]}]
-    doc = note_doc({'text': IMAGE_ANCHOR, 'tables': tables})
-    assert to_markdown(state_of(doc['content'])) == '| k | v |\n| --- | --- |\n| a\\|b | c |'
 
 
 def test_a_list_indented_by_spaces_nests_as_by_tabs():
@@ -258,20 +240,6 @@ def test_numbered_and_bullet_lists_nested_in_each_other_come_back_as_they_were()
                li('c', {'type': 'ordered_list', 'content': [li('d')]})]},
            {'type': 'bullet_list', 'content': [li('e')]}]
     assert state_blocks(state_of(doc)) == doc
-
-
-def test_code_blocks_keep_their_language_and_stay_apart_through_markdown():
-    from ynote.markdown import from_markdown, to_markdown
-
-    def code(text, language=None):
-        block = {'type': 'code_block', 'content': [t(text)]}
-        if language:
-            block['attrs'] = {'language': language}
-        return block
-    doc = [p(t('x')), code('ls -l\ncd /tmp', 'bash'), code('plain'), code('{}', 'json'), p(t('y'))]
-    markdown = to_markdown(state_of(doc))
-    assert markdown == 'x\n```bash\nls -l\ncd /tmp\n```\n```\nplain\n```\n```json\n{}\n```\ny'
-    assert state_blocks(from_markdown(markdown)) == doc
 
 
 def test_well_formed_tells_a_document_from_what_is_not_one():
@@ -317,3 +285,10 @@ def test_a_step_with_nothing_to_change_changes_nothing():
     from ynote.convert import changes_on_migrating, migrate
     assert migrate({'type': 'doc'}, 1) == {'type': 'doc'}
     assert not changes_on_migrating(1)
+
+
+def test_blocks_of_an_expand_copied_without_its_title_are_what_was_in_it():
+    from ynote.convert import blocks_of
+    inner = [p(t('one')), p(t('two'))]
+    assert blocks_of([{'type': 'expand', 'attrs': {'open': True},
+                       'content': [{'type': 'expand', 'content': inner}]}]) == inner

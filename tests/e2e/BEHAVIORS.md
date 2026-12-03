@@ -273,7 +273,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - L21b Beside a table, Enter opens a line after it, Backspace goes into the last cell, and Left goes into the table
 - L22 Find finds text in cells, and Esc leaves the match selected in its cell
 - L23 A folded expand hides a table in it
-- L24 A table copies as a GitHub Markdown table: `<br>` for a line break in a cell, `\|` for a pipe, inline code as it is
+- L24 A table copies as a GitHub Markdown table: `<br>` for a line break in a cell, `\|` for a pipe, inline code as it is, a `<br>` in it too, the header row without bold, which it has anyway
 - L25 A pasted Markdown table becomes a table, `<br>` a line of a cell, with the cells' formats
 - L26 Markdown pasted into a cell keeps its formats; a whole table pasted in a cell goes after its table, which stays whole (cells copied go into cells, L29)
 - L27 A table in the 1.13 format, rows of tab-separated text, opens as a table (R4)
@@ -317,7 +317,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - N6 A heading or code block pasted after text starts a line of its own
 - N7 Ctrl+Shift+V pastes the text alone, without reading Markdown (V7)
 - N8 Cut and paste brings everything back, tables included (V8)
-- N9 Copying out and pasting back as Markdown gives the same note: the blank line Markdown needs before a divider is not made a line
+- N9 Copying out and pasting back as Markdown gives the same note: the blank line Markdown needs before a divider or a table, or after a table or an expand, is not made a line
 - N10 Names with underscores and lone stars stay text; inline code holding a backtick gets longer backticks
 
 ## O. Undo and redo
@@ -598,7 +598,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 The `ynote` commands read and change the notes of the Ynote running, as an
 AI agent such as Claude Code runs them; none deletes a note.
 
-- AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, and code blocks with their titles and collapsed state in their fences
+- AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, code blocks with their titles and collapsed state in their fences, and code and lists inside list items and table cells
 - AG2 What `ynote read` gives, written back with `ynote write`, leaves the note as it was
 - AG3 An image file written as `![name](path)` shows in the note from a copy in images/, and reads back as that copy's path
 - AG4 A path written as a link, from the folder the command ran in too, is a link to that file or folder
@@ -611,6 +611,7 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG11 With Ynote not running, a command says so
 - AG12 `ynote install-claude-skill` puts the skill into `~/.claude/skills/ynote/`
 - AG13 A note made or shown by a command leaves the focus where it is: keys typed go on into the window in use
+- AG14 A note holding what was typed, as a list in a table cell or bold ending in a space, changes through its Markdown with `ynote replace`, the rest left as it was
 
 ## TB. The toolbar
 

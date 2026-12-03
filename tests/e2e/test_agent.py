@@ -18,6 +18,9 @@ Serializer **chip A** over `I2C`, see [the log](file:///var/log/serdes.log).
 - [x] Flash the board
   1. Recovery mode
   2. Flash
+     ```bash
+     sudo ./flash.sh
+     ```
 
 > Power the deserializer first.
 
@@ -40,7 +43,7 @@ i2cdump -y 7 0x40
 
 | Register | Value |
 | --- | --- |
-| 0x10 | 0x31 |
+| 0x10 | 0x31<br>- set by the BSP |
 
 </details>
 
@@ -223,19 +226,21 @@ def test_AG13_a_note_made_or_shown_leaves_the_keys_to_the_window_in_use(app):
     assert_saved(app, "paragraph('abcdef')")
 
 
-def test_AG14_a_note_its_markdown_does_not_keep_is_not_changed_through_it_but_append_still_adds(app):
+def test_AG14_a_typed_list_in_a_table_cell_and_bold_ending_in_a_space_change_through_markdown(app):
+    import json
     from tests.e2e.test_tables import cells, one
     note = one(app)
+    app.inp.key('ctrl+b')
+    app.inp.type('big ')
+    app.inp.key('ctrl+b')
+    app.inp.type('end')
     app.inp.click(*cells(note)[4])
     app.inp.key('end')
     app.inp.key('Return')
     app.inp.type('- y')
     wait_until(lambda: 'bullet_list' in str(saved_note(app)['doc']), what='a list in the cell')
-    before = saved_note(app)['doc']
-    error = ynote(app, 'replace', 'test', 'x', 'z', ok=False).stderr
-    assert 'does not keep' in error and 'nothing was changed' in error
-    markdown = ynote(app, 'read', 'test').stdout
-    assert 'does not keep' in ynote(app, 'write', 'test', stdin=markdown, ok=False).stderr
-    ynote(app, 'append', 'test', stdin='z\n')
-    wait_until(lambda: saved_note(app)['doc']['content'][:-2] == before['content'][:-1],
-               what='the note kept with z after it')
+    before = json.dumps(saved_note(app)['doc'])
+    assert 'end' in before and 'fin' not in before
+    ynote(app, 'replace', 'test', 'end', 'fin')
+    wait_until(lambda: json.dumps(saved_note(app)['doc']) == before.replace('end', 'fin'),
+               what='the note with fin, as it was else')

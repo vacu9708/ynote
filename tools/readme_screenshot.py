@@ -433,9 +433,8 @@ FIND_ALL = ("{ document.querySelector('.find-btn').click();"
 def markdown_panel(note, height):
     """The Markdown the note copies as, drawn as it shows in a plain text
     editor beside it: what markdown.to_markdown() gives its document."""
-    from ynote.convert import state_of
     from ynote.markdown import to_markdown
-    text = to_markdown(state_of(note._doc['content'])).rstrip('\n')
+    text = to_markdown(note._doc['content']).rstrip('\n')
     font = Pango.FontDescription('Noto Sans Mono 9.5')
     pad, width = 16, 330
     surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width * SCALE, height * SCALE)

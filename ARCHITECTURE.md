@@ -75,8 +75,8 @@ flowchart LR
 | `ynote/web_view.py` | Makes the web views: one web process for all, a content manager each, nothing navigating away. |
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
 | `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `codefold.js` (a collapsed code block), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
-| `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which `markdown.py` reads. |
-| `ynote/markdown.py` | A rich state to Markdown for the clipboard and the `ynote` commands, and Markdown back. |
+| `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which the clipboard keeps. |
+| `ynote/markdown.py` | A document's blocks to Markdown for the clipboard, Export, and the `ynote` commands, and Markdown back to blocks. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
 | `ynote/dialogs.py` | Dialogs over a note, kept on its monitor, and run without being modal. |
 | `ynote/files.py` | Links to files and folders: their `file://` addresses, paths, and names, and what dropped or chosen files put in a note. |
@@ -206,8 +206,9 @@ is one D-Bus call to the app on its own bus name: `Call` of the
 reply out (`agent.py`). No command deletes a note.
 
 A note goes out and comes in as Markdown (`agent.note_markdown()`), the
-clipboard's with more: a code block's fence holds its title and whether it
-is collapsed, ```` ```bash title="Build" collapsed ````, and an image is the
+clipboard's with more: a code block's fence holds its title, whether it
+is collapsed, and whether Run uses no terminal,
+```` ```bash title="Build" collapsed no-terminal ````, and an image is the
 path of its file. Read and written back, it is the same note.
 
 ```mermaid
@@ -237,9 +238,13 @@ sequenceDiagram
   `findDiffStart()` and `findDiffEnd()`, so the caret and the rest stay, and
   Ctrl+Z in the note takes the edit back in one step.
 - The page first checks that the note still holds the document the edit was
-  made from. One typed in since, or holding what Markdown does not keep,
-  which `replace` would lose elsewhere in it, is refused, and the agent reads
-  it again.
+  made from. One typed in since is refused, and the agent reads it again.
+  For `write` and `replace` it also checks that the note's Markdown reads
+  back as the note, but for bold on spaces, which Markdown cannot start or
+  end bold with, and finds the part that differs from what it reads back
+  as, so bold on a space elsewhere stays. What it does not keep, as a `<br>`
+  in inline code in a table cell, is refused, as an edit would lose it
+  elsewhere in the note.
 - A note made or shown by a command leaves the focus where it is
   (`show_unfocused()`): what is typed in the terminal stays there.
 - `ynote install-claude-skill` copies `ynote/skill/SKILL.md` into
@@ -380,9 +385,8 @@ sequenceDiagram
   right-click menu changes it. A link is one piece, a chip,
   as in Confluence: its icon and text on a ground, the caret never in its
   text, which Link… changes. By either end of a link the caret is drawn out
-  of it, by images that take no room beside it. On the clipboard, a link
-  is a `links` range of the rich state, which `markdown.py` writes as
-  `[text](address)` and reads back.
+  of it, by images that take no room beside it. In Markdown a link is
+  `[text](address)`, or the address alone when that is its text.
 - **Copy and paste.** The window keeps the clipboard. The page takes Ctrl+C,
   X, V, and Shift+V in its keymap, in turn with the keys before them, and
   posts `clipboard` with what is selected, as a ProseMirror slice; one
@@ -391,21 +395,29 @@ sequenceDiagram
   such a selection keep to as well, Korean composing included), and one
   from a title's end into its lines takes those lines (`copied()` in
   `note.js`). The window
-  turns it into a rich state (`convert.state_of()`), puts its Markdown on
-  the clipboard (`markdown.to_markdown()`), or its text when it is all code,
-  and keeps the slice, which a paste into a note uses while Ynote still owns
-  the clipboard. An image copied alone goes on the clipboard as its picture
+  puts its Markdown on the clipboard (`markdown.to_markdown()`), or its text
+  when it is all code, and keeps the slice, which a paste into a note uses
+  while Ynote still owns the clipboard. An image copied alone goes on the clipboard as its picture
   (`lone_image()` in `web_note_window.py`). Text from another app is read as Markdown
-  (`markdown.from_markdown()`, then `convert.state_blocks()`) and pasted as a
+  (`markdown.from_markdown()`) and pasted as a
   slice, open at a paragraph at either end so it joins the line; into code it
   goes as it is. Blocks pasted in an expand's title, one line of text, go in as their text. Blocks pasted on an empty line take its place, and a whole
   table pasted in a cell goes after its table. Cells copied from a table (a
   slice open into one) go into the cells from the cursor's on, or fill the
   cells selected, as prosemirror-tables pastes them, each made the kind of
-  the row it lands in (`pasteCells()` in `note.js`). On the clipboard an expand is HTML's
-  `<details>`, with a blank line after it, as Markdown after HTML needs,
-  which reading drops. A note is not stored as Markdown: Markdown is only how
-  text crosses the clipboard, and how notes leave in an export.
+  the row it lands in (`pasteCells()` in `note.js`). A note is not stored as
+  Markdown: Markdown is only how text crosses the clipboard, how notes leave
+  in an export, and how the `ynote` commands read and write them.
+- **Markdown.** `markdown.py` writes a document's blocks as GitHub's
+  Markdown, a line to a paragraph, as a note reads: an empty line is an
+  empty paragraph. A list item or a quote holds blocks of any kind, indented
+  under the item's text or behind `>`; an expand is HTML's `<details>`, with
+  a blank line inside at each end, as GitHub needs to read Markdown in HTML;
+  a table cell's lines are joined by `<br>`. Text Markdown would read as a
+  format has a backslash before it, and a blank line that only keeps two
+  blocks apart, as after a table or before a divider, is written and read
+  alike, so the Markdown of a note reads back as the same note
+  (`tests/test_markdown.py` checks that of notes made at random too).
 - **Export.** Export all as Markdown… asks for a new folder in a save dialog
   and `PostItApp.export_markdown()` has `export.export_notes()` write every
   note, hidden ones too, into it, then opens it in the file manager. A file
@@ -526,7 +538,7 @@ sequenceDiagram
   window not Ynote's; so does the app a link opens, a file's, a folder's, a
   page's, or Show in folder's. The terminal gets one argument, a launcher script, never the commands,
   which every terminal parses its own way. Markdown keeps the language as
-  the fence's (```` ```bash ````), through the rich state's `languages`.
+  the fence's (```` ```bash ````).
 - **Shell commands in colors.** `shell.js` reads a shell block's text into
   spans as Ubuntu's text editor does (GtkSourceView's `sh.lang`: keyword,
   variable, string, comment, subshell, function) and draws them as inline
