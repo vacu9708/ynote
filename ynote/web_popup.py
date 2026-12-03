@@ -319,6 +319,9 @@ class WebPopup(Gtk.Window):
     def _install_update(self):
         try:
             run.run_in_terminal(updates.install_command(self._update['path']))
+            # The terminal asks for the password: it comes up over the notes
+            # on top, as one that runs a block does, not behind them.
+            Gtk.Application.get_default().let_window_up()
         except run.NoTerminal:
             self._show_update(state='no-terminal', command=updates.install_command(self._update['path']))
             return
