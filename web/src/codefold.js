@@ -115,7 +115,10 @@ export const selectCollapsed = dir => (state, dispatch) => {
 // chevron and title leaves the caret where it was, for the same reason
 // (CodeBlockView in views.js). A drag from the text is over the head
 // on its title, its chevron, and a collapsed block's Run and Copy too,
-// where it ends most: there it had stayed where it was before.
+// where it ends most: there it had stayed where it was before. A press
+// that began on the chevron, or on Run or Copy, is no drag of text: it
+// only presses a button, and moved a little it had selected from the
+// caret, wherever that was, to the block's code.
 function headAt(view, target, whole = false) {
   const part = target && target.closest && target.closest(whole ? '.code-head, .code-block.collapsed > .code-tools' : '.code-head');
   if (!part || !view.dom.contains(part) || (!whole && target.closest('input, .code-fold'))) return null;
@@ -159,8 +162,22 @@ export const codeFoldPlugin = new Plugin({
   view(view) {
     // On the document, not the editor: the head stops the editor's own
     // events (CodeBlockView.stopEvent()).
-    const move = event => dragOverHead(view, event);
-    view.dom.ownerDocument.addEventListener('mousemove', move, true);
-    return {destroy: () => view.dom.ownerDocument.removeEventListener('mousemove', move, true)};
+    const doc = view.dom.ownerDocument;
+    let pressedButton = false;
+    const move = event => { if (!pressedButton) dragOverHead(view, event); };
+    const down = event => {
+      const target = event.target;
+      pressedButton = event.button === 0 && !!target.closest && view.dom.contains(target)
+        && !!target.closest('.code-fold, .code-tools');
+    };
+    const up = () => { pressedButton = false; };
+    doc.addEventListener('mousemove', move, true);
+    doc.addEventListener('mousedown', down, true);
+    doc.addEventListener('mouseup', up, true);
+    return {destroy: () => {
+      doc.removeEventListener('mousemove', move, true);
+      doc.removeEventListener('mousedown', down, true);
+      doc.removeEventListener('mouseup', up, true);
+    }};
   },
 });

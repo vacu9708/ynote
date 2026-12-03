@@ -475,6 +475,15 @@ def test_I28_a_drag_ending_on_the_second_of_two_collapsed_blocks_takes_both(app,
     assert_saved(app, "paragraph('Zy')")
 
 
+def test_I28_a_press_on_a_chevron_moved_a_little_selects_nothing(app, inp):
+    note = two_collapsed(app, inp)
+    x, y = center(note.button('Expand block'))
+    inp.drag((x, y), (x + 3, y + 4))
+    inp.type('Z')
+    # The first block opened, nothing selected: Z goes where the caret was.
+    assert_saved(app, "paragraph('x') code_block['A']('one') code_block['B' collapsed]('two') paragraph('yZ')")
+
+
 def first_two_collapsed(app, inp):
     """Two collapsed blocks first in a note, one after the other, and a
     line."""
