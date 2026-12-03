@@ -144,3 +144,69 @@ def test_X7_letting_go_of_alt_gives_the_note_stepped_to_the_focus(app, inp):
     settle(0.3)
     inp._mods(['alt'], False)
     wait_until(lambda: active(b), what='b with the focus once Alt is let go')
+
+
+# A large note with two small ones on it, apart, and the pointer over the
+# large one and one of the small: each step brings up a note, now under the
+# pointer, now away from it.
+ALT_NOTES = [
+    {'id': 'a', 'title': 'a', 'text': 'a', 'x': 60, 'y': 40, 'w': 900, 'h': 760},
+    {'id': 'b', 'title': 'b', 'text': 'b', 'x': 520, 'y': 380, 'w': 360, 'h': 320},
+    {'id': 'c', 'title': 'c', 'text': 'c', 'x': 250, 'y': 300, 'w': 260, 'h': 260},
+]
+ALT_POINTER = (300, 350)
+
+
+def alt_steps(inp, notches):
+    """Alt held, a notch at a time, a while apart as a hand turns them, down
+    for 1 and up for -1 (one number for as many notches down): the active
+    note and the top one after each."""
+    if isinstance(notches, int):
+        notches = [1] * notches
+    seen = []
+    inp._mods(['alt'], True)
+    for notch in notches:
+        button = 5 if notch > 0 else 4
+        inp.press(button)
+        inp.release(button)
+        settle(0.5)
+        seen.append((active_title(inp), stacking(inp)[-1]))
+    inp._mods(['alt'], False)
+    return seen
+
+
+@pytest.fixture
+def desk(app, inp):
+    started(app, *ALT_NOTES)
+    inp.move(*ALT_POINTER)
+    return inp
+
+
+def test_X9_every_alt_scroll_notch_steps(desk):
+    first = active_title(desk)
+    for round_ in range(2):
+        seen = alt_steps(desk, 3)
+        active_ = [a for a, _top in seen]
+        # Each notch a step: all three, back to the one it started from.
+        assert len(set(active_[:2] + [first])) == 3 and active_[2] == first, (round_, first, seen)
+        assert all(a == top for a, top in seen), seen
+
+
+def test_X10_letting_go_of_alt_leaves_the_note_stepped_to_active(desk):
+    first = active_title(desk)
+    seen = alt_steps(desk, 1)
+    target = seen[0][0]
+    assert target != first, seen
+    settle(0.8)
+    assert active_title(desk) == target == stacking(desk)[-1]
+
+
+def test_X11_alt_scroll_up_steps_back(desk):
+    first = active_title(desk)
+    seen = alt_steps(desk, [1, 1, -1, -1, -1, 1])
+    active_ = [a for a, _top in seen]
+    # Down twice to two other notes, up back to them and past the first to
+    # the last, then down to the first again.
+    assert active_[2] == active_[0] and active_[3] == first, seen
+    assert active_[4] == active_[1] and active_[5] == first, seen
+    assert all(a == top for a, top in seen), seen

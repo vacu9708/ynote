@@ -516,9 +516,9 @@ into it (test_run.py).
 - X6 Alt+scroll brings up stacked notes one after another [WM]
 - X7 Letting go of Alt gives the note Alt+scroll stopped on the focus, as Alt+Tab does
 - X8 The first Alt+scroll after a start steps too (X9)
-- X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [GNOME]
-- X10 Letting go of Alt leaves the note stepped to active and on top [GNOME]
-- X11 Scrolling back while Alt is held retraces the steps on GNOME too [GNOME]
+- X9 Every Alt+scroll notch steps, also the first after a start and the first after a note comes up under the pointer [WM]
+- X10 Letting go of Alt leaves the note stepped to active and on top [WM]
+- X11 Scrolling back while Alt is held retraces the steps, also after a note comes up under the pointer [WM]
 - X12 A file dialog, Export all as Markdown, Image…, File…, or Folder…, opens wholly on the note's monitor, also for a note at the edge of the second of two monitors [GNOME]
 - X12b A note at the first monitor's right edge has its dialog on the first monitor, with GNOME set as Ubuntu sets it, attaching modal dialogs [GNOME]
 - X12c A note across the edge of two monitors has its dialog wholly on one [GNOME]
