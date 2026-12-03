@@ -7,7 +7,7 @@ import subprocess
 from gi.repository import GdkPixbuf
 
 from tests.e2e.driver import name, wait_until
-from tests.e2e.web import WebNote, assert_saved, saved_note, start, text_holding
+from tests.e2e.web import assert_saved, saved_note, start, text_holding
 
 # A note with what a note holds, as `ynote read` writes it.
 BRING_UP = '''# Camera bring-up
@@ -109,7 +109,7 @@ def test_AG3_an_image_file_written_shows_from_a_copy_and_reads_as_that_copy(app)
     copy = wait_until(lambda: next(iter(os.listdir(images)), None) if os.path.isdir(images) else None,
                       what='the image copied')
     assert ynote(app, 'read', 'test').stdout.endswith(f'![board]({images}/{copy})\n')
-    assert_saved(app, f"paragraph('The board:') paragraph() paragraph(image()) paragraph()")
+    assert_saved(app, "paragraph('The board:') paragraph() paragraph(image()) paragraph()")
 
 
 def test_AG4_a_path_written_as_a_link_is_a_link_to_that_file_or_folder(app):
