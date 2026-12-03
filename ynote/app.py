@@ -816,7 +816,7 @@ class PostItApp(Gtk.Application):
         _screen, x, y = seat.get_pointer().get_position()
         return center_at((x, y), size, areas, primary)
 
-    def set_rich_clipboard(self, state, text=None, image=None):
+    def set_rich_clipboard(self, state, text=None, image=None, plain=''):
         """Keep state for a paste into a note, and put text, or the state's
         own text, on the clipboard for other apps; or the picture in the
         file image, when an image alone was copied."""
@@ -830,6 +830,7 @@ class PostItApp(Gtk.Application):
             text = text.replace(CODE_PAD_CHAR, '').replace(TABLE_MARKER, '')
             text = text.replace(EXPAND_END, '')
         self._rich_clipboard_text = text
+        self._rich_clipboard_plain = plain
         picture = None
         if image:
             try:
@@ -858,6 +859,12 @@ class PostItApp(Gtk.Application):
         if not self._rich_clipboard_owned:
             return None
         return self._rich_clipboard
+
+    def rich_clipboard_plain(self):
+        """The text of what a note copied, without Markdown."""
+        if not self._rich_clipboard_owned:
+            return None
+        return getattr(self, '_rich_clipboard_plain', None)
 
     def rich_clipboard_text(self):
         """The text other apps get for what a note copied."""

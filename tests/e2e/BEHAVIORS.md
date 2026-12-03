@@ -467,6 +467,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V16 An expand's title is one line of text: blocks pasted in it, a table, its cells, an expand, or lines, go in as their text, a space between them; one line pasted keeps its formats, and Ctrl+Shift+V's lines go in on it too
 - V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image
 - V19 An item with a line break (G30) is copied as its text and a line under it, and pastes back as the same item
+- V20 The find bar takes what a note copied as plain text, without its Markdown, and what another app copied as it is
 - V18 Lines copied from the end of an expand's title into its lines go out as those lines
 
 ## W. Running commands

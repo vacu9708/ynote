@@ -290,6 +290,23 @@ export function setupChrome(editor, post) {
     else if (event.altKey && (event.key === 'r' || event.key === 'R')) { event.preventDefault(); regexBtn.click(); }
     event.stopPropagation();
   });
+  // Whatever is pasted into the find bar is plain text: what a note copied
+  // goes in without its Markdown (web_note_window.py sends it).
+  findInput.addEventListener('paste', event => {
+    event.preventDefault();
+    post({type: 'find-paste'});
+  });
+  function pasteFind(text) {
+    // The bar is one line.
+    const line = text.replace(/\s*\n\s*/g, ' ');
+    if (!line || findBar.hidden) return;
+    findInput.focus();
+    // As typed: the query is found again, and Ctrl+Z undoes it.
+    if (!document.execCommand('insertText', false, line)) {
+      findInput.setRangeText(line, findInput.selectionStart, findInput.selectionEnd, 'end');
+      findInput.dispatchEvent(new Event('input'));
+    }
+  }
   // A query given, as for a match chosen in All notes, is found at its
   // nth match, the one chosen.
   function openFind(query, nth = 0) {
@@ -729,7 +746,7 @@ export function setupChrome(editor, post) {
   }
 
   renderTitle();
-  const chrome = {set, editTitle, confirmDelete, openFind, closeFind, pick, change, closed: closeMenu,
+  const chrome = {set, editTitle, confirmDelete, openFind, closeFind, pasteFind, pick, change, closed: closeMenu,
     refresh: refreshTools, slashKey: slashKeyPressed, allResults: showResults, openHelp, openEmoji, openLink};
   return chrome;
 }

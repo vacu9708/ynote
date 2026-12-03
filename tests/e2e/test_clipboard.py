@@ -1,7 +1,8 @@
 """V. Copy and paste: see BEHAVIORS.md."""
 import pytest
 
-from tests.e2e.driver import clipboard_text, set_clipboard, settle, wait_until
+from tests.e2e.driver import (
+    Atspi, clipboard_text, find_all, name, role, set_clipboard, settle, showing, wait_until)
 from tests.e2e.web import WebNote, assert_saved, brief, saved_note, start
 from ynote.convert import note_doc
 from ynote.config import (BULLET_MARKER, CHECKBOX_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN,
@@ -337,3 +338,23 @@ def test_V19_an_item_with_a_line_break_is_copied_as_a_line_under_its_text_and_pa
     inp.key('ctrl+v')
     assert_saved(app, "bullet_list(list_item(paragraph('a' hard_break() 'b'))) paragraph() paragraph() "
                       "bullet_list(list_item(paragraph('a' hard_break() 'b')))", last_line=False)
+
+
+def find_box_text(note):
+    box = wait_until(lambda: next(iter(find_all(note.frame, lambda a: role(a) in ('entry', 'embedded')
+                                                and name(a) == 'Find' and showing(a))), None), what='the find box')
+    return Atspi.Text.get_text(box, 0, Atspi.Text.get_character_count(box))
+
+
+def test_V20_the_find_bar_takes_what_a_note_copied_as_plain_text(app, inp):
+    note = start(app, 'plain bold', bold_ranges=[[6, 10]])
+    inp.key('ctrl+a')
+    assert copied(app, inp) == 'plain **bold**'
+    inp.key('ctrl+f')
+    inp.key('ctrl+v')
+    wait_until(lambda: find_box_text(note) == 'plain bold', what=lambda: f'plain text: {find_box_text(note)!r}')
+    # What another app copied goes in as it is.
+    inp.key('ctrl+a')
+    set_clipboard('**other**')
+    inp.key('ctrl+v')
+    wait_until(lambda: find_box_text(note) == '**other**', what=lambda: f'as it is: {find_box_text(note)!r}')

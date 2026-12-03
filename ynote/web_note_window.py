@@ -557,7 +557,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _do_clipboard(self, message):
         command = message.get('command')
         if command in ('copy', 'cut'):
-            self.copy(message.get('slice') or {})
+            self.copy(message.get('slice') or {}, message.get('plain') or '')
         elif command in ('paste', 'paste-plain'):
             self.paste(plain=command == 'paste-plain')
 
@@ -565,12 +565,23 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     # is; a note gets what was copied exactly, while Ynote still owns the
     # clipboard. Markdown from another app pastes in with its formats.
 
-    def copy(self, fragment):
+    def copy(self, fragment, plain=''):
         """Keep what the page copied for a paste into a note, and put it on
-        the clipboard as Markdown, or as it is when it is all code."""
+        the clipboard as Markdown, or as it is when it is all code. plain is
+        its text without Markdown, for the find bar."""
         state = state_of(fragment.get('content') or [])
         markdown = None if is_all_code(state) else to_markdown(state).rstrip('\n')
-        self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment))
+        self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment),
+                                    plain=plain)
+
+    def _do_find_paste(self, _message):
+        """A paste into the find bar: the text of what a note copied, not the
+        Markdown other apps get; what another app copied, as it is."""
+        text = self.app.rich_clipboard_plain()
+        if text is None:
+            text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        if text:
+            call_js(self.view, 'ynote.pasteFind', text)
 
     def paste(self, plain=False):
         rich = None if plain else self.app.rich_clipboard_state()

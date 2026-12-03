@@ -86,6 +86,7 @@ window.ynote = {
   popupClosed() { chrome.closed(); },
   focus() { editor.view.focus(); },
   find(query, nth) { chrome.openFind(query, nth); },
+  pasteFind(text) { chrome.pasteFind(text); },
   allResults(query, list) { chrome.allResults(query, list); },
   editTitle() { chrome.editTitle(); },
   insertImage(file, name) {
@@ -259,7 +260,10 @@ function clipboard(command) {
   const {selection} = editor.view.state;
   if (command === 'copy' || command === 'cut') {
     if (selection.empty) return;
-    post({type: 'clipboard', command, slice: copied(editor.view.state).toJSON()});
+    const slice = copied(editor.view.state);
+    // The text without Markdown, for the find bar (chrome.pasteFind()).
+    const plain = slice.content.textBetween(0, slice.content.size, '\n', '');
+    post({type: 'clipboard', command, slice: slice.toJSON(), plain});
     if (command === 'cut') window.ynote.cut();
   } else {
     post({type: 'clipboard', command});
