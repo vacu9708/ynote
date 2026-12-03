@@ -134,6 +134,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - E15 Bold in a heading goes out and comes back as Markdown, `# Title **bold**`
 - E16 Ctrl+E turns inline code on or off, or makes a selection code or plain
 - E18 Text typed right after inline code is plain; typed inside it, code
+- E19 At each end of inline code the caret has two places, as in Slack: out of it at first, where what is typed is plain, and in it, drawn in its box, where it is code; Left at its end or Right at its start goes in, the other way out, and Left or Right onto an end from in it, typing on, or Backspace there stays in it
 - E24 Enter does not carry inline code to the next line
 - E25 Bold inline code is drawn bold, made with Ctrl+B or typed as `` **`code`** ``, which keeps it code; it copies out as `` **`code`** `` and that Markdown pastes back as bold code (tests/test_markdown.py)
 
@@ -363,6 +364,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S10 Korean typed before or after a folder's link goes there, out of the link
 - S11 Korean typed in Hidden notes' field finds a Korean title, and Enter, while it is composed, shows the note
 - S12 A Korean title names a code block, Enter ending what is composed
+- S13 Korean typed at the end of inline code goes after it, or in it once Left or Right put the caret in it (E19)
 
 ## T. A note's bars, menus, and find
 

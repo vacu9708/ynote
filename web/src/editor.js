@@ -14,6 +14,7 @@ import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin, overChip, deleteChip} from './links.js';
+import {codeEdgesPlugin} from './codeedges.js';
 import {codeFoldPlugin, collapsedAround, collapsedBeside, isCollapsed, selectCollapsed} from './codefold.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
@@ -893,7 +894,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     }),
   });
   const plugins = [
-    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, keys, keymap(baseKeymap),
+    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, codeEdgesPlugin, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), codeFoldPlugin, placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,

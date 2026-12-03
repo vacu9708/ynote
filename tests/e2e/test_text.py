@@ -69,7 +69,23 @@ CASES = {
     'E18 text typed right after inline code is plain': (
         ('ab',), {'backtick_ranges': [[0, 2]]}, ['c'], P("'ab'[code] 'c'")),
     'E18 text typed inside inline code is code': (
-        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', 'x'], P("'axb'[code]")),
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', '^left', 'x'], P("'axb'[code]")),
+    'E19 Left at the end of inline code goes in it, and what is typed on there is code': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', 'x', 'y'], P("'abxy'[code]")),
+    'E19 Right at the end of inline code, in it, goes out of it': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', '^right', 'x'], P("'ab'[code] 'x'")),
+    'E19 Right at the start of inline code goes in it': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^home', '^right', 'x'], P("'xab'[code]")),
+    'E19 Left at the start of inline code, in it, goes out of it': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^home', '^right', '^left', 'x'], P("'x' 'ab'[code]")),
+    'E19 text typed at the start of inline code is plain': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^home', 'x'], P("'x' 'ab'[code]")),
+    'E19 Left onto the start of inline code from in it stays in it': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left'] * 3 + ['x'], P("'xab'[code]")),
+    'E19 Right onto the end of inline code from in it stays in it': (
+        ('ab c',), {'backtick_ranges': [[0, 2]]}, ['^home', '^right', '^right', '^right', 'x'], P("'abx'[code] ' c'")),
+    'E19 Backspace at the end of inline code, in it, leaves the caret in it': (
+        ('ab',), {'backtick_ranges': [[0, 2]]}, ['^left', '^backspace', 'x'], P("'ax'[code]")),
     'E24 Enter does not carry inline code to the next line': (
         ('ab',), {'backtick_ranges': [[0, 2]]}, ['^enter', 'c'], P("'ab'[code]") + ' ' + P("'c'")),
     'E25 Ctrl+B on inline code makes it bold code': (
@@ -321,6 +337,24 @@ def test_G8_a_click_on_a_box_checks_it_without_moving_the_cursor(app, inp):
     note.click_text(0, 10)              # the first item's box
     inp.type('X')
     assert_saved(app, "bullet_list(done(paragraph('a')) todo(paragraph('bX')))", last_line=False)
+
+
+def test_E19_at_the_end_of_inline_code_the_caret_is_drawn_in_its_box_or_after_it(app, inp):
+    from tests.e2e.test_files import dark_columns, line_shot
+    from tests.e2e.test_more import box
+    note = start(app, 'ab', at=(200, 10), backtick_ranges=[[0, 2]])
+    inp.key('home')
+    away, _left = line_shot(note)
+    inp.key('end')
+    out, left = line_shot(note)
+    inp.key('left')
+    inside, _left = line_shot(note)
+    x, _y, w, _h = box(note, 'b')
+    out = [left + c for c in dark_columns(out, away)]
+    inside = [left + c for c in dark_columns(inside, away)]
+    # Out of it, past its padding and border; in it, by its last letter.
+    assert out and min(out) >= x + w + 4, (out, x + w)
+    assert inside and max(inside) <= x + w + 2, (inside, x + w)
 
 
 def test_E25_bold_inline_code_is_drawn_bold(app, inp):

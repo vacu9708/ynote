@@ -235,6 +235,23 @@ def test_S10_korean_typed_by_a_folder_link_goes_out_of_the_link(app, inp):
                what='한글 before the link and 안녕 after it', timeout=5)
 
 
+def test_S13_korean_typed_at_the_end_of_inline_code_goes_in_it_or_after_it(app, inp):
+    x, y = start(app, 'ls', backtick_ranges=[[0, 2]])
+    click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
+    inp.key('end')
+    inp.hangul()
+    inp.type('gksrmf')        # 한글, after the code
+    inp.hangul()
+    inp.key('home')
+    inp.key('right')
+    inp.key('right')
+    inp.key('right')          # the code's end, in it
+    inp.hangul()
+    inp.type('dkssud')        # 안녕
+    inp.hangul()
+    assert_saved(app, "paragraph('ls안녕'[code] '한글')")
+
+
 def test_S11_korean_typed_in_hidden_notes_finds_a_korean_title(app, inp):
     from tests.e2e.test_arrange import cards, hidden_titled
     hidden_titled(app, '카메라', 'yocto')

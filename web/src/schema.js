@@ -137,9 +137,9 @@ const marks = {
     toDOM: () => ['strong', 0],
   },
   code: {
-    // Text typed right after inline code is plain: a command is
-    // usually followed by words about it. Inside, it is code.
-    inclusive: false,
+    // Inclusive: what is typed at its end is code unless marks without it
+    // are stored, as they are while the caret is out of it (codeedges.js).
+    inclusive: true,
     parseDOM: [{tag: 'code'}],
     toDOM: () => ['code', 0],
   },
