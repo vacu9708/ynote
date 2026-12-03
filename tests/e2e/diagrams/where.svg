@@ -34,17 +34,16 @@
   <rect x="398" y="68" width="570" height="380" rx="10" fill="#FEF3C7" stroke="#B7791F"/>
   <rect x="390" y="60" width="570" height="380" rx="10" fill="#FFFBEB" stroke="#B7791F"/>
   <text x="406" y="84" font-size="14" font-weight="bold" fill="#1A202C">Docker container, one of several at once</text>
-  <text x="406" y="103" font-size="11.5" fill="#1A202C">Ubuntu 26.04 and 22.04 images, each test in one of them</text>
 
-  <!-- Virtual desktop -->
+  <!-- Desktop -->
   <rect x="406" y="120" width="250" height="300" rx="8" fill="#EFF6FF" stroke="#2563EB"/>
-  <text x="420" y="142" font-size="13" font-weight="bold" fill="#1A202C">Virtual desktop</text>
+  <text x="420" y="142" font-size="13" font-weight="bold" fill="#1A202C">Desktop</text>
   <rect x="422" y="156" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
   <text x="531" y="177" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">mutter, headless</text>
   <text x="531" y="196" text-anchor="middle" font-size="11.5" fill="#1A202C">GNOME's window manager</text>
   <rect x="422" y="218" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
   <text x="531" y="239" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">Xwayland</text>
-  <text x="531" y="258" text-anchor="middle" font-size="11.5" fill="#1A202C">a 1600×1000 screen</text>
+  <text x="531" y="258" text-anchor="middle" font-size="11.5" fill="#1A202C">X server for Ynote</text>
   <rect x="422" y="280" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
   <text x="531" y="301" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">D-Bus session, AT-SPI</text>
   <text x="531" y="320" text-anchor="middle" font-size="11.5" fill="#1A202C">accessibility bus</text>
@@ -64,8 +63,6 @@
   <text x="811" y="298" text-anchor="middle" font-size="11.5" fill="#1A202C">this container's share of the tests</text>
   <text x="811" y="317" text-anchor="middle" font-size="11.5" fill="#1A202C">test_*.py, driver.py</text>
   <text x="811" y="336" text-anchor="middle" font-size="11.5" fill="#1A202C">starts, drives, and reads Ynote</text>
-
-  <text x="811" y="392" text-anchor="middle" font-size="11.5" font-style="italic" fill="#1A202C">How pytest drives Ynote: figure 2</text>
 
   <!-- Host to container -->
   <line x1="270" y1="134" x2="388" y2="134" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#gray)"/>

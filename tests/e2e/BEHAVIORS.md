@@ -1,18 +1,19 @@
 # Ynote behaviors
 
-The list the end-to-end tests are written from, kept up to date as tests are
-added or changed. It holds the expected behaviors, and at its end those
-left out of the tests, each with why (CONTRIBUTING.md, "Which behaviors get
-a test"); nothing of what was removed or when, which git history says. One
-item is one test, named after its id; an item that names others in
-parentheses is proven by them. Each is checked in the real app, on Ubuntu
-26.04 and 22.04, on GNOME's window manager, mutter, headless with
-Xwayland, as Ubuntu's desktop: real mouse and key input, as GNOME's remote
-desktop gives it, and results read from notes.json, the clipboard, the
-accessibility tree (AT-SPI), or pixels.
+The list the end-to-end tests are written from. It holds every expected
+behavior and, at its end, those left out of the tests, each with why
+([CONTRIBUTING.md](../../CONTRIBUTING.md#which-behaviors-get-a-test)). Keep it
+up to date as tests are added or changed. It does not record what was removed
+or when: git history does.
 
-Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME desktop
-of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checked by pixels
+- One item is one test, named after its id. An item that names others in
+  parentheses is proven by them.
+- Each is checked in the real app, with real mouse and key input, and the
+  results are read from files, the clipboard, the accessibility tree
+  (AT-SPI), or pixels. How: [README.md](README.md).
+
+Marks: **[WM]** needs a window manager · **[GNOME]** runs on a GNOME session
+of its own (`gnome.py`) · **[px]** checked by pixels
 
 ---
 
