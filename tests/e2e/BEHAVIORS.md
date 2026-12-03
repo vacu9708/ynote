@@ -217,7 +217,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - I25 A title changed is kept, and Enter puts the caret back in the text
 - I26 A collapsed block copied is pasted collapsed, with its title
 - I27 Up, Down, Left, and Right go by a titled block's head as by any code block's edge, never into its title
-- I28 A drag over a collapsed block, or ending on its title, down or up, selects it whole, never a part of its code, and of two one after another, the one it ends on alone; what is typed then goes in its place; past it, by a drag or by Shift with Up or Down, a selection's end goes into the line next to it, or else stays at its edge, taking in no code, divider, table, or expand beyond it, and Left or Right then makes a line there; one ending on an open block's head ends at its code; a drag in a titled block's code selects what it passes
+- I28 A drag over a collapsed block, or ending on its title, down or up, selects it whole, never a part of its code, and one ending on the first it reaches of two one after another stops at it, without the other; what is typed then goes in its place; past it, by a drag or by Shift with Up or Down, a selection's end goes into the line next to it, or else stays at its edge, taking in no code, divider, table, or expand beyond it, and Left or Right then makes a line there; one ending on an open block's head ends at its code; a drag in a titled block's code selects what it passes
 - I29 A collapsed block selected, by Backspace or Delete beside it or in a selection, is drawn selected [px]
 
 ## J. Dividers, links, emoji
