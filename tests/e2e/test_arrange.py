@@ -1,12 +1,11 @@
 """B. A note's window, C. hidden notes, D. arranging notes, Y. the tray:
 see BEHAVIORS.md. These need the window manager the test container runs."""
 import os
-import subprocess
 
 import pytest
 
-from tests.e2e.driver import (Atspi, center, extents, find_all, name, pixel, role, screenshot,
-                              settle, showing, wait_until)
+from tests.e2e.driver import (Atspi, center, compositor, extents, find_all, name, pixel, role,
+                              screenshot, settle, showing, wait_until)
 from tests.e2e.web import (WebNote, autostart_on, choose, menu, menu_items, menu_open, saved_field,
                            saved_note, tray_click, tray_menu)
 
@@ -53,9 +52,7 @@ def test_B1b_a_new_note_shows_once_its_page_is_drawn(app):
     # Shown before, it was black for a moment on a desktop, which a
     # container does not show: it is kept clear until its page is drawn,
     # which is soon, not left clear.
-    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        settle(0.5)
+    with compositor():
         (t,) = started(app, note('t'))
         into(t)
         app.inp.key('ctrl+n')
@@ -67,14 +64,10 @@ def test_B1b_a_new_note_shows_once_its_page_is_drawn(app):
             shot = screenshot('/tmp/e2e-new-note.png', (x, y, w, h))
             return all(abs(a - b) < 12 for a, b in zip(pixel(shot, w / 2, h / 2), paper))
         wait_until(drawn, timeout=2, what='the new note drawn')
-    finally:
-        compositor.terminate()
 
 
 def test_B1c_new_note_twice_quickly_shows_both_drawn(app):
-    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        settle(0.5)
+    with compositor():
         (t,) = started(app, note('t', x=40, w=300, h=300))
         into(t)
         app.inp.key('ctrl+n')
@@ -90,26 +83,23 @@ def test_B1c_new_note_twice_quickly_shows_both_drawn(app):
                     return False
             return True
         wait_until(drawn, timeout=2, what='both new notes drawn')
-    finally:
-        compositor.terminate()
 
 
 def test_B1d_a_note_over_one_of_its_color_shows_its_outline_all_round(app):
-    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        settle(0.5)
+    with compositor():
         started(app, note('big', x=100, y=80, w=600, h=450),
                 note('small', x=300, y=200, w=260, h=200))
-        settle(0.5)
         x, y, w, h = app.note('small').box()
-        shot = screenshot('/tmp/e2e-outline.png', (x, y, w, h))
-        paper = pixel(shot, w / 2, h / 2)
-        # Its left and right edges beside its text, and its bottom edge.
-        for px, py in ((0, h / 2), (w - 1, h / 2), (w / 2, h - 1)):
-            edge = pixel(shot, px, py)
-            assert sum(paper) - sum(edge) > 30, ((px, py), edge, paper)
-    finally:
-        compositor.terminate()
+        edges = None
+
+        def outlined():
+            nonlocal edges
+            shot = screenshot('/tmp/e2e-outline.png', (x, y, w, h))
+            paper = pixel(shot, w / 2, h / 2)
+            # Its left and right edges beside its text, and its bottom edge.
+            edges = [(pixel(shot, px, py), paper) for px, py in ((0, h / 2), (w - 1, h / 2), (w / 2, h - 1))]
+            return all(sum(paper) - sum(edge) > 30 for edge, paper in edges)
+        wait_until(outlined, what=lambda: f'the outline drawn all round: {edges}')
 
 def test_B2_hiding_a_note_puts_it_first_in_hidden_notes(app):
     a, b = started(app, note('a'), note('b', x=700))
@@ -253,15 +243,15 @@ def cards(app):
 
 
 def card_button(app, title, label):
-    """Point at a note's card and press its button, as Archive."""
+    """Point at a note's card and press its button, as Archive, which takes
+    the card out of the list."""
     item = wait_until(lambda: next((i for i in menu_items(app) if i.get_name().split()[0] == title), None),
                       what=f'the card of {title!r}')
     app.inp.move(*center(item))
-    settle(0.2)
-    button = next(a for a in find_all(item, lambda a: role(a) in ('push button', 'button'))
-                  if name(a) == label)
+    button = wait_until(lambda: next((a for a in find_all(item, lambda a: role(a) in ('push button', 'button'))
+                                      if name(a) == label and showing(a)), None), what=f'{label} on the card')
     app.inp.click(*center(button))
-    settle(0.3)
+    wait_until(lambda: title not in cards(app), what=f'the card of {title!r} gone')
 
 
 def test_C10_a_cards_archive_moves_its_note_to_the_archive_and_the_list_stays_open(app):
@@ -364,12 +354,14 @@ def test_C17_find_in_all_notes_finds_archived_notes_tagged_so(app):
     app.inp.key('ctrl+f')
     app.inp.key('alt+a')
     app.inp.type('needle')
-    settle(0.6)
-    texts = [name(x) for x in find_all(a.frame, lambda x: True, limit=200) if showing(x)]
-    texts += [Atspi.Text.get_text(x, 0, -1) for x in find_all(
-        a.frame, lambda x: x.get_text_iface() is not None, limit=200)]
-    joined = ' | '.join(t for t in texts if t)
-    assert 'needle' in joined and 'archived' in joined, joined[:600]
+
+    def shown():
+        texts = [name(x) for x in find_all(a.frame, lambda x: True, limit=200) if showing(x)]
+        texts += [Atspi.Text.get_text(x, 0, -1) for x in find_all(
+            a.frame, lambda x: x.get_text_iface() is not None, limit=200)]
+        return ' | '.join(t for t in texts if t)
+    wait_until(lambda: 'needle' in shown() and 'archived' in shown(),
+               what=lambda: f'the archived note found: {shown()[:600]}')
 
 
 
@@ -478,9 +470,7 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
     # screen. WebKit 2.50 (Ubuntu 22.04), drawing in software, painted over
     # what it had painted, so a faded page turned solid once anything in it
     # was drawn again: there the whole window fades, its title bar too.
-    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        settle(0.5)
+    with compositor():
         app.write_notes([{'id': 'test', 'title': 'test', 'text': 'hello', 'x': 100, 'y': 80,
                           'w': 420, 'h': 420, 'opacity': 0.4, 'solid_in_use': False}])
         app.start()
@@ -490,56 +480,55 @@ def test_B6b_a_see_through_note_stays_see_through_as_it_is_drawn_again(app, inp)
         note.click_text(60, 8)
         inp.type(' world, drawn again')
         inp.move(900, 700)
-        settle(0.8)
         x, y, w, h = note.box
-        shot = screenshot('/tmp/e2e-see-through.png', (x - 20, y, w + 20, h))
-        behind = pixel(shot, 5, h / 2)
-        body = pixel(shot, 20 + w / 2, h / 2)
-        bar = pixel(shot, 20 + w / 2, 14)
-        # The yellow paper at 40% over what is behind; solid, it is
-        # (255, 245, 162), and the title bar (243, 214, 75).
-        paper, title = (255, 245, 162), (243, 214, 75)
-        expected = [0.4 * p + 0.6 * b for p, b in zip(paper, behind)]
-        assert all(abs(v - e) < 12 for v, e in zip(body, expected)), (body, expected)
-        if page_fades:
-            assert min(bar[:2]) > 200, bar
-        else:
+        seen = None
+
+        def see_through():
+            nonlocal seen
+            shot = screenshot('/tmp/e2e-see-through.png', (x - 20, y, w + 20, h))
+            behind = pixel(shot, 5, h / 2)
+            body = pixel(shot, 20 + w / 2, h / 2)
+            bar = pixel(shot, 20 + w / 2, 14)
+            # The yellow paper at 40% over what is behind; solid, it is
+            # (255, 245, 162), and the title bar (243, 214, 75).
+            paper, title = (255, 245, 162), (243, 214, 75)
+            expected = [0.4 * p + 0.6 * b for p, b in zip(paper, behind)]
             faded = [0.4 * t + 0.6 * b for t, b in zip(title, behind)]
-            assert all(abs(v - e) < 12 for v, e in zip(bar, faded)), (bar, faded)
-    finally:
-        compositor.terminate()
-        compositor.wait()
+            seen = (body, expected, bar)
+            return (all(abs(v - e) < 12 for v, e in zip(body, expected))
+                    and (min(bar[:2]) > 200 if page_fades
+                         else all(abs(v - e) < 12 for v, e in zip(bar, faded))))
+        wait_until(see_through, what=lambda: f'the note seen through: {seen}')
 
 
 
-def solid_body_under_a_compositor(app, inp, **fields):
-    """The note's body pixel and the paper's color, with the pointer over the
-    note and the note in use, under a compositor, behind it the empty screen."""
-    compositor = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        settle(0.5)
+def solid_under_a_compositor(app, inp, **fields):
+    """The note's body shows the paper's color, solid, with the pointer over
+    the note and the note in use, under a compositor, behind it the empty
+    screen."""
+    with compositor():
         app.write_notes([dict({'id': 'test', 'title': 'test', 'text': 'hello', 'x': 100, 'y': 80,
                                'w': 420, 'h': 420}, **fields)])
         app.start()
         note = WebNote(app, app.note('test').frame)
         note.click_text(60, 8)
-        settle(0.8)
         x, y, w, h = note.box
-        shot = screenshot('/tmp/e2e-in-use.png', (x, y, w, h))
-        return pixel(shot, w / 2, h / 2), (255, 245, 162)
-    finally:
-        compositor.terminate()
-        compositor.wait()
+        paper = (255, 245, 162)
+        body = None
+
+        def solid():
+            nonlocal body
+            body = pixel(screenshot('/tmp/e2e-in-use.png', (x, y, w, h)), w / 2, h / 2)
+            return all(abs(v - p) < 12 for v, p in zip(body, paper))
+        wait_until(solid, what=lambda: f'the body solid: {body}, the paper {paper}')
 
 
 def test_B6c_a_note_in_use_shows_whole_with_solid_while_in_use_on(app, inp):
-    body, paper = solid_body_under_a_compositor(app, inp, opacity=0.4)
-    assert all(abs(v - p) < 12 for v, p in zip(body, paper)), (body, paper)
+    solid_under_a_compositor(app, inp, opacity=0.4)
 
 
 def test_B6d_a_note_at_0_percent_shows_whole_while_in_use(app, inp):
-    body, paper = solid_body_under_a_compositor(app, inp, opacity=0.0, solid_in_use=False)
-    assert all(abs(v - p) < 12 for v, p in zip(body, paper)), (body, paper)
+    solid_under_a_compositor(app, inp, opacity=0.0, solid_in_use=False)
 
 
 def test_B6e_opacity_from_the_note_menu_is_saved(app, inp):
@@ -595,8 +584,8 @@ def test_C21_enter_shows_the_first_note_found(app, inp):
 def test_C22_nothing_found_says_so(app, inp):
     hidden_titled(app, 'jetson-build', 'yocto')
     inp.type('qqq')
-    wait_until(lambda: cards(app) == [], what='no card')
-    assert 'No notes found' in [i.get_name() for i in menu_items(app)]
+    wait_until(lambda: cards(app) == [] and 'No notes found' in [i.get_name() for i in menu_items(app)],
+               what='no card, and it says so')
 
 
 def test_C23_the_archive_is_found_in_by_title_too(app, inp):

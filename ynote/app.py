@@ -40,7 +40,8 @@ SWITCH_PAUSE_MS = 200
 
 
 def _debug(text):
-    """A line on stderr with YNOTE_DEBUG set, to see what Alt+scroll does."""
+    """A line on stderr with YNOTE_DEBUG set, to see what Alt+scroll does,
+    and when the notes are stacked as saved."""
     if os.environ.get('YNOTE_DEBUG'):
         print(f'ynote: {text}', file=sys.stderr, flush=True)
 
@@ -429,7 +430,9 @@ class PostItApp(Gtk.Application):
         waiting = {w: None for w in notes if not w.get_mapped()}
 
         def restack():
-            self._raise_in_order([w for w in notes if w.get_visible()])
+            shown = [w for w in notes if w.get_visible()]
+            self._raise_in_order(shown)
+            _debug(f'stacked as saved: {[w.title for w in shown]!r}')
             return False
 
         def mapped(w, _event):

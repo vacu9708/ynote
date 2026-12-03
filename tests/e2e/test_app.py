@@ -36,11 +36,21 @@ def inside(box, x, y):
 
 
 def test_A1_with_no_notes_a_new_note_opens_at_the_pointer(app):
-    app.inp.move(700, 500)
-    app.start()
-    notes = app.notes()
-    assert len(notes) == 1
-    assert inside(notes[0].box(), 700, 500)
+    from tests.e2e.driver import another_window
+    # The pointer over another app's window, where an X app such as Ynote
+    # can see it: Xwayland knows where it is only over an X window.
+    window = another_window(500, 350, 400, 300)
+    try:
+        _ok, x, y = window.get_window().get_origin()
+        x, y = x + 200, y + 150
+        app.inp.move(x, y)
+        wait_until(lambda: app.inp.where() == (x, y), what='the pointer over the window')
+        app.start()
+        notes = app.notes()
+        assert len(notes) == 1
+        assert inside(notes[0].box(), x, y)
+    finally:
+        window.destroy()
 
 
 def test_A2_one_hidden_note_and_none_shown_opens_it_where_it_was(app):
@@ -143,11 +153,10 @@ def test_A9_notes_open_stacked_as_they_were_saved(app):
     high = note('high', x=400, y=350, w=400, h=400, color='blue', stack=0)
     write(app, [low, high])
     app.start()
-    settle(0.5)
-    # Low was on top when saved, so the place they share shows it.
-    over = color_at(500, 500)
-    assert over == color_at(250, 300), 'the shared place shows low'
-    assert over != color_at(750, 700)
+    # Low was on top when saved, so the place they share shows it, once
+    # both are drawn.
+    wait_until(lambda: color_at(500, 500) == color_at(250, 300) != color_at(750, 700),
+               what='the shared place showing low')
 
 
 def test_A10_notes_are_saved_readably_with_korean_as_it_is(app):
@@ -159,6 +168,10 @@ def test_A10_notes_are_saved_readably_with_korean_as_it_is(app):
     n.click_text(200, 10)
     n.wait_for_keys()
     app.inp.type(' 한글')
+    # Quit once it is saved: on a busy machine, quitting right after the
+    # keys ended Ynote before the note had taken them.
+    wait_until(lambda: '한글' in json.dumps(saved_note(app, 't')['doc'], ensure_ascii=False),
+               what='the Korean saved')
     app.quit()
     with open(app.notes_file, encoding='utf-8') as f:
         raw = f.read()
@@ -200,6 +213,8 @@ def test_A17_a_moved_and_resized_note_opens_where_it_was(app):
     write(app, [note('t', x=200, y=150, w=500, h=400)])
     app.start()
     t = app.note('t')
+    # Its title bar drawn, which takes the press that moves it only then.
+    WebNote(app, t.frame).button('Note menu')
     x, y, w, h = t.box()
     # Drag the title bar, away from its buttons.
     app.inp.drag((x + 120, y + 16), (x + 120 + 300, y + 16 + 200),

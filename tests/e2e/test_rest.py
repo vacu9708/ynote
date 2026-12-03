@@ -3,7 +3,7 @@ versions: what the other tests leave out. See BEHAVIORS.md."""
 import pytest
 
 from tests.e2e.driver import Atspi, clipboard_text, set_clipboard, settle, wait_until
-from tests.e2e.web import WebNote, assert_saved, saved_blocks, start, text_holding
+from tests.e2e.web import WebNote, assert_saved, saved_blocks, start, text_shown
 
 
 
@@ -94,11 +94,13 @@ def test_Q10_after_enter_at_the_end_the_new_line_is_in_view(app, inp):
     for _ in range(3):
         inp.key('enter')
     inp.type('NEWLINE')
-    settle(0.3)
-    acc, at = text_holding(note, 'NEWLINE')
-    box = Atspi.Text.get_range_extents(acc, at, at + 7, Atspi.CoordType.SCREEN)
     x, y, w, h = note.box
-    assert y < box.y and box.y + box.height <= y + h, (box.y, y, h)
+    acc, at = text_shown(note, 'NEWLINE')
+
+    def where():
+        box = Atspi.Text.get_range_extents(acc, at, at + 7, Atspi.CoordType.SCREEN)
+        return box.y, box.y + box.height
+    wait_until(lambda: y < where()[0] and where()[1] <= y + h, what=lambda: f'the new line in view: {where()}, {(y, h)}')
 
 
 def old_note(app, **fields):

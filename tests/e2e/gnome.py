@@ -10,6 +10,7 @@ mouse and keyboard. What the window manager did is read from X: the
 stacking and the active window, with xprop: python-xlib fails to open a
 second display in one process.
 """
+import ast
 import os
 import re
 import signal
@@ -204,6 +205,10 @@ def started(app, gnome, notes):
     app.proc = subprocess.Popen(app.command, env=env, stdout=open(app.log, 'w'),
                                 stderr=subprocess.STDOUT, start_new_session=True)
     gnome.wait_for_windows([n['title'] for n in notes])
-    time.sleep(2)
+    # Ynote says so once it has raised them in order, the top one last.
+    stacked = _wait(lambda: re.findall(r'stacked as saved: (\[.*\])', open(app.log).read()),
+                    20, 'the notes stacked as saved')
+    top = ast.literal_eval(stacked[-1])[-1]
+    _wait(lambda: gnome.active() == top == gnome.stacking()[0], 15, f'{top!r} on top with the focus')
     return app
 

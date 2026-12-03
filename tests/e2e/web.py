@@ -182,6 +182,16 @@ __all__ = ['start', 'WebNote', 'menu', 'menu_open', 'menu_items', 'choose',
            'menu_button', 'brief', 'assert_saved', 'saved_field', '_children']
 
 
+def text_shown(note, needle):
+    """text_holding(), once the note shows needle."""
+    def found():
+        try:
+            return text_holding(note, needle)
+        except TestError:
+            return None
+    return wait_until(found, what=f'the text {needle!r} shown')
+
+
 def text_holding(note, needle):
     """The innermost accessible whose own text holds needle, and where."""
     from tests.e2e.driver import Atspi

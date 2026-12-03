@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from tests.e2e.driver import Atspi, clipboard_text, settle, wait_until
+from tests.e2e.driver import Atspi, active_title, clipboard_text, settle, wait_until
 from tests.e2e.web import WebNote, choose, fake_browser, menu_items, saved_note
 from ynote.files import file_uri, path_of
 
@@ -56,19 +56,40 @@ def started(app, text='hello world', doc=None, apps=(), **fields):
 
 
 def file_manager(*args):
+    """The stand-in file manager, once it offers the files."""
     proc = subprocess.Popen([sys.executable, 'tests/e2e/drag_source.py', *args],
                             stdout=subprocess.PIPE, text=True)
-    proc.stdout.readline()
-    settle(0.3)
+    assert proc.stdout.readline().strip() == 'ready'
     return proc
 
 
 def drop(app, paths, to):
-    """Drag paths from a file manager at the screen's top left to to."""
+    """Drag paths from a file manager at the screen's top left to to, and
+    wait for the drag to end, the files given or refused."""
+    import select
+    import time
+
+    def said(word, timeout):
+        """Whether the file manager says word within timeout seconds."""
+        end = time.monotonic() + timeout
+        while select.select([source.stdout], [], [], max(0, end - time.monotonic()))[0]:
+            if source.stdout.readline().strip() == word:
+                return True
+        return False
+
+    def over():
+        # Moved a pixel and back, for the crossing a window shown under the
+        # pointer may not have given.
+        app.inp.move(61, 50)
+        app.inp.move(60, 50)
+        return said('over', 0.3)
     source = file_manager('drag', '20', '20', *paths)
     try:
+        # Pressed only once the pointer is over it: a window just shown is
+        # put there by the window manager a moment later.
+        wait_until(over, what='the pointer over the file manager')
         app.inp.drag((60, 50), to, steps=20)
-        settle(0.8)
+        assert said('done', 15), 'the drag did not end'
     finally:
         source.terminate()
         source.wait()
@@ -260,7 +281,7 @@ def check_opened_over_a_note_on_top(app, name, href, mime_type):
     wait_until(lambda: 'a viewer' in stacking(inp)
                and stacking(inp).index('a viewer') > stacking(inp).index('test'), what='the app over the note')
     assert not above(inp, 'test')
-    settle(0.5)
+    wait_until(lambda: active_title(inp) == 'a viewer', what='the app in use')
     note.click_text(440, 300)                 # back to the note, where the app is not
     wait_until(lambda: above(inp, 'test'), what='the note on top again')
     assert saved_note(app, 'test')['on_top'] is True
@@ -285,21 +306,26 @@ def test_FL12_copy_path_puts_the_files_path_on_the_clipboard(app):
 def choose_in_dialog(app, path):
     """Type a path into GTK's file dialog, as a person does, and take it."""
     from tests.e2e.driver import role
+    from tests.e2e.driver import focused_text, text_of
     dialog = wait_until(lambda: next((w for w in app.windows() if role(w) in ('file chooser', 'dialog')), None),
                         what='the file dialog')
-    settle(0.4)
+    wait_until(lambda: dialog.get_state_set().contains(Atspi.StateType.ACTIVE), what='the dialog in use')
     app.inp.key('ctrl+l')
-    settle(0.3)
+    # The location field, which takes the path, has the keys once it shows.
+    field = focused_text(dialog)
     app.inp.key('ctrl+a')
     app.inp.type(path)
-    settle(0.5)
+    # As typed, or with what the dialog completes it with, as a folder's /.
+    typed = wait_until(lambda: (lambda t: t if t.startswith(path) else None)(text_of(field)),
+                       what=lambda: f'the path typed: {text_of(field)!r}')
     app.inp.key('Return')
-    from tests.e2e.driver import role
-    try:
-        wait_until(lambda: not any(role(w) == 'file chooser' for w in app.windows()), timeout=1.5,
-                   what='the dialog closed')
-    except AssertionError:
-        # A folder typed is gone into first; Return again takes it.
+
+    def closed():
+        return not any(role(w) == 'file chooser' for w in app.windows())
+    # A folder typed is gone into first, which empties the field; Return
+    # again takes it.
+    wait_until(lambda: closed() or text_of(field) != typed, what='the dialog to take the path')
+    if not closed():
         app.inp.key('Return')
     return dialog
 
@@ -401,7 +427,6 @@ def test_FL20_edit_link_on_a_file_selected_whole_renames_it(app):
     app.inp.key('shift+Right')                 # the whole link
     app.inp.key('ctrl+k')
     link_form(app)
-    settle(0.3)
     app.inp.key('ctrl+a')
     app.inp.type('datasheet')
     app.inp.key('Return')
@@ -450,7 +475,6 @@ def test_FL22_edit_link_from_a_selection_reaching_into_a_link_changes_that_link_
     note.click_text(150, 10, button=3)
     choose(app, 'Edit link')
     link_form(app)
-    settle(0.3)
     app.inp.key('ctrl+a')
     app.inp.type('datasheet')
     app.inp.key('Return')

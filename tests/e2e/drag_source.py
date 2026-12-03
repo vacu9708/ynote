@@ -5,7 +5,9 @@ manager does, by a drag or on the clipboard.
     python3 drag_source.py copy PATH...       them on the clipboard, as copied
 
 Either way they go as a list of URIs, and as their paths in text; copied,
-also as GNOME's file managers put them. It prints ready once it offers them.
+also as GNOME's file managers put them. It prints ready once it offers them;
+for a drag, over once the pointer is over it, and done once the drag has
+ended.
 """
 import sys
 
@@ -44,6 +46,12 @@ def drag(x, y, paths):
                Gtk.TargetEntry.new('text/plain', 0, TEXT)]
     box.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, targets, Gdk.DragAction.COPY | Gdk.DragAction.LINK)
     box.connect('drag-data-get', lambda _w, _c, data, info, _t: fill(data, info))
+    # Ready once it shows; over once the pointer is over it, where a press
+    # starts a drag; done once a drag has ended, its files taken or not.
+    window.connect('map-event', lambda *_: print('ready', flush=True))
+    box.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK)
+    box.connect('enter-notify-event', lambda *_: print('over', flush=True))
+    box.connect('drag-end', lambda *_: print('done', flush=True))
     window.show_all()
     return window
 
@@ -62,8 +70,11 @@ def copy(paths):
 
 def main():
     mode = sys.argv[1]
-    keep = drag(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4:]) if mode == 'drag' else copy(sys.argv[2:])
-    GLib.idle_add(lambda: print('ready', flush=True))
+    if mode == 'drag':
+        keep = drag(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4:])
+    else:
+        keep = copy(sys.argv[2:])
+        GLib.idle_add(lambda: print('ready', flush=True))
     Gtk.main()
     return keep
 

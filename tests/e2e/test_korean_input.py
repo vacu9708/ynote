@@ -26,6 +26,13 @@ def start(app, text='', **fields):
     return x, y
 
 
+def composing(app, text):
+    """Until the note shows text, still being composed: a click that is to
+    come while composing comes after the input method has shown it."""
+    from tests.e2e.web import text_shown
+    text_shown(WebNote(app, app.note('test').frame), text)
+
+
 def click(app, inp, x, y):
     """Click, and wait until the note's text takes keys: keys, and the key
     that turns Korean on, that came before were lost on a busy machine."""
@@ -150,7 +157,7 @@ def test_S7_a_click_while_composing_keeps_the_syllable_once(app, inp):
     click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('gk')            # 하, still composing
-    time.sleep(0.5)
+    composing(app, '하')
     click(app, inp, x + 16, y + FIRST_LINE[1])   # on it
     inp.hangul()
     assert_saved(app, "paragraph('하')")
@@ -161,7 +168,7 @@ def test_S8_the_same_syllable_typed_twice_stays_twice(app, inp):
     click(app, inp, x + FIRST_LINE[0], y + FIRST_LINE[1])
     inp.hangul()
     inp.type('gkgk')          # 하하, the second still composing
-    time.sleep(0.5)
+    composing(app, '하하')
     click(app, inp, x + 16, y + FIRST_LINE[1])
     inp.hangul()
     assert_saved(app, "paragraph('하하')")

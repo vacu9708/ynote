@@ -2,7 +2,7 @@
 GTK's own in the container, typed into as a person does."""
 import os
 
-from tests.e2e.driver import TestError, role, settle, wait_until
+from tests.e2e.driver import TestError, role, wait_until
 from tests.e2e.web import WebNote, choose, fake_browser
 
 ANCHOR = '￼'
@@ -26,8 +26,10 @@ def export(app, notes, path):
     def dialog():
         return next((w for w in app.windows() if role(w) in ('file chooser', 'dialog')), None)
 
-    wait_until(dialog, what='the save dialog')
-    settle(0.3)
+    from tests.e2e.driver import Atspi, focused_text
+    window = wait_until(dialog, what='the save dialog')
+    wait_until(lambda: window.get_state_set().contains(Atspi.StateType.ACTIVE), what='the dialog in use')
+    focused_text(window)                    # the name field
     app.inp.key('ctrl+a')
     app.inp.type(path)
     # The dialog lists names that complete what was typed, and a Return that

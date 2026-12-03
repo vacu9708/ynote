@@ -349,16 +349,14 @@ def test_J4_slash_emoji_finds_an_emoji_by_name_and_puts_it_at_the_cursor(app, in
     import json
     note = start(app, 'go ', at=(200, 10))
     inp.type('/emoji')
-    settle(0.3)
     inp.key('enter')
-    settle(0.8)
     # A picker of its size, a grid that scrolls, not every emoji at once.
-    from tests.e2e.driver import extents, role
+    from tests.e2e.driver import extents, focused_text, role
     picker = wait_until(lambda: next((w for w in app.windows() if role(w) != 'frame'
                                       and extents(w)[3] > 100), None), what='the picker')
     assert extents(picker)[3] < 500, extents(picker)
+    focused_text(picker)
     inp.type('rocket')
-    settle(0.3)
     inp.key('enter')
     assert_saved(app, "paragraph('go 🚀')", last_line=False)
     with open(os.path.join(app.conf, 'settings.json'), encoding='utf-8') as f:
@@ -378,12 +376,16 @@ def test_J4_the_texts_right_click_menu_has_no_emoji_nor_what_a_selection_can_be(
 
 
 def link_form(app):
-    """The popup while it shows the link form."""
-    from tests.e2e.driver import find_all, name, role
+    """The popup while it shows the link form, once its field has the keys."""
+    from tests.e2e.driver import Atspi, find_all, name, role
     from tests.e2e.driver import wait_until as wait
+
+    def focused(a):
+        states = a.get_state_set()
+        return states.contains(Atspi.StateType.FOCUSED) and states.contains(Atspi.StateType.EDITABLE)
     return wait(lambda: next((w for w in app.windows() if role(w) != 'frame' and find_all(
-        w, lambda a: name(a) in ('Insert', 'Save') and role(a) in ('button', 'push button'))), None),
-        what='the link form')
+        w, lambda a: name(a) in ('Insert', 'Save') and role(a) in ('button', 'push button'))
+        and find_all(w, focused, limit=40)), None), what='the link form, its field with the keys')
 
 
 def doc_note(app, content):
@@ -418,7 +420,6 @@ def test_J6_ctrl_k_links_the_selected_text(app, inp):
         inp.key('shift+right')
     inp.key('ctrl+k')
     link_form(app)
-    settle(0.3)
     inp.type('https://e.com/a')
     inp.key('enter')
     wait_until(lambda: saved_link(app) == ('docs', 'https://e.com/a'), what='docs linked')
@@ -436,7 +437,6 @@ def test_J6_link_in_the_selections_right_click_menu_links_it(app, inp):
     assert names[0].startswith('Link') and names[1].startswith('Expand'), names
     choose(app, 'Link')
     link_form(app)
-    settle(0.3)
     inp.type('https://e.com/a')
     inp.key('enter')
     wait_until(lambda: saved_link(app) == ('docs', 'https://e.com/a'), what='docs linked')
@@ -447,7 +447,6 @@ def test_J6_link_inserts_text_and_address_at_the_cursor(app, inp):
     note.press('More to insert')
     choose(app, 'Link')
     link_form(app)
-    settle(0.3)
     inp.type('the docs')
     inp.key('tab')
     inp.type('https://e.com/a')
@@ -460,7 +459,6 @@ def test_J6_editing_a_link_changes_its_text_and_keeps_its_address(app, inp):
     inp.key('right')
     inp.key('ctrl+k')
     link_form(app)
-    settle(0.3)
     inp.key('ctrl+a')
     inp.type('manual')
     inp.key('enter')
@@ -658,8 +656,7 @@ def test_J2b_a_link_shows_the_hand(app, inp):
     text = cursor_image(inp)
     x, y = note.text_point(90, 10)
     inp.move(x, y)
-    settle(0.3)
-    assert cursor_image(inp) != text
+    wait_until(lambda: cursor_image(inp) != text, what='the hand over the link')
 
 
 def test_J6_an_address_gets_text_of_its_own(app, inp):
@@ -670,7 +667,6 @@ def test_J6_an_address_gets_text_of_its_own(app, inp):
     inp.key('shift+right')               # the address, whole
     inp.key('ctrl+k')
     link_form(app)
-    settle(0.3)
     inp.key('ctrl+a')
     inp.type('docs')
     inp.key('enter')
@@ -705,7 +701,6 @@ def test_J6_the_link_forms_fields_fit_in_it(app, inp):
     inp.key('right')
     inp.key('ctrl+k')
     form = link_form(app)
-    settle(0.3)
     buttons = [b for b in find_all(form, lambda a: role(a) in ('button', 'push button')) if showing(b)]
     from tests.e2e.driver import Atspi
     # By being editable: 22.04's WebKit names a field's role otherwise.

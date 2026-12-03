@@ -192,8 +192,7 @@ def test_T11b_a_long_title_renamed_shows_from_its_start(app, inp):
     inp.type(long_title)
     inp.key('enter')
     saved_field(app, 'title', long_title.strip())
-    settle(0.3)
-    assert title_start_ink(note) > 0.03
+    wait_until(lambda: title_start_ink(note) > 0.03, what=lambda: f'the title drawn from its start: {title_start_ink(note)}')
 
 
 def test_T12_find_moves_through_matches_and_esc_leaves_the_current_selected(app, inp):
@@ -279,8 +278,11 @@ def test_T18_hidden_notes_lists_them_latest_hidden_first_and_shows_one(app, inp)
     note = WebNote(app, app.note('test').frame)
     note.press('Note menu')
     choose(app, 'Hidden notes')
-    names = [i.get_name() for i in menu_items(app)]
-    assert names[0].startswith('b') and names[1].startswith('a'), names
+
+    def names():
+        return [i.get_name() for i in menu_items(app)]
+    wait_until(lambda: [n[:1] for n in names()[:2]] == ['b', 'a'],
+               what=lambda: f'b, then a: {names()}')
     choose(app, 'a')
     app.note('a')
     wait_until(lambda: saved_note(app, 'a').get('hidden') is False, what='a shown')
@@ -375,10 +377,10 @@ def test_T24_a_wheel_notch_scrolls_as_far_as_in_1x(app, inp):
     before = top_of('line 30')
     x, y = note.text_point(80, 100)
     inp.scroll(x, y, down=True, notches=1)
-    settle(0.05)
-    at_once = before - top_of('line 30')
-    settle(0.6)
-    moved = before - top_of('line 30')
+    # The first move seen is the whole of it.
+    at_once = wait_until(lambda: before - top_of('line 30'), what='the note scrolled')
+    from tests.e2e.driver import steady
+    moved = steady(lambda: before - top_of('line 30'), still=0.6, what='the scroll to end')
     # As far as GTK's step, the view's height to the 2/3 power, about 75px
     # here, and all of it at once, not animated.
     assert 65 <= moved <= 90, moved
@@ -410,9 +412,8 @@ def test_T29_find_fits_a_note_made_narrow_while_it_is_open(app, inp):
     settle(0.3)
     x, y, w, h = note.box
     inp.drag((x + w - 3, y + h - 3), (x + 10, y + h - 3))
-    settle(0.5)
+    wait_until(lambda: note.box[2] < 220, what=lambda: f'the note narrow: {note.box}')
     nx, ny, nw, nh = note.box
-    assert nw < 220, note.box
 
     def controls():
         # The box to type in, not the bottom bar's Find button; WebKit 2.50

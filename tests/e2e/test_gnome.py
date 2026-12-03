@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from tests.e2e.driver import Atspi, settle, wait_until
+from tests.e2e.driver import Atspi, steady, wait_until
 from tests.e2e.gnome import ALT, Gnome, started
 from tests.e2e.web import WebNote, menu_items, text_holding
 
@@ -123,8 +123,9 @@ def press(accessible):
     action.do_action(0)
 
 
-def dialog_box_for(app, x, item, title):
-    """Where a dialog opened from a note at x shows, on two monitors."""
+def dialog_box_for(app, x, item, title, placed):
+    """Where a dialog opened from a note at x shows, on two monitors, once
+    placed(it) holds."""
     g = Gnome(os.path.join(app.home, 'mutter.log'), monitors=2)
     try:
         started(app, g, [{'id': 'edge', 'title': 'edge', 'text': 'x',
@@ -136,8 +137,9 @@ def dialog_box_for(app, x, item, title):
         press(wait_until(lambda: next((a for a in menu_items(app)
                                        if a.get_name().startswith(item)), None), what=item))
         g.wait_for_windows([title])
-        time.sleep(1)
-        return g.frame(title)
+        # Ynote moves it once it shows.
+        return wait_until(lambda: (lambda box: box if placed(box) else None)(g.frame(title)),
+                          what=lambda: f'the dialog placed: {g.frame(title)}')
     finally:
         app.quit()
         g.stop()
@@ -151,18 +153,17 @@ def on_one_monitor(box):
 def test_X12_a_file_dialog_opens_on_the_notes_monitor_on_gnome(app):
     """A note at the left edge of the second of two monitors: GNOME centers
     its dialog on it, which put most of the dialog on the first monitor."""
-    box = dialog_box_for(app, 1600, 'Export all', 'Export All Notes as Markdown')
-    assert on_one_monitor(box) and box[0] >= 1600, box
+    dialog_box_for(app, 1600, 'Export all', 'Export All Notes as Markdown',
+                   lambda box: on_one_monitor(box) and box[0] >= 1600)
 
 
 def test_X12b_a_file_dialog_of_a_note_at_the_first_monitors_right_edge_stays_on_it(app):
-    box = dialog_box_for(app, 1600 - 420, 'File', 'Link to Files')
-    assert on_one_monitor(box) and box[0] + box[2] <= 1600, box
+    dialog_box_for(app, 1600 - 420, 'File', 'Link to Files',
+                   lambda box: on_one_monitor(box) and box[0] + box[2] <= 1600)
 
 
 def test_X12c_a_file_dialog_of_a_note_across_two_monitors_is_on_one(app):
-    box = dialog_box_for(app, 1600 - 210, 'Image', 'Insert Image')
-    assert on_one_monitor(box), box
+    dialog_box_for(app, 1600 - 210, 'Image', 'Insert Image', on_one_monitor)
 
 
 def test_T24b_the_first_notch_after_the_pointer_comes_in_scrolls_up_too(app, gnome):
@@ -176,14 +177,16 @@ def test_T24b_the_first_notch_after_the_pointer_comes_in_scrolls_up_too(app, gno
         acc, at = text_holding(note, needle)
         return Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN).y
     gnome.move(300, 400)
+    start = top_of('line 30')
     for _ in range(4):
         gnome.scroll(1)
-    before = top_of('line 30')
+    wait_until(lambda: top_of('line 30') != start, what='the note scrolled down')
+    before = steady(lambda: top_of('line 30'), what='the scroll down to end')
     # Out of the note, over another, and into it again: the first notch
     # there, up.
     gnome.move(900, 400)
     gnome.move(300, 400)
     gnome.scroll(-1)
-    settle(0.3)
-    moved = top_of('line 30') - before
+    wait_until(lambda: top_of('line 30') != before, what='the note scrolled up')
+    moved = steady(lambda: top_of('line 30'), what='the scroll up to end') - before
     assert 65 <= moved <= 90, (before, moved)

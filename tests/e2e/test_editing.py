@@ -92,8 +92,8 @@ def test_U7_slash_expand_inserts_an_expand(app, inp):
 def test_U8_slash_narrows_as_typed_and_inserts_the_date(app, inp):
     start(app, 'log ')
     inp.type('/da')
-    names = [i.get_name() for i in menu_items(app)]
-    assert names[0].startswith('Date'), names
+    wait_until(lambda: ([i.get_name() for i in menu_items(app)] or [''])[0].startswith('Date'),
+               what=lambda: f'Date first: {[i.get_name() for i in menu_items(app)]}')
     inp.key('enter')
     today = datetime.date.today().isoformat()
     assert_saved(app, f"paragraph('log {today}')")
@@ -203,7 +203,7 @@ def test_U16_find_in_all_notes_finds_a_hidden_note_and_shows_it(app, inp):
     inp.key('ctrl+f')
     inp.key('alt+a')                 # All notes
     inp.type('restart')
-    settle(0.4)
+    wait_until(lambda: all_notes_list(note) == ['k8s'], what='k8s listed')
     inp.key('enter')
     app.note('k8s')
     wait_until(lambda: saved_note(app, 'k8s').get('hidden') is False, what='k8s shown')
@@ -350,10 +350,11 @@ def test_U21_finds_toggles_stay_as_last_set(app, inp):
     settle(0.3)
     inp.key('ctrl+f')
     inp.type('Error')
-    settle(0.5)
     from tests.e2e.driver import find_all, name, role
-    results = [a for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=40)]
-    assert len(results) == 1, [name(a) for a in results]
+
+    def results():
+        return [name(a) for a in find_all(note.frame, lambda a: role(a) in ('list item', 'option'), limit=40)]
+    wait_until(lambda: len(results()) == 1, what=lambda: f'one note listed: {results()}')
     settings = json.load(open(os.path.join(app.conf, 'settings.json')))
     assert settings['find'].get('caseSensitive') and settings['find'].get('all'), settings
     assert not settings['find'].get('regex'), settings

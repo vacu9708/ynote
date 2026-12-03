@@ -8,6 +8,7 @@ text, the cursor, the selection and focus; the clipboard; the files it saves;
 and the screen's pixels. Nothing here imports Ynote, so the tests hold for
 any toolkit Ynote is built with.
 """
+import contextlib
 import gzip
 import json
 import os
@@ -37,7 +38,8 @@ def pump():
 
 
 def wait_until(check, timeout=TIMEOUT, what='condition'):
-    """Poll check() until it returns something true, and return that."""
+    """Poll check() until it returns something true, and return that. what
+    names it in the error, or what() does, as with what was seen last."""
     deadline = time.monotonic() + timeout
     while True:
         quiet()
@@ -45,8 +47,23 @@ def wait_until(check, timeout=TIMEOUT, what='condition'):
         if value:
             return value
         if time.monotonic() > deadline:
-            raise TestError(f'timed out waiting for {what}')
+            raise TestError(f'timed out waiting for {what() if callable(what) else what}')
         time.sleep(0.01)
+
+
+def steady(read, still=0.3, timeout=TIMEOUT, what='a steady value'):
+    """read()'s value once it has stayed the same for still seconds, as
+    where a view ends up once it has scrolled smoothly."""
+    deadline = time.monotonic() + timeout
+    value, since = read(), time.monotonic()
+    while time.monotonic() - since < still:
+        if time.monotonic() > deadline:
+            raise TestError(f'timed out waiting for {what}')
+        settle(0.02)
+        now = read()
+        if now != value:
+            value, since = now, time.monotonic()
+    return value
 
 
 def settle(seconds=0.3):
@@ -127,6 +144,12 @@ class Input:
         self.d.change_keyboard_mapping(self._spare, [(keysym,) * 4])
         self.d.sync()
         return self._spare, True
+
+    def where(self):
+        """Where the X server has the pointer. Under mutter, Xwayland knows
+        only where it last was over an X window, as Ynote does."""
+        p = self.d.screen().root.query_pointer()
+        return p.root_x, p.root_y
 
     def move(self, x, y):
         xtest.fake_input(self.d, X.MotionNotify, x=int(x), y=int(y))
@@ -297,12 +320,32 @@ class MutterInput(Input):
             '/org/gnome/Mutter/RemoteDesktop', 'CreateSession'), 15, 'a remote desktop session')
         self._call(self.session, 'Start')
         self._pos = None
-        # The session's first key and pointer moves are lost while it is
-        # set up.
+        # The session's first keys and pointer moves are lost while it is
+        # set up, for longer on a busy machine: moves are sent until one gets
+        # there, seen over a window of this process, as Xwayland sees the
+        # pointer only over an X window; keys after it are taken.
         self._keysym_event(XK.XK_Shift_L, True)
         self._keysym_event(XK.XK_Shift_L, False)
-        self._call(self.session, 'NotifyPointerMotionRelative', -10000.0, -10000.0)
-        time.sleep(0.3)
+        window = another_window(100, 100, 300, 200)
+        try:
+            gdk_window = window.get_window()
+            _ok, x, y = gdk_window.get_origin()
+            x, y = x + gdk_window.get_width() // 2, y + gdk_window.get_height() // 2
+
+            def taken():
+                self._call(self.session, 'NotifyPointerMotionRelative', -10000.0, -10000.0)
+                self._call(self.session, 'NotifyPointerMotionRelative', float(x), float(y))
+                end = time.monotonic() + 0.5
+                while self.where() != (x, y):
+                    if time.monotonic() > end:
+                        return False
+                    time.sleep(0.01)
+                return True
+            wait_until(taken, 15, 'the remote desktop session to take input')
+        finally:
+            window.destroy()
+            pump()
+        self._pos = (x, y)
 
     SIGNATURES = {'NotifyPointerMotionRelative': '(dd)', 'NotifyKeyboardKeysym': '(ub)',
                   'NotifyPointerAxisDiscrete': '(ui)', 'NotifyPointerButton': '(ib)'}
@@ -320,10 +363,6 @@ class MutterInput(Input):
                 return None
             raise
         return result.unpack()[0] if result and result.n_children() else True
-
-    def _where(self):
-        p = self.d.screen().root.query_pointer()
-        return p.root_x, p.root_y
 
     def move(self, x, y):
         """Put the pointer at x, y: by the way from where it is, or, when it
@@ -914,6 +953,53 @@ class App:
 
 
 # ---------------------------------------------------------------- other apps
+
+def active_title(inp):
+    """The title of the window the window manager has made active, as X
+    tells it, or None."""
+    d = inp.d
+    root = d.screen().root
+    prop = root.get_full_property(d.intern_atom('_NET_ACTIVE_WINDOW'), 0)
+    if not prop or not prop.value or not prop.value[0]:
+        return None
+    window = d.create_resource_object('window', prop.value[0])
+    try:
+        title = window.get_full_property(d.intern_atom('_NET_WM_NAME'), 0)
+    except Exception:
+        return None
+    return title.value.decode() if title else None
+
+
+def focused_text(window):
+    """The text field of window that has the keys, once it has them, as a
+    dialog's or a popup's: what is typed then goes into it."""
+    def found():
+        return next(iter(find_all(window, lambda a: a.get_state_set().contains(Atspi.StateType.FOCUSED)
+                                  and a.get_state_set().contains(Atspi.StateType.EDITABLE)
+                                  and a.get_text_iface() is not None, limit=40)), None)
+    return wait_until(found, what='a text field with the keys')
+
+
+def text_of(acc):
+    return Atspi.Text.get_text(acc, 0, Atspi.Text.get_character_count(acc))
+
+
+@contextlib.contextmanager
+def compositor():
+    """A compositing manager, xcompmgr, as a desktop has one, while the block
+    runs: once it composites the screen, owning _NET_WM_CM_S0. Under mutter,
+    which composites itself, xcompmgr leaves and mutter's is the one."""
+    proc = subprocess.Popen(['xcompmgr', '-n'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    d = xdisplay.Display()
+    atom = d.intern_atom('_NET_WM_CM_S0')
+    try:
+        wait_until(lambda: getattr(d.get_selection_owner(atom), 'id', 0), what='a compositing manager')
+        yield
+    finally:
+        proc.terminate()
+        proc.wait()
+        d.close()
+
 
 def another_window(x, y, w=240, h=160):
     """A window of another app at x, y, as the desktop on Ubuntu is one,

@@ -5,7 +5,7 @@ was started and runs the program it is given, typing into it what the test
 put in ~/typed, as a person would once the commands have run."""
 import os
 
-from tests.e2e.driver import Atspi, center, find_all, name, role, set_clipboard, settle, wait_until
+from tests.e2e.driver import Atspi, active_title, center, find_all, name, role, set_clipboard, settle, wait_until
 from tests.e2e.web import WebNote, choose, menu_items, quiet
 
 FAKE_TERMINAL = """#!/bin/sh
@@ -674,7 +674,7 @@ def test_W21_a_terminal_comes_up_over_a_note_on_top_which_is_on_top_again_once_b
     wait_until(lambda: 'a terminal' in stacking(inp)
                and stacking(inp).index('a terminal') > stacking(inp).index('test'), what='the terminal over the note')
     assert not above(inp, 'test')
-    settle(0.5)
+    wait_until(lambda: active_title(inp) == 'a terminal', what='the terminal in use')
     note.click_text(380, 300)                 # back to the note, where the terminal is not
     wait_until(lambda: above(inp, 'test'), what='the note on top again')
     assert saved_block(app) is not None and app.saved_note('test')['on_top'] is True
@@ -716,7 +716,8 @@ def color(note, block, needle, at=0):
 
 def test_W22_shell_commands_are_drawn_in_colors(app, inp):
     note = note_of(app, code(SHELL_TEXT))
-    settle(0.5)
+    # Colored once the page has drawn the block.
+    wait_until(lambda: color(note, SHELL_TEXT, 'sudo') == COLORS['keyword'], what='the colors')
     want = {('# mount', 0): 'comment', ('# as me', 3): 'comment', ('sudo', 0): 'keyword', ('mount -t', 0): 'plain',
             ('-t cifs', 0): 'plain', ('//h/w', 0): 'keyword', ('//h/w', 3): 'keyword', ('h/w', 0): 'plain',
             ('$(id', 0): 'subshell', ('id -u)', 0): 'subshell', ('for f', 0): 'keyword', ('in *', 0): 'keyword',

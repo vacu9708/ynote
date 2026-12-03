@@ -2,7 +2,7 @@
 showing a hidden note where it was. See BEHAVIORS.md."""
 import pytest
 
-from tests.e2e.driver import Gtk, pump, settle, wait_until
+from tests.e2e.driver import Gtk, active_title, pump, settle, wait_until
 from tests.e2e.web import WebNote, saved_note
 
 
@@ -48,16 +48,15 @@ def stacking(inp):
 def test_X1_a_note_on_top_stays_above_another_apps_window(app, inp):
     (t,) = started(app, note('pinned'))
     t.press('Always on top')
-    settle(0.3)
+    from tests.e2e.test_run import above
+    wait_until(lambda: above(inp, 'pinned'), what='the note kept above')
     other = Gtk.Window(title='another app')
     other.set_default_size(500, 500)
     other.move(50, 50)
     other.show_all()
     other.present()
-    pump()
-    settle(0.8)
-    pump()
     try:
+        wait_until(lambda: (pump(), 'another app' in stacking(inp))[1], what='the other window shown')
         order = stacking(inp)
         assert order.index('pinned') > order.index('another app'), order
     finally:
@@ -69,7 +68,7 @@ def three(app):
     a, b, c = started(app, note('a', x=40, y=200), note('b', x=380, y=200), note('c', x=720, y=200))
     for n in (a, b, c):
         n.click_text(10, 8)
-        settle(0.2)
+        wait_until(lambda: active(n), what=f'{n.frame.get_name()} in use')
     return a, b, c
 
 
@@ -117,23 +116,22 @@ def test_X6_alt_scroll_brings_up_stacked_notes_one_after_another(app, inp):
     stacked = [note(n, x=300 + 20 * i, y=200 + 20 * i) for i, n in enumerate('abc')]
     app.write_notes(stacked)
     app.start()
-    settle(0.5)
-    top = app.note('c')
+    for n in 'abc':
+        app.note(n)
     x, y = 520, 420                   # inside all three
     inp.move(x, y)
     inp._mods(['alt'], True)
     seen = []
     for _ in range(2):
+        before = active_title(inp)
         inp.press(5)
         inp.release(5)
-        settle(0.5)
-        d = inp.d
-        prop = d.screen().root.get_full_property(d.intern_atom('_NET_ACTIVE_WINDOW'), 0)
-        w = d.create_resource_object('window', prop.value[0])
-        seen.append(w.get_full_property(d.intern_atom('_NET_WM_NAME'), 0).value.decode())
+        # The next note up: not the one before, nor c, on top at first.
+        wait_until(lambda: active_title(inp) not in (before, None, 'c'),
+                   what=lambda: f'a step from {before}, to {active_title(inp)}')
+        seen.append(active_title(inp))
     inp._mods(['alt'], False)
     assert len(set(seen)) == 2 and 'c' not in seen, seen
-    del top
 
 
 def test_X7_letting_go_of_alt_gives_the_note_stepped_to_the_focus(app, inp):

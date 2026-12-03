@@ -158,8 +158,7 @@ def test_I10_a_find_match_in_a_code_block_is_lit(app, inp):
     before = pixels(area)
     inp.key('ctrl+f')
     inp.type('pods')
-    settle(0.4)
-    assert pixels(area) != before
+    wait_until(lambda: pixels(area) != before, what='the match lit')
 
 
 def test_I11_a_long_code_block_opens_fast_and_types_fast(app, inp):
@@ -509,12 +508,15 @@ def test_P4_all_notes_shows_each_match_with_its_note_and_line(app, inp):
     inp.key('ctrl+f')
     inp.key('alt+a')
     inp.type('needle')
-    settle(0.6)
-    texts = [name(a) for a in find_all(note.frame, lambda a: True, limit=200) if showing(a)]
-    texts += [Atspi.Text.get_text(a, 0, -1) for a in find_all(
-        note.frame, lambda a: a.get_text_iface() is not None, limit=200)]
-    joined = ' | '.join(t for t in texts if t)
-    assert 'other' in joined and 'needle' in joined and 'hidden' in joined, joined[:600]
+
+    def shown():
+        texts = [name(a) for a in find_all(note.frame, lambda a: True, limit=200) if showing(a)]
+        texts += [Atspi.Text.get_text(a, 0, -1) for a in find_all(
+            note.frame, lambda a: a.get_text_iface() is not None, limit=200)]
+        return ' | '.join(t for t in texts if t)
+    wait_until(lambda: all(w in shown() for w in ('other', 'needle', 'hidden')),
+               what=lambda: f'the match listed: {shown()[:600]}')
+    joined = shown()
     assert 'start of a long' not in joined, 'the line is cut around the match'
 
 
@@ -524,12 +526,10 @@ def test_P7_highlights_go_when_find_closes(app, inp):
     before = pixels(area)
     inp.key('ctrl+f')
     inp.type('needle')
-    settle(0.4)
-    assert pixels(area) != before
+    wait_until(lambda: pixels(area) != before, what='the match lit')
     inp.key('esc')
     note.click_text(5, 10)
-    settle(0.4)
-    assert pixels(area) == before
+    wait_until(lambda: pixels(area) == before, what='the match no longer lit')
 
 
 def test_Q1_a_long_line_wraps_at_the_notes_width(app, inp):
@@ -578,9 +578,8 @@ def test_J5_emoji_are_drawn_in_color(app, inp, emoji):
                       'x': 100, 'y': 80, 'w': 420, 'h': 300}])
     app.start()
     note = WebNote(app, app.note('test').frame)
-    settle(0.5)
     area = box(note, emoji)
-    assert colored_share(area) > 0.15, (emoji, colored_share(area))
+    wait_until(lambda: colored_share(area) > 0.15, what=lambda: f'{emoji} in color: {colored_share(area)}')
 
 
 def test_J5b_emoji_are_drawn_larger_without_making_their_line_taller(app, inp):
