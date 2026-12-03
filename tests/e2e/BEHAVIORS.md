@@ -406,6 +406,7 @@ note.
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it
 - T20 F1 shows Help: the keyboard shortcuts, made from the actions, and About, with Ynote's version and where its notes are
+- T20b Text selected in Help, a row or About, is copied with Ctrl+C
 - T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
 - T28 Quitting with a dialog open quits, and saves the notes
 - T29 Find fits a note made narrow while it is open: the box keeps room to type, and the buttons it has no room for go below it
@@ -605,5 +606,6 @@ Where no list item moves, a line is a text block, or a line of a code block.
 | A15, on an X server with no primary monitor | The containers' X server has a primary monitor: the test needs an X server of its own. |
 | W2, Ctrl+C in a Run's terminal | The fake terminal the tests use takes no keys. |
 | B16, a click on Help's project opens it | It matters too little: one path, which Ynote's other links prove (J2). |
+| T20b, Ctrl+C copies what is selected in Help | It matters too little: one key on a page that only shows text. |
 | D9, panels left out of the work area | The headless desktop has no panel. |
 | D9, a note saved off every monitor opens on one | The headless desktop keeps a window on screen itself, so a test passes without Ynote's part. |

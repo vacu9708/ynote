@@ -25,6 +25,8 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 :root.flat #menu, :root.flat .about { border-radius: 0; }
 body { font: 13.5px/1.4 var(--body); color: var(--ink); -webkit-font-smoothing: antialiased;
   user-select: none; cursor: default; }
+/* Help (F1): its rows and About are text to select and copy. */
+#menu.columns, .about { user-select: text; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; }
 .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 

@@ -243,6 +243,11 @@ class WebPopup(Gtk.Window):
             return True
         if self._typing:
             return False
+        # Ctrl+C copies what is selected on the page, as Help's text is.
+        if (event.state & Gtk.accelerator_get_default_mod_mask() == Gdk.ModifierType.CONTROL_MASK
+                and event.keyval in (Gdk.KEY_c, Gdk.KEY_C)):
+            self.view.execute_editing_command('Copy')
+            return True
         name = KEYS.get(event.keyval)
         if name is None:
             char = chr(Gdk.keyval_to_unicode(event.keyval) or 0)
