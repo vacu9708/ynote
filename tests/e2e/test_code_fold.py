@@ -748,3 +748,120 @@ def test_I28_right_on_the_second_of_two_collapsed_blocks_selected_goes_to_the_li
     inp.key('right')
     inp.type('Z')
     assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') paragraph('Z')", last_line=False)
+
+
+# ---------------------------------------------------------------- dividers
+
+def collapsed_pair_by_divider(app, inp, line_first):
+    """Two collapsed blocks and a divider with a heading below them, as
+    typed; with line_first, a line x above them."""
+    note = start(app, 'x' if line_first else '')
+    if line_first:
+        inp.key('enter')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')
+    inp.type('```')
+    inp.type('two')
+    inp.key('down')
+    inp.type('---')
+    inp.type('# Misc')
+    for title in ('A', 'B'):
+        note.press('Collapse block')
+        inp.type(title)
+        inp.key('enter')
+    head = "paragraph('x') " if line_first else ''
+    assert_saved(app, head + "code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                             "horizontal_rule() heading('Misc')", last_line=False)
+    inp.key('ctrl+end')
+    inp.key('up')
+    inp.key('home')
+    return head
+
+
+def test_I20_up_from_a_divider_selected_goes_over_the_collapsed_blocks_above_it_to_the_line_there(app, inp):
+    collapsed_pair_by_divider(app, inp, True)
+    inp.key('up')                           # the divider, selected
+    inp.key('up')                           # over both blocks, to x
+    inp.type('Z')
+    assert_saved(app, "paragraph('xZ') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "horizontal_rule() heading('Misc')", last_line=False)
+
+
+def test_I20_up_from_a_divider_selected_makes_a_line_above_collapsed_blocks_first_in_a_note(app, inp):
+    collapsed_pair_by_divider(app, inp, False)
+    inp.key('up')
+    inp.key('up')
+    inp.type('Z')
+    assert_saved(app, "paragraph('Z') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+                      "horizontal_rule() heading('Misc')", last_line=False)
+
+
+def test_I20_down_from_a_divider_selected_goes_over_the_collapsed_blocks_below_it_to_the_line_there(app, inp):
+    note = start(app, 'x')
+    inp.key('enter')
+    inp.type('---')
+    inp.type('```')
+    inp.type('one')
+    inp.key('down')
+    inp.type('```')
+    inp.type('two')
+    inp.key('down')
+    inp.type('y')
+    for title in ('A', 'B'):
+        note.press('Collapse block')
+        inp.type(title)
+        inp.key('enter')
+    assert_saved(app, "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two') paragraph('y')")
+    inp.key('ctrl+home')
+    inp.key('end')
+    inp.key('down')                         # the divider, selected
+    inp.key('down')                         # over both blocks, to y
+    inp.type('Z')
+    assert_saved(app, "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two') paragraph('Zy')")
+
+
+def expand_ending_collapsed(app, before):
+    """An expand T whose last blocks, A and B, are collapsed, with before
+    ahead of them in it, and a divider and a heading after the expand: as a
+    note of build commands is kept. The caret at the heading's start."""
+    def text(s):
+        return [{'type': 'text', 'text': s}]
+
+    def code(title, body, collapsed=True):
+        return {'type': 'code_block', 'attrs': {'title': title, 'collapsed': collapsed}, 'content': text(body)}
+    inner = [{'type': 'expand_title', 'content': text('T')}] + before + [code('A', 'one'), code('B', 'two')]
+    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360, 'doc': {
+        'type': 'doc', 'content': [{'type': 'expand', 'attrs': {'open': True}, 'content': inner},
+                                   {'type': 'horizontal_rule'}, {'type': 'heading', 'content': text('Misc')},
+                                   {'type': 'paragraph'}]}}])
+    app.start()
+    from tests.e2e.web import WebNote
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(200, 10)
+    inp = app.inp
+    inp.key('ctrl+end')
+    inp.key('up')
+    inp.key('home')
+    return note
+
+
+def test_I20_up_from_a_divider_selected_goes_over_the_collapsed_blocks_ending_an_expand_above_it(app, inp):
+    expand_ending_collapsed(app, [{'type': 'code_block', 'attrs': {'title': 'V'},
+                                   'content': [{'type': 'text', 'text': 'view'}]}])
+    inp.key('up')                           # the divider, selected
+    inp.key('up')                           # over A and B, into the open block's code
+    inp.type('Z')
+    assert_saved(app, "expand(expand_title('T') code_block['V']('viewZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
+
+
+def test_I20_up_from_a_divider_selected_goes_over_an_expands_collapsed_blocks_to_its_title(app, inp):
+    expand_ending_collapsed(app, [])
+    inp.key('up')
+    inp.key('up')
+    inp.type('Z')
+    assert_saved(app, "expand(expand_title('TZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")

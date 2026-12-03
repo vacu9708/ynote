@@ -14,7 +14,7 @@ import {schema} from './schema.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin, overChip, deleteChip} from './links.js';
-import {codeFoldPlugin, collapsedBeside, isCollapsed, selectCollapsed} from './codefold.js';
+import {codeFoldPlugin, collapsedAround, collapsedBeside, isCollapsed, selectCollapsed} from './codefold.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
@@ -359,20 +359,49 @@ function overCollapsed(dir, key) {
     const block = collapsedBeside($cursor, dir);
     if (!block) return false;
     const vertical = key === 'up' || key === 'down';
-    const beyond = pos => { const $p = state.doc.resolve(pos); return dir > 0 ? $p.nodeAfter : $p.nodeBefore; };
-    let edge = dir > 0 ? block.pos + block.node.nodeSize : block.pos;
-    while (vertical && beyond(edge) && isCollapsed(beyond(edge))) edge += dir * beyond(edge).nodeSize;
-    const next = beyond(edge);
-    if (next && (next.type === paragraph || next.type === heading)) {
-      if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, edge + dir)).scrollIntoView());
-      return true;
-    }
-    const into = vertical && next && Selection.findFrom(state.doc.resolve(edge), dir, true);
-    if (into) {
-      if (dispatch) dispatch(state.tr.setSelection(into).scrollIntoView());
-      return true;
-    }
-    return dir > 0 ? cursorAfter(state, dispatch, edge) : cursorBefore(state, dispatch, edge);
+    return pastCollapsed(state, dispatch, dir > 0 ? block.pos + block.node.nodeSize : block.pos, dir, vertical);
+  };
+}
+
+// From edge, with collapsed code blocks beyond it in dir: past all that
+// follow one another (vertical), to the line there, onto a divider as from
+// any line, into a block of another kind, or else on an empty line made.
+function pastCollapsed(state, dispatch, edge, dir, vertical) {
+  const beyond = pos => { const $p = state.doc.resolve(pos); return dir > 0 ? $p.nodeAfter : $p.nodeBefore; };
+  while (vertical && beyond(edge) && isCollapsed(beyond(edge))) edge += dir * beyond(edge).nodeSize;
+  const next = beyond(edge);
+  if (next && (next.type === paragraph || next.type === heading)) {
+    if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, edge + dir)).scrollIntoView());
+    return true;
+  }
+  const into = vertical && next && (next.type === horizontal_rule
+    ? NodeSelection.create(state.doc, dir > 0 ? edge : edge - next.nodeSize)
+    : Selection.findFrom(state.doc.resolve(edge), dir, true));
+  if (into) {
+    if (dispatch) dispatch(state.tr.setSelection(into).scrollIntoView());
+    return true;
+  }
+  return dir > 0 ? cursorAfter(state, dispatch, edge) : cursorBefore(state, dispatch, edge);
+}
+
+// Up or Down on a divider selected, with collapsed code blocks past it, or
+// the last or first of an expand's, beyond its edge: the browser went into
+// the code of the nearest, unseen, where the caret was lost and what was
+// typed went nowhere. It goes as from a line there.
+function pastSelectedDivider(dir) {
+  return (state, dispatch) => {
+    const sel = state.selection;
+    if (!(sel instanceof NodeSelection) || sel.node.type !== horizontal_rule) return false;
+    const edge = dir > 0 ? sel.to : sel.from;
+    const $edge = state.doc.resolve(edge);
+    const next = dir > 0 ? $edge.nodeAfter : $edge.nodeBefore;
+    if (next && isCollapsed(next)) return pastCollapsed(state, dispatch, edge, dir, true);
+    // Else where the browser would go: into a collapsed block's code, in
+    // an expand, say, it is the block past which the caret goes.
+    const found = Selection.findFrom($edge, dir, true);
+    const block = found instanceof TextSelection && collapsedAround(state.doc, found.head);
+    if (!block) return false;
+    return pastCollapsed(state, dispatch, dir > 0 ? block.pos : block.pos + block.node.nodeSize, dir, true);
   };
 }
 
@@ -720,7 +749,7 @@ const keys = keymap({
   'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
   'Escape': cmd.leaveTable,
   'Enter': chainCommands(cmd.toggleExpandAtTitle, cmd.splitItem, enterInExpand),
-  'ArrowDown': chainCommands(overSelectedCollapsed(1), outOfCode('down'), overCollapsed(1, 'down')),
+  'ArrowDown': chainCommands(overSelectedCollapsed(1), pastSelectedDivider(1), outOfCode('down'), overCollapsed(1, 'down')),
   'Shift-ArrowDown': chainCommands(extendInCode('down'), extendOverCollapsed(1, 'down'), extendPastDivider('down')),
   'Shift-ArrowUp': chainCommands(extendInCode('up'), extendOverCollapsed(-1, 'up'), extendPastDivider('up')),
   'Mod-Home': toNoteStart(false),
@@ -729,7 +758,7 @@ const keys = keymap({
   'ArrowLeft': chainCommands(overSelectedCollapsed(-1), collapseToEdge(-1), leftOutOfBlock, overChip(-1), overCollapsed(-1, 'left')),
   'Shift-ArrowLeft': overChip(-1, true),
   'Shift-ArrowRight': overChip(1, true),
-  'ArrowUp': chainCommands(overSelectedCollapsed(-1), outOfCode('up'), overCollapsed(-1, 'up')),
+  'ArrowUp': chainCommands(overSelectedCollapsed(-1), pastSelectedDivider(-1), outOfCode('up'), overCollapsed(-1, 'up')),
   'Backspace': chainCommands(deleteChip(-1), selectCollapsed(-1), deleteBeforeTitle, cmd.backspaceInItem, unwrapExpand, cmd.backspaceInEmptyCode,
     cmd.backspaceAtExpandStart, backspaceAfterExpand, cmd.backspaceAfterList, cmd.backspaceAfterTable),
   'Delete': chainCommands(deleteChip(1), selectCollapsed(1), deleteBeforeTitle, cmd.deleteInItem, deleteAtTitleEnd, deleteAtExpandEdge),
