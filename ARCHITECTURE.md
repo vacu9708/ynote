@@ -560,6 +560,7 @@ program with the snap's `LD_LIBRARY_PATH` fails on the base's C library.
 
 Every behavior is tested end to end in the real app, the `.deb` or the
 snap, in Ubuntu 26.04 and 22.04 containers, on GNOME's window manager run
-headless ([tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md)). The pure
+headless ([tests/e2e/BEHAVIORS.md](tests/e2e/BEHAVIORS.md)), driven
+and read as [tests/e2e/README.md](tests/e2e/README.md) shows. The pure
 modules have unit tests in `tests/`. See
 [CONTRIBUTING.md](CONTRIBUTING.md#test).

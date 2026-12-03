@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="1000" height="480" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+  <defs>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803D"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FFFFFF"/>
+  <text x="30" y="34" font-size="17" font-weight="bold" fill="#1A202C">Where each part runs</text>
+
+  <!-- Host -->
+  <rect x="30" y="60" width="260" height="390" rx="10" fill="#F1F5F9" stroke="#4A5568"/>
+  <text x="46" y="84" font-size="14" font-weight="bold" fill="#1A202C">Host machine</text>
+
+  <rect x="50" y="104" width="220" height="60" rx="6" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="160" y="128" text-anchor="middle" font-size="13" font-weight="bold" fill="#1A202C">tests/e2e/run.sh</text>
+  <text x="160" y="148" text-anchor="middle" font-size="11.5" fill="#1A202C">builds, then starts containers</text>
+
+  <rect x="50" y="214" width="220" height="60" rx="6" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="160" y="238" text-anchor="middle" font-size="13" font-weight="bold" fill="#1A202C">build-deb.sh</text>
+  <text x="160" y="258" text-anchor="middle" font-size="11.5" fill="#1A202C">dist/ynote_X.Y.Z.deb</text>
+
+  <rect x="50" y="364" width="220" height="60" rx="6" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="160" y="388" text-anchor="middle" font-size="13" font-weight="bold" fill="#1A202C">tests/e2e/out/</text>
+  <text x="160" y="408" text-anchor="middle" font-size="11.5" fill="#1A202C">logs, screenshots</text>
+
+  <line x1="160" y1="164" x2="160" y2="212" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#gray)"/>
+  <text x="170" y="193" font-size="11.5" fill="#1A202C">build the .deb</text>
+
+  <!-- Containers: two cards behind say there are several -->
+  <rect x="406" y="76" width="570" height="380" rx="10" fill="#FEF3C7" stroke="#B7791F"/>
+  <rect x="398" y="68" width="570" height="380" rx="10" fill="#FEF3C7" stroke="#B7791F"/>
+  <rect x="390" y="60" width="570" height="380" rx="10" fill="#FFFBEB" stroke="#B7791F"/>
+  <text x="406" y="84" font-size="14" font-weight="bold" fill="#1A202C">Docker container, one of several at once</text>
+  <text x="406" y="103" font-size="11.5" fill="#1A202C">Ubuntu 26.04 and 22.04 images, each test in one of them</text>
+
+  <!-- Virtual desktop -->
+  <rect x="406" y="120" width="250" height="300" rx="8" fill="#EFF6FF" stroke="#2563EB"/>
+  <text x="420" y="142" font-size="13" font-weight="bold" fill="#1A202C">Virtual desktop</text>
+  <rect x="422" y="156" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="531" y="177" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">mutter, headless</text>
+  <text x="531" y="196" text-anchor="middle" font-size="11.5" fill="#1A202C">GNOME's window manager</text>
+  <rect x="422" y="218" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="531" y="239" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">Xwayland</text>
+  <text x="531" y="258" text-anchor="middle" font-size="11.5" fill="#1A202C">a 1600×1000 screen</text>
+  <rect x="422" y="280" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="531" y="301" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">D-Bus session, AT-SPI</text>
+  <text x="531" y="320" text-anchor="middle" font-size="11.5" fill="#1A202C">accessibility bus</text>
+  <rect x="422" y="342" width="218" height="52" rx="5" fill="#FFFFFF" stroke="#4A5568"/>
+  <text x="531" y="363" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1A202C">ibus</text>
+  <text x="531" y="382" text-anchor="middle" font-size="11.5" fill="#1A202C">Korean input method</text>
+
+  <!-- Ynote and pytest -->
+  <rect x="680" y="120" width="262" height="110" rx="8" fill="#FFF7ED" stroke="#C2410C"/>
+  <text x="811" y="146" text-anchor="middle" font-size="13" font-weight="bold" fill="#1A202C">Ynote</text>
+  <text x="811" y="168" text-anchor="middle" font-size="11.5" fill="#1A202C">installed with dpkg -i from the .deb</text>
+  <text x="811" y="187" text-anchor="middle" font-size="11.5" fill="#1A202C">GTK windows, WebKitGTK pages</text>
+  <text x="811" y="206" text-anchor="middle" font-size="11.5" fill="#1A202C">a new HOME for each test</text>
+
+  <rect x="680" y="250" width="262" height="110" rx="8" fill="#F0FDF4" stroke="#15803D"/>
+  <text x="811" y="276" text-anchor="middle" font-size="13" font-weight="bold" fill="#1A202C">pytest</text>
+  <text x="811" y="298" text-anchor="middle" font-size="11.5" fill="#1A202C">this container's share of the tests</text>
+  <text x="811" y="317" text-anchor="middle" font-size="11.5" fill="#1A202C">test_*.py, driver.py</text>
+  <text x="811" y="336" text-anchor="middle" font-size="11.5" fill="#1A202C">starts, drives, and reads Ynote</text>
+
+  <text x="811" y="392" text-anchor="middle" font-size="11.5" font-style="italic" fill="#1A202C">How pytest drives Ynote: figure 2</text>
+
+  <!-- Host to container -->
+  <line x1="270" y1="134" x2="388" y2="134" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#gray)"/>
+  <text x="330" y="112" text-anchor="middle" font-size="11.5" fill="#1A202C">start, with</text>
+  <text x="330" y="126" text-anchor="middle" font-size="11.5" fill="#1A202C">its share</text>
+  <line x1="270" y1="244" x2="388" y2="244" stroke="#15803D" stroke-width="1.8" marker-end="url(#green)"/>
+  <text x="330" y="228" text-anchor="middle" font-size="11.5" fill="#1A202C">.deb, source</text>
+  <text x="330" y="264" text-anchor="middle" font-size="11.5" fill="#1A202C">read-only</text>
+  <line x1="388" y1="394" x2="272" y2="394" stroke="#15803D" stroke-width="1.8" marker-end="url(#green)"/>
+  <text x="330" y="364" text-anchor="middle" font-size="11.5" fill="#1A202C">results, and</text>
+  <text x="330" y="380" text-anchor="middle" font-size="11.5" fill="#1A202C">on a failure</text>
+  <text x="330" y="414" text-anchor="middle" font-size="11.5" fill="#1A202C">a screenshot</text>
+  <text x="330" y="430" text-anchor="middle" font-size="11.5" fill="#1A202C">and app log</text>
+
+  <!-- Legend -->
+  <line x1="410" y1="467" x2="440" y2="467" stroke="#15803D" stroke-width="1.8"/>
+  <text x="448" y="471" font-size="11.5" fill="#1A202C">files passed</text>
+  <line x1="560" y1="467" x2="590" y2="467" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="598" y="471" font-size="11.5" fill="#1A202C">a request to start or build</text>
+</svg>
