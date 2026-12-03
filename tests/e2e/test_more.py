@@ -528,6 +528,11 @@ def test_P7_highlights_go_when_find_closes(app, inp):
     inp.type('needle')
     wait_until(lambda: pixels(area) != before, what='the match lit')
     inp.key('esc')
+    # A click right after Esc reached the note before the find bar closed,
+    # and left the match selected.
+    wait_until(lambda: not any(name(b) == 'Close (Esc)' and showing(b)
+                               for b in find_all(note.frame, lambda a: True, limit=400)),
+               what='the find bar closed')
     note.click_text(5, 10)
     wait_until(lambda: pixels(area) == before, what='the match no longer lit')
 

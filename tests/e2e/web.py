@@ -17,6 +17,10 @@ def start(app, text='', at=(0, 10), **fields):
     app.write_notes([dict(NOTE, text=text, **fields)])
     app.start()
     note = WebNote(app, app.note('test').frame)
+    # A click before the page has its editor is lost, and the note then never
+    # takes keys.
+    wait_until(lambda: find_all(note.frame, lambda a: a.get_state_set().contains(Atspi.StateType.EDITABLE)
+                                and showing(a)), what='the editor')
     note.click_text(*at)
     note.wait_for_keys()
     note.app.inp.key('end')
