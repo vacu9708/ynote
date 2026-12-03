@@ -235,7 +235,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 
 ## K. Images
 
-- K1 Ctrl+V pastes an image (U15); Image… in ＋ inserts a file
+- K1 Ctrl+V pastes an image (U15), and files and folders as links (FL15); Image… in ＋ inserts a file, and the shortcuts list Ctrl+V as Paste, not under Image…
 - K2 Image files are saved in images/, and one no note uses is cleaned up
 - K3 An image taken out of a note is kept while undo can bring it back
 - K4 An image in a table cell counts as in use

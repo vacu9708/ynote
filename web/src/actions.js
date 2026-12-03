@@ -64,7 +64,7 @@ export const ACTIONS = [
   {id: 'quote', group: 'Insert', label: 'Quote', icon: 'quote', md: '> text', ...edit(cmd.toggleQuote)},
   {id: 'divider', group: 'Insert', label: 'Divider', icon: 'divider', md: '---', ...edit(cmd.insertDivider)},
   {id: 'expand', group: 'Insert', label: 'Expand', icon: 'expand', md: '/expand', ...edit(cmd.insertExpand)},
-  {id: 'image', group: 'Insert', label: 'Image…', icon: 'image', keys: ['Ctrl', 'V'],
+  {id: 'image', group: 'Insert', label: 'Image…', icon: 'image',
     run: ({post}) => { post({type: 'choose-image'}); return true; }, enabled: () => true},
   // Links to files and folders on this computer, which a click opens. Files
   // dropped on a note, or pasted from a file manager, are links too.
@@ -89,6 +89,9 @@ export const ACTIONS = [
   {id: 'leave-table', group: 'Tables', label: 'Out of the table', keys: ['Esc'], page: true},
   {id: 'undo', group: 'Undo and redo', label: 'Undo', icon: 'undo', keys: ['Ctrl', 'Z'], ...edit(undo)},
   {id: 'redo', group: 'Undo and redo', label: 'Redo', icon: 'redo', keys: ['Ctrl', '⇧', 'Z'], ...edit(redo)},
+  // Ctrl+V takes what the clipboard holds: text, an image, or files and
+  // folders copied in a file manager (as links).
+  {id: 'paste', group: 'Copy and paste', label: 'Paste text, an image, files, or folders', keys: ['Ctrl', 'V'], page: true},
   {id: 'paste-plain', group: 'Copy and paste', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V'],
     run: ({post}) => { post({type: 'edit', command: 'paste-plain'}); return true; }, enabled: () => true},
 
