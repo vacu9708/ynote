@@ -468,6 +468,16 @@ def test_I28_a_drag_up_ending_on_the_second_of_two_collapsed_blocks_takes_it_alo
     assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') paragraph('Z')")
 
 
+def selection_pixels(box):
+    """How many pixels in box are of the selection's color on the note's
+    yellow: light, and not yellow."""
+    pb = screenshot('/tmp/e2e-area.png', box)
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    return sum(1 for y in range(pb.get_height()) for x in range(pb.get_width())
+               if 150 < data[y * stride + x * n] < 230
+               and data[y * stride + x * n + 2] > data[y * stride + x * n] - 40)
+
+
 def test_I28_a_drag_ending_on_the_second_of_two_collapsed_blocks_takes_both(app, inp):
     note = two_collapsed(app, inp)
     inp.drag(char_point(note, 'x', 0), center(titles(note)[1]))
@@ -823,50 +833,6 @@ def test_I20_down_from_a_divider_selected_goes_over_the_collapsed_blocks_below_i
                       "code_block['B' collapsed]('two') paragraph('Zy')")
 
 
-def expand_ending_collapsed(app, before):
-    """An expand T whose last blocks, A and B, are collapsed, with before
-    ahead of them in it, and a divider and a heading after the expand: as a
-    note of build commands is kept. The caret at the heading's start."""
-    def text(s):
-        return [{'type': 'text', 'text': s}]
-
-    def code(title, body, collapsed=True):
-        return {'type': 'code_block', 'attrs': {'title': title, 'collapsed': collapsed}, 'content': text(body)}
-    inner = [{'type': 'expand_title', 'content': text('T')}] + before + [code('A', 'one'), code('B', 'two')]
-    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360, 'doc': {
-        'type': 'doc', 'content': [{'type': 'expand', 'attrs': {'open': True}, 'content': inner},
-                                   {'type': 'horizontal_rule'}, {'type': 'heading', 'content': text('Misc')},
-                                   {'type': 'paragraph'}]}}])
-    app.start()
-    from tests.e2e.web import WebNote
-    note = WebNote(app, app.note('test').frame)
-    note.click_text(200, 10)
-    inp = app.inp
-    inp.key('ctrl+end')
-    inp.key('up')
-    inp.key('home')
-    return note
-
-
-def test_I20_up_from_a_divider_selected_goes_over_the_collapsed_blocks_ending_an_expand_above_it(app, inp):
-    expand_ending_collapsed(app, [{'type': 'code_block', 'attrs': {'title': 'V'},
-                                   'content': [{'type': 'text', 'text': 'view'}]}])
-    inp.key('up')                           # the divider, selected
-    inp.key('up')                           # over A and B, into the open block's code
-    inp.type('Z')
-    assert_saved(app, "expand(expand_title('T') code_block['V']('viewZ') code_block['A' collapsed]('one') "
-                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
-
-
-def test_I20_up_from_a_divider_selected_goes_over_an_expands_collapsed_blocks_to_its_title(app, inp):
-    expand_ending_collapsed(app, [])
-    inp.key('up')
-    inp.key('up')
-    inp.type('Z')
-    assert_saved(app, "expand(expand_title('TZ') code_block['A' collapsed]('one') "
-                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
-
-
 # ---------------------------------------------------------------- out of a title
 
 def test_I30_up_and_down_go_out_of_a_collapsed_blocks_title_to_the_lines_around_it(app, inp):
@@ -916,3 +882,63 @@ def test_I30_a_title_changed_is_kept_as_the_caret_goes_out(app, inp):
     inp.key('down')
     inp.type('D')
     assert_saved(app, f"paragraph('x') code_block['build2' collapsed]({CODE!r}) paragraph('Dy')")
+
+
+def expand_ending_collapsed(app, before):
+    """An expand T whose last blocks, A and B, are collapsed, with before
+    ahead of them in it, and a divider and a heading after the expand: as a
+    note of build commands is kept. The caret at the heading's start."""
+    def text(s):
+        return [{'type': 'text', 'text': s}]
+
+    def code(title, body, collapsed=True):
+        return {'type': 'code_block', 'attrs': {'title': title, 'collapsed': collapsed}, 'content': text(body)}
+    inner = [{'type': 'expand_title', 'content': text('T')}] + before + [code('A', 'one'), code('B', 'two')]
+    app.write_notes([{'id': 'test', 'title': 'test', 'x': 100, 'y': 80, 'w': 420, 'h': 360, 'doc': {
+        'type': 'doc', 'content': [{'type': 'expand', 'attrs': {'open': True}, 'content': inner},
+                                   {'type': 'horizontal_rule'}, {'type': 'heading', 'content': text('Misc')},
+                                   {'type': 'paragraph'}]}}])
+    app.start()
+    from tests.e2e.web import WebNote
+    note = WebNote(app, app.note('test').frame)
+    note.click_text(200, 10)
+    inp = app.inp
+    inp.key('ctrl+end')
+    inp.key('up')
+    inp.key('home')
+    return note
+
+
+def test_I20_up_from_a_divider_selected_goes_over_the_collapsed_blocks_ending_an_expand_above_it(app, inp):
+    expand_ending_collapsed(app, [{'type': 'code_block', 'attrs': {'title': 'V'},
+                                   'content': [{'type': 'text', 'text': 'view'}]}])
+    inp.key('up')                           # the divider, selected
+    inp.key('up')                           # over A and B, into the open block's code
+    inp.type('Z')
+    assert_saved(app, "expand(expand_title('T') code_block['V']('viewZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
+
+
+def test_I20_up_from_a_divider_selected_goes_over_an_expands_collapsed_blocks_to_its_title(app, inp):
+    expand_ending_collapsed(app, [])
+    inp.key('up')
+    inp.key('up')
+    inp.type('Z')
+    assert_saved(app, "expand(expand_title('TZ') code_block['A' collapsed]('one') "
+                      "code_block['B' collapsed]('two')) horizontal_rule() heading('Misc') paragraph()")
+
+
+def test_I28_a_selection_ending_between_collapsed_blocks_in_an_expand_is_drawn_on_its_text(app, inp):
+    note = expand_ending_collapsed(app, [])
+    last = extents(titles(note)[-1])
+    x, _y, w, _h = note.box
+    below = (x + 10, last[1] + last[3] + 15, w - 20, 70)     # the divider and Misc
+    assert selection_pixels(below) < 20
+    # From right of Misc, on its line below the divider, up onto B, the first
+    # reached of two: the end stays between A and B, in the expand.
+    inp.drag((x + 200, last[1] + last[3] + 52), center(titles(note)[-1]))
+    # WebKit, the selection's end between blocks, drew no color on Misc.
+    wait_until(lambda: selection_pixels(below) > 150, what='Misc drawn selected')
+    inp.type('Z')
+    # What is typed takes the place of B and all after it, in the expand.
+    assert_saved(app, "expand(expand_title('T') code_block['A' collapsed]('one') paragraph('Z')) paragraph()")

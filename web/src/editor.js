@@ -794,17 +794,56 @@ const keys = keymap({
 // as it has no text shown for the selection's color to show on: a
 // collapsed block selected by Backspace or Delete beside it, or taken
 // whole by a selection, was not seen to be.
-const dividersSelected = new Plugin({props: {decorations(state) {
-  const {from, to, empty} = state.selection;
-  if (empty) return null;
-  const decos = [];
-  state.doc.nodesBetween(from, to, (node, pos) => {
-    if ((node.type === horizontal_rule || isCollapsed(node)) && pos >= from && pos + node.nodeSize <= to) {
-      decos.push(Decoration.node(pos, pos + node.nodeSize, {class: 'in-selection'}));
-    }
-  });
-  return decos.length ? DecorationSet.create(state.doc, decos) : null;
-}}});
+//
+// A selection with an end between blocks, as one whose end stays at a
+// collapsed block's edge, has its text drawn selected here too: WebKit,
+// given an end there, drew the color on none of it, and a line taken in
+// looked left out. Only once the button is up: drawn while a drag went on,
+// it changed the text under the browser's own selection, which then lost
+// where the drag started.
+const betweenBlocks = sel => sel instanceof TextSelection && !sel.empty
+  && (!sel.$from.parent.inlineContent || !sel.$to.parent.inlineContent);
+const pressedKey = new PluginKey('pressed');
+
+const dividersSelected = new Plugin({
+  key: pressedKey,
+  state: {
+    init: () => false,
+    apply: (tr, pressed) => { const meta = tr.getMeta(pressedKey); return meta === undefined ? pressed : meta; },
+  },
+  view(view) {
+    const doc = view.dom.ownerDocument;
+    const set = pressed => () => {
+      if (pressedKey.getState(view.state) !== pressed) view.dispatch(view.state.tr.setMeta(pressedKey, pressed));
+    };
+    const down = set(true), up = set(false);
+    doc.addEventListener('mousedown', down, true);
+    doc.addEventListener('mouseup', up, true);
+    return {destroy: () => { doc.removeEventListener('mousedown', down, true); doc.removeEventListener('mouseup', up, true); }};
+  },
+  props: {
+    decorations(state) {
+      const {from, to, empty} = state.selection;
+      if (empty) return null;
+      const drawText = betweenBlocks(state.selection) && !pressedKey.getState(state);
+      const decos = [];
+      state.doc.nodesBetween(from, to, (node, pos) => {
+        if ((node.type === horizontal_rule || isCollapsed(node)) && pos >= from && pos + node.nodeSize <= to) {
+          decos.push(Decoration.node(pos, pos + node.nodeSize, {class: 'in-selection'}));
+        }
+        if (isCollapsed(node)) return false;
+        if (drawText && node.isTextblock) {
+          const start = Math.max(from, pos + 1), end = Math.min(to, pos + node.nodeSize - 1);
+          if (end > start) decos.push(Decoration.inline(start, end, {class: 'drawn-selected'}));
+          return false;
+        }
+        return true;
+      });
+      return decos.length ? DecorationSet.create(state.doc, decos) : null;
+    },
+    attributes: state => (betweenBlocks(state.selection) && !pressedKey.getState(state) ? {class: 'selection-drawn'} : {}),
+  },
+});
 
 // A new note says what it takes: shown while the note is one empty line.
 const PLACEHOLDER = 'Type, or / for commands';

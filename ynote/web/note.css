@@ -374,6 +374,10 @@ li.done > .item-content > p { color: rgba(0, 0, 0, .45); text-decoration: line-t
 /* With cells selected, the text the pointer is over shows no selection of
    its own: the cells are what is selected. */
 .ProseMirror.ProseMirror-hideselection ::selection { background: transparent; }
+/* A selection with an end between blocks: its text drawn selected by the
+   note, as WebKit drew it on none (editor.js dividersSelected). */
+.ProseMirror.selection-drawn ::selection { background: transparent; }
+.ProseMirror .drawn-selected { background: var(--select); }
 .ProseMirror.ProseMirror-hideselection { caret-color: transparent; }
 
 .ProseMirror img { max-width: 100%; vertical-align: bottom; border-radius: 3px; }
