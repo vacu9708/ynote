@@ -116,6 +116,15 @@ def test_a_divider_links_and_escapes():
     assert st['links'] == [[4, 8, 'https://x.io']]
 
 
+def test_the_blank_line_before_a_divider_is_not_a_line_of_the_note():
+    assert from_markdown('text\n\n---\n# Misc')['text'] == 'text\n---\nMisc'
+    # After a code block too, as the fence's own line is none; code and a
+    # table's rows are left as they are.
+    assert from_markdown('```\nls\n```\n\n---')['text'] == 'ls\n---'
+    assert from_markdown('```\nls\n\n---\n```')['text'].count('\n') == 2
+    assert from_markdown('a | b\n--- | ---\n1 | 2\n\n---')['text'].endswith('\n\n---')
+
+
 def test_names_with_underscores_and_lone_stars_stay_text():
     for text in ('call __init__ now', '2 * 3 * 4', 'f(*args, **kwargs)'):
         st = from_markdown(text)
@@ -129,8 +138,8 @@ def test_a_round_trip_keeps_the_note():
 
     back = from_markdown(to_markdown(st))
 
-    # The blank line that keeps --- from making a heading is the only change.
-    assert back['text'] == text.replace('\n---', '\n\n---')
+    # The blank line that keeps --- from making a heading is not a line.
+    assert back['text'] == text
     assert spans(back, 'bold') == ['a']
     assert spans(back, 'code') == ['echo']
 

@@ -311,7 +311,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - N6 A heading or code block pasted after text starts a line of its own
 - N7 Ctrl+Shift+V pastes the text alone, without reading Markdown (V7)
 - N8 Cut and paste brings everything back, tables included (V8)
-- N9 Copying out and pasting back as Markdown gives the same note, but for a blank line before a divider
+- N9 Copying out and pasting back as Markdown gives the same note: the blank line Markdown needs before a divider is not made a line
 - N10 Names with underscores and lone stars stay text; inline code holding a backtick gets longer backticks
 
 ## O. Undo and redo

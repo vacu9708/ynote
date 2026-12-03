@@ -474,8 +474,7 @@ def test_N9_copying_out_and_pasting_back_as_markdown_gives_the_same_note(app, in
     # Not the image, which Markdown does not carry.
     wait_until(lambda: 'expand' in saved_blocks(app, 'other'), what='the paste saved')
     settle(0.8)
-    # But for the blank line Markdown needs before a divider.
-    after = saved_blocks(app, 'other').replace(' paragraph() horizontal_rule()', ' horizontal_rule()')
+    after = saved_blocks(app, 'other')
     assert after.removesuffix(' paragraph()') == before.removesuffix(' paragraph()')
 
 

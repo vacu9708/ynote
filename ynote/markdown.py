@@ -560,6 +560,33 @@ def _sections(lines):
     return out
 
 
+def _without_divider_gaps(lines):
+    """The lines without the one blank line before a divider that to_markdown
+    makes, so --- does not make the text above it a heading: it is no line of
+    the note, and pasted back it left an empty one above the divider, where
+    the caret went and seemed lost. Code, and a table's rows, are left."""
+    out = []
+    fence = None
+    for line in lines:
+        if isinstance(line, tuple):
+            out.append(line)
+            continue
+        m = _FENCE_RE.match(line)
+        if fence is not None or m:
+            if fence is None:
+                fence = m.group(1)
+            elif (line.strip() and not line.strip().lstrip(fence[0])
+                  and len(line.strip()) >= len(fence)):
+                fence = None
+            out.append(line)
+            continue
+        if (_BREAK_RE.match(line) and len(out) >= 2 and out[-1] == ''
+                and isinstance(out[-2], str) and out[-2].strip() and '|' not in out[-2]):
+            out.pop()
+        out.append(line)
+    return out
+
+
 def from_markdown(text):
     """A state for Markdown text, ready to paste into a note."""
     builder = _Builder()
@@ -567,7 +594,7 @@ def from_markdown(text):
     language = None   # the language of the fence just opened
     levels = []   # the indents of the list items open, one per level
     first = True
-    lines = _sections(text.replace('\r\n', '\n').split('\n'))
+    lines = _without_divider_gaps(_sections(text.replace('\r\n', '\n').split('\n')))
     table_columns = None   # inside a table, how many columns it has
     skip_delimiter = False
     for number, line in enumerate(lines):
