@@ -64,7 +64,7 @@ export const ACTIONS = [
   {id: 'quote', group: 'Insert', label: 'Quote', icon: 'quote', md: '> text', ...edit(cmd.toggleQuote)},
   {id: 'divider', group: 'Insert', label: 'Divider', icon: 'divider', md: '---', ...edit(cmd.insertDivider)},
   {id: 'expand', group: 'Insert', label: 'Expand', icon: 'expand', md: '/expand', ...edit(cmd.insertExpand)},
-  {id: 'image', group: 'Insert', label: 'Image…', icon: 'image',
+  {id: 'image', group: 'Insert', label: 'Image…', icon: 'image', md: '/image',
     run: ({post}) => { post({type: 'choose-image'}); return true; }, enabled: () => true},
   // Links to files and folders on this computer, which a click opens. Files
   // dropped on a note, or pasted from a file manager, are links too.
