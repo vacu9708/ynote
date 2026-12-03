@@ -262,6 +262,28 @@ def test_markdown_numbered_items_come_back_numbered():
     assert st['text'] == f'{n}one\n\t• sub\n{n}two\n{n}ten'
 
 
+def test_a_loose_numbered_list_stays_one_list():
+    # Blank lines between items, and a line indented under each, as an AI's
+    # answer has them: one list, not one list of one for each.
+    st = from_markdown('1. **One**  \n   about one\n\n2. **Two**  \n   about two\n\n3. Three')
+
+    n = NUMBER_MARKER
+    assert st['text'] == f'{n}One about one\n{n}Two about two\n{n}Three'
+    assert st['bold'] == [[2, 5], [18, 21]]
+
+
+def test_blank_lines_between_bullets_keep_the_list_whole_and_those_after_it_stay():
+    st = from_markdown('- a\n\n- b\n\ntext')
+
+    assert st['text'] == '• a\n• b\n\ntext'
+
+
+def test_an_indented_line_after_text_or_a_code_fence_in_an_item_is_not_folded():
+    assert from_markdown('text\n\n    more')['text'] == 'text\n\n    more'
+    assert from_markdown('- a\n  ```\n  x\n  ```\n- b')['text'].split('\n')[0] == '• a'
+    assert from_markdown('- a\n  ```\n  x\n  ```\n- b')['text'].count('\n') == 2
+
+
 def test_images_are_left_out_unless_asked_for():
     from ynote.config import IMAGE_ANCHOR
     from ynote.markdown import image_markdown

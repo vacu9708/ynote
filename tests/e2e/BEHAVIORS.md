@@ -310,6 +310,7 @@ of its own (`gnome.py`), as on openbox (`E2E_WM=openbox`) too · **[px]** checke
 - N3 A paste into another note keeps everything as it was (V3)
 - N4 Once another app takes the clipboard, its text is pasted, not Ynote's copy (V4)
 - N5 Markdown from another app pastes in with its formats, and a link as a link
+- N5b A numbered list pasted with blank lines between its items, or a line indented under each, stays one list, numbered in order (tests/test_markdown.py)
 - N6 A heading or code block pasted after text starts a line of its own
 - N7 Ctrl+Shift+V pastes the text alone, without reading Markdown (V7)
 - N8 Cut and paste brings everything back, tables included (V8)

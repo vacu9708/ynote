@@ -587,6 +587,59 @@ def _without_divider_gaps(lines):
     return out
 
 
+def _folded_items(lines):
+    """The lines with a list kept whole: the blank lines between its items go,
+    and a line indented under an item, which a note's item cannot hold as a
+    line of its own, goes on the item's line, so a numbered list that has
+    them is still one list, numbered 1, 2, 3, not many lists of one."""
+    out = []
+    fence = None
+    last = None     # the index in out of the item the list is at, or None
+    gap = []        # blank lines since it
+    indent = 0
+    for line in lines:
+        if isinstance(line, tuple):
+            out.extend(gap)
+            gap = []
+            last = None
+            out.append(line)
+            continue
+        m = _FENCE_RE.match(line)
+        if fence is not None or m:
+            if fence is None:
+                fence = m.group(1)
+            elif (line.strip() and not line.strip().lstrip(fence[0])
+                  and len(line.strip()) >= len(fence)):
+                fence = None
+            out.extend(gap)
+            gap = []
+            last = None
+            out.append(line)
+            continue
+        item = _ITEM_RE.match(line) or _NUMBERED_RE.match(line)
+        if item:
+            if last is None:
+                out.extend(gap)
+            gap = []
+            indent = len(item.group(1).expandtabs(4))
+            last = len(out)
+            out.append(line)
+        elif not line.strip():
+            gap.append(line)
+        elif (last is not None and len(line) - len(line.lstrip()) > indent
+              and not _HEADING_RE.match(line) and not _QUOTE_RE.match(line)
+              and not _BREAK_RE.match(line) and '|' not in line):
+            out[last] = out[last].rstrip() + ' ' + line.strip()
+            gap = []
+        else:
+            out.extend(gap)
+            gap = []
+            last = None
+            out.append(line)
+    out.extend(gap)
+    return out
+
+
 def from_markdown(text):
     """A state for Markdown text, ready to paste into a note."""
     builder = _Builder()
@@ -594,7 +647,7 @@ def from_markdown(text):
     language = None   # the language of the fence just opened
     levels = []   # the indents of the list items open, one per level
     first = True
-    lines = _without_divider_gaps(_sections(text.replace('\r\n', '\n').split('\n')))
+    lines = _folded_items(_without_divider_gaps(_sections(text.replace('\r\n', '\n').split('\n'))))
     table_columns = None   # inside a table, how many columns it has
     skip_delimiter = False
     for number, line in enumerate(lines):
