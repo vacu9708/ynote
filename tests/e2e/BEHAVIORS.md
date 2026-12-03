@@ -469,6 +469,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V17 An image copied alone, with no text beside it, goes to other apps as the picture, and pastes back into a note as the same image
 - V19 An item with a line break (G30) is copied as its text and a line under it, and pastes back as the same item
 - V20 The find bar takes what a note copied as plain text, without its Markdown, and what another app copied as it is
+- V21 Text copied within one line, a word of a table's cell or part of a line, goes out as that text alone, not as a one-cell table or an item; a whole line keeps what it is
 - V18 Lines copied from the end of an expand's title into its lines go out as those lines
 
 ## W. Running commands

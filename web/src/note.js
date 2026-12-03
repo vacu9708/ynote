@@ -241,6 +241,23 @@ function copied(state) {
       && $to.pos < $from.after(-1)) {
     return doc.slice($from.after(), $to.pos);
   }
+  // Text within one line of a table's cell, or part of a line, goes out as
+  // that text alone, not as a one-cell table, or an item, or a heading: the
+  // clipboard of other apps got `| word |` and `- word`. A whole line keeps
+  // what it is, as a list item copied to paste as one.
+  if (selection instanceof TextSelection && $from.sameParent($to)
+      && ($from.parent.type === schema.nodes.paragraph || $from.parent.type === schema.nodes.heading)) {
+    const whole = $from.parentOffset === 0 && $to.parentOffset === $from.parent.content.size;
+    let inCell = false;
+    for (let d = $from.depth; d > 0; d--) {
+      const name = $from.node(d).type.name;
+      if (name === 'table_cell' || name === 'table_header') inCell = true;
+    }
+    if (!whole || inCell) {
+      const line = schema.nodes.paragraph.create(null, doc.slice($from.pos, $to.pos).content);
+      return new Slice(Fragment.from(line), 1, 1);
+    }
+  }
   // A selection from the very end of a block, as of code, as Shift+Up from
   // below a divider ends it, or to the very start of one holds none of that
   // block: an empty code block, or line, went along. Only a code block's

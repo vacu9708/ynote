@@ -358,3 +358,19 @@ def test_V20_the_find_bar_takes_what_a_note_copied_as_plain_text(app, inp):
     set_clipboard('**other**')
     inp.key('ctrl+v')
     wait_until(lambda: find_box_text(note) == '**other**', what=lambda: f'as it is: {find_box_text(note)!r}')
+
+
+def test_V21_text_copied_within_a_line_goes_out_as_that_text_alone(app, inp):
+    from tests.e2e.test_more import box
+    note = start(app, 'one two\n\ufffc', at=(200, 10),
+                 tables=[{'offset': 8, 'rows': [[{'text': 'k'}, {'text': 'Out of the table'}],
+                                                [{'text': 'a'}, {'text': 'b'}]]}])
+    # A word of a cell is not a table.
+    x, y, w, h = box(note, 'table')
+    inp.click(x + w // 2, y + h // 2, count=2)
+    assert copied(app, inp) == 'table'
+    # A word of a line, not the whole line.
+    note.click_text(200, 10)
+    inp.key('home')
+    inp.key('ctrl+shift+Right')
+    assert copied(app, inp) == 'one'
