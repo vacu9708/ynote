@@ -49,6 +49,40 @@ export function pointAt(view, {text, to, nth}) {
   return {ok: true};
 }
 
+export const pointRange = state => pointKey.getState(state);
+
 export function pointNone(view) {
   view.dispatch(view.state.tr.setMeta(pointKey, null));
+}
+
+// What the user selected for a reply (`ynote wait`, reply.js): lit as what an
+// agent points at is, while the user writes in the reply box, which takes
+// the selection away from the text. It follows the text as it is edited, and
+// goes once the reply is sent, or the user takes it away.
+const quoteKey = new PluginKey('replyQuote');
+
+export const quotePlugin = new Plugin({
+  key: quoteKey,
+  state: {
+    init: () => null,
+    apply(tr, value) {
+      const meta = tr.getMeta(quoteKey);
+      if (meta !== undefined) return meta;
+      if (!value || !tr.docChanged) return value;
+      const from = tr.mapping.map(value.from, 1), to = tr.mapping.map(value.to, -1);
+      return from < to ? {from, to} : null;
+    },
+  },
+  props: {
+    decorations(state) {
+      const range = quoteKey.getState(state);
+      return range ? DecorationSet.create(state.doc, [Decoration.inline(range.from, range.to, {class: 'agent-point'})]) : null;
+    },
+  },
+});
+
+export const quoteRange = state => quoteKey.getState(state);
+
+export function setQuote(view, range) {
+  view.dispatch(view.state.tr.setMeta(quoteKey, range).setMeta('addToHistory', false));
 }

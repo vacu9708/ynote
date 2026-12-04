@@ -369,6 +369,7 @@ Typed through ibus with its Korean engine, as on a Korean desktop.
 - S11 Korean typed in Hidden notes' field finds a Korean title, and Enter, while it is composed, shows the note
 - S12 A Korean title names a code block, Enter ending what is composed
 - S13 Korean typed at the end of inline code goes after it, or in it once Left or Right put the caret in it (E19)
+- S14 Enter while Korean is composed in the reply box of `ynote wait` sends the reply whole, the last syllable too, and leaves nothing behind (AG29)
 
 ## T. A note's bars, menus, and find
 
@@ -625,6 +626,14 @@ AI agent such as Claude Code runs them.
 - AG26 `ynote new` takes `--size`, `--snap`, and `--beside` another note
 - AG27 A note `ynote new` makes, with no note of Ynote open, shows in front of the window in use, which keeps the focus (GNOME)
 - AG28 `ynote select` lights a place in a note and scrolls to it without taking the focus, as `ynote current` reads it back selected, asks for `--nth` when the text is in several places, runs to the end of `--to`, and says when the text is not there
+- AG29 `ynote wait` shows a reply box below the note's text, under its `--ask` question, without taking the focus; what is written there, pasted as text, with Shift+Enter for a new line, Enter sends, and the box goes
+- AG30 A reply carries what was selected in the note when the box was clicked, lit while the user writes, unless they leave it out
+- AG31 A choice of `ynote wait --choices` is a button in the reply box that sends the reply at once, with what was written, and goes with the box; a box ticked in the note is the note's own and sends nothing, but shows among the changes with the lines the user added and after which line; an edit `ynote` makes meanwhile is not the user's
+- AG32 A wait ends unanswered, the box gone, when its `--timeout` is up or the user hides the note; a second wait on the same note is refused
+- AG33 A small or collapsed note waited on is expanded and grown, so its reply box, Send, and the choices show wholly inside it, the question cut short
+- AG35 The reply box of `ynote wait` takes room from the text without hiding what the user was reading: a note scrolled to its end stays at its end as the box comes up and as what is written makes it taller, and what an agent pointed at stays in view
+- AG36 An image selected goes with a reply to `ynote wait` as the image's Markdown, and the line above the box names it, `[image name]`, as it has no text to show
+- AG37 A wait has no time limit unless `--timeout` gives one, and ends, the box gone, when the command that waits is stopped, so the note can be waited on again
 
 ## TB. The toolbar
 

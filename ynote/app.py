@@ -560,6 +560,7 @@ class PostItApp(Gtk.Application):
 
     def delete_note(self, note_id: str):
         if note_id in self.notes:
+            self.agent.note_left(self.notes[note_id], 'deleted')
             self.notes.pop(note_id).destroy()
         if self.runs:
             self.runs.release(note_id)

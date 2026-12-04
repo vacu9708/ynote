@@ -14,6 +14,7 @@ import {TextSelection} from 'prosemirror-state';
 import {closeHistory} from 'prosemirror-history';
 import {Transform} from 'prosemirror-transform';
 import {pointAt, pointNone} from './point.js';
+import {setupReply} from './reply.js';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -23,7 +24,10 @@ function post(message) {
 
 let loading = false;
 const editor = createEditor(document.getElementById('editor'), {
-  onChange: doc => { if (!loading) post({type: 'changed', doc: doc.toJSON()}); },
+  onChange: doc => {
+    if (loading) return;
+    post({type: 'changed', doc: doc.toJSON()});
+  },
   onOpenLink: url => post({type: 'open-link', url}),
   onCopy: text => post({type: 'copy-text', text}),
   onRun: pos => runBlock(editor.view, post, pos),
@@ -33,6 +37,7 @@ const editor = createEditor(document.getElementById('editor'), {
   onClipboard: command => clipboard(command),
 });
 const chrome = setupChrome(editor, post);
+const reply = setupReply(editor, post);
 
 // Drawn once, a frame later: the window, kept clear till then, shows. A
 // note made ahead loads hidden, and is drawn when it is shown. Each time the
@@ -144,7 +149,7 @@ window.ynote = {
           const tr = closeHistory(state.tr).replace(start, endA, next.slice(start, endB));
           // A slice that does not fit as it was cut goes in whole.
           if (!withoutLostBold(tr.doc).eq(withoutLostBold(next))) tr.replaceWith(0, tr.doc.content.size, next.content);
-          editor.view.dispatch(tr);
+          reply.byAgent(() => editor.view.dispatch(tr));
         }
       }
     } catch (e) {
@@ -168,6 +173,11 @@ window.ynote = {
     }
     post({type: 'agent-selection', id, fragment, caret});
   },
+
+  // The reply box, for `ynote wait`, and a paste into it.
+  agentWait(id, ask, choices) { reply.wait(id, ask, choices); },
+  agentEndWait() { reply.end(); },
+  pasteReply(text) { reply.paste(text); },
 
   // Point at a place in the note, or stop pointing, for `ynote select`.
   agentPoint(id, request) {

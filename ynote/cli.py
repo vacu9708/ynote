@@ -56,6 +56,13 @@ its id when titles repeat. Markdown and code are read from standard input.
                            --nth chooses one of several places. It ends when the user
                            selects or edits something else
   select NOTE --clear      stop pointing
+  wait NOTE [--ask TEXT] [--choices WORD ...] [--timeout SECONDS]
+                           wait for the user's reply in a note on screen: a box below its
+                           text, shown while waiting, with TEXT above it and a button for
+                           each WORD, takes what they write; Enter, or a button, sends it,
+                           with what they selected in the note, and how they changed the
+                           note. Waits as long as it takes, unless --timeout; stopping the
+                           command ends the wait and takes the box away
   info NOTE                how a note is: state, pinned, collapsed, color, text size,
                            place and size, the screen's work area
   set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N] [PLACE]
@@ -120,6 +127,11 @@ def _parser():
     select.add_argument('--to')
     select.add_argument('--nth', type=int)
     select.add_argument('--clear', action='store_true', default=None)
+    wait = commands.add_parser('wait')
+    wait.add_argument('note')
+    wait.add_argument('--ask')
+    wait.add_argument('--choices', nargs='+', metavar='WORD')
+    wait.add_argument('--timeout', type=int)
     commands.add_parser('info').add_argument('note')
     look = commands.add_parser('set')
     look.add_argument('note')
@@ -173,6 +185,34 @@ def install_skill():
     print(f'Installed the Ynote skill for Claude Code: {target}')
 
 
+def _print_reply(reply):
+    """What the user replied, in sections an agent reads: the choice they
+    pressed, what they wrote, what they selected, then each change they made
+    to the note."""
+    if reply.get('choice'):
+        print(f"chose: {reply['choice']}")
+    if reply['text'] or not reply.get('choice'):
+        print('reply:')
+        print(reply['text'] or '(nothing written: Enter alone)')
+    if reply.get('quote'):
+        print('selected:')
+        print(reply['quote'])
+    for change in reply['changes']:
+        kind = change['kind']
+        if kind in ('ticked', 'cleared'):
+            print(f"{kind}: {change['line']}")
+        elif kind == 'added':
+            after = change['after']
+            print('added at the top:' if after is None else f'added after the line {after}:')
+            print('\n'.join(change['lines']))
+        elif kind == 'changed':
+            print('changed:')
+            print('\n'.join(['- ' + line for line in change['from']] + ['+ ' + line for line in change['to']]))
+        else:
+            print('removed:')
+            print('\n'.join(change['lines']))
+
+
 def main(args):
     options = _parser().parse_args(args)
     command = options.command
@@ -186,7 +226,13 @@ def main(args):
     elif command == 'code':
         text = _input('code')
         request['text'] = text[:-1] if text.endswith('\n') else text
-    reply = _call(request)
+    if command != 'wait':
+        wait = CALL_TIMEOUT_MS
+    elif options.timeout:
+        wait = options.timeout * 1000 + CALL_TIMEOUT_MS
+    else:
+        wait = 2 ** 31 - 1   # as long as it takes
+    reply = _call(request, wait)
 
     if command == 'notes':
         for note in reply['notes']:
@@ -207,6 +253,8 @@ def main(args):
             if isinstance(value, list):
                 value = ' '.join(str(part) for part in value)
             print(f'{key}\t{str(value).lower() if isinstance(value, bool) else value}')
+    elif command == 'wait':
+        _print_reply(reply)
     elif command == 'select':
         print('Cleared' if options.clear else 'Pointed')
     elif command == 'current':

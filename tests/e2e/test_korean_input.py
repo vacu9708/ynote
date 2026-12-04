@@ -292,3 +292,25 @@ def test_S11_enter_ends_korean_typed_in_hidden_notes_and_shows_the_note(app, inp
     wait_until(lambda: cards(app) == ['카메라'], what='the Korean title alone')
     inp.key('enter')
     app.note('카메라')
+
+
+def test_S14_enter_ends_korean_in_the_reply_box_and_sends_it_whole(app, inp):
+    from tests.e2e.driver import center
+    from tests.e2e.test_agent import finished, reply_box, ynote, ynote_later
+    x, y = start(app, 'parse makes tokens')
+    note = WebNote(app, app.note('test').frame)
+    waiting = ynote_later(app, 'wait', 'test')
+    box = reply_box(note)
+    inp.click(*center(box))
+    quiet()
+    inp.hangul()
+    inp.type('xhzms')                     # 토큰
+    inp.type(' ')
+    inp.type('dkssud')                    # 안녕, still being composed
+    inp.key('enter')
+    inp.hangul()
+    out, err = finished(waiting)
+    assert out == 'reply:\n토큰 안녕\n', (out, err)
+    reply_box(note, shown=False)
+    # Nothing of it is left behind, in the box or in the note.
+    assert ynote(app, 'read', 'test').stdout == 'parse makes tokens\n'

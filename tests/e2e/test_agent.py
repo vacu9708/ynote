@@ -6,8 +6,8 @@ import subprocess
 
 from gi.repository import GdkPixbuf
 
-from tests.e2e.driver import name, quiet, wait_until
-from tests.e2e.web import WebNote, assert_saved, saved_note, start, text_holding
+from tests.e2e.driver import Atspi, center, extents, find_all, name, quiet, set_clipboard, settle, showing, wait_until
+from tests.e2e.web import WebNote, assert_saved, saved_note, start, text_holding, text_shown
 
 # A note with what a note holds, as `ynote read` writes it.
 BRING_UP = '''# Camera bring-up
@@ -63,6 +63,29 @@ def ynote(app, *args, stdin=None, ok=True):
                           timeout=60, cwd=app.home, env=dict(os.environ, HOME=app.home, **app.env))
     assert (done.returncode == 0) == ok, (done.returncode, done.stdout, done.stderr)
     return done
+
+
+def ynote_later(app, *args):
+    """Start `ynote args`, which waits for an answer, as a process to finish."""
+    return subprocess.Popen(app.command + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, cwd=app.home, env=dict(os.environ, HOME=app.home, **app.env))
+
+
+def finished(process):
+    """What a process started by ynote_later() printed, once it is done; the
+    tests' events pumped meanwhile, as the clipboard they hold is served."""
+    wait_until(lambda: process.poll() is not None, timeout=30, what='the command to finish')
+    return process.stdout.read(), process.stderr.read()
+
+
+def reply_box(note, shown=True):
+    """The reply box of `ynote wait`, once it shows, or None once it does not."""
+    def box():
+        found = [a for a in find_all(note.frame, lambda a: name(a) == 'Reply') if showing(a)]
+        if shown:
+            return found[0] if found else None
+        return not found
+    return wait_until(box, what='the reply box' if shown else 'the reply box gone')
 
 
 def web_note(app, title):
@@ -429,3 +452,236 @@ def test_AG28_select_points_at_text_scrolls_to_it_and_current_reads_it_back(app)
     wait_until(lambda: 'line 7' in ynote(app, 'current').stdout, what='the range selected')
     assert 'not in the note' in ynote(app, 'select', 'Long', 'nothing here', ok=False).stderr
     ynote(app, 'select', 'Long', '--clear')
+
+
+
+LESSON = '- [ ] Got it\n\nparse makes tokens\n\nrun reads them\n'
+
+
+def test_AG29_wait_shows_a_reply_box_under_the_question_and_enter_sends_what_is_written(app):
+    start(app)
+    ynote(app, 'new', 'Lesson', stdin=LESSON)
+    note = web_note(app, 'Lesson')
+    waiting = ynote_later(app, 'wait', 'Lesson', '--ask', 'Does parse make sense?')
+    box = reply_box(note)
+    text_holding(note, 'Does parse make sense?')
+    # Shown without the focus: the window in use keeps it.
+    assert not note.frame.get_state_set().contains(Atspi.StateType.ACTIVE)
+    app.inp.click(*center(box))
+    quiet()
+    app.inp.type('What is a ')
+    set_clipboard('token')
+    app.inp.key('ctrl+v')
+    quiet()
+    app.inp.type('?')
+    app.inp.key('shift+enter')
+    app.inp.type('Show one')
+    app.inp.key('enter')
+    out, err = finished(waiting)
+    assert waiting.returncode == 0 and out == 'reply:\nWhat is a token?\nShow one\n', (out, err)
+    reply_box(note, shown=False)
+
+
+def test_AG30_a_reply_carries_what_was_selected_in_the_note_unless_it_is_left_out(app):
+    start(app)
+    ynote(app, 'new', 'Lesson', stdin=LESSON)
+    note = web_note(app, 'Lesson')
+    waiting = ynote_later(app, 'wait', 'Lesson')
+    box = reply_box(note)
+    # The line 'parse makes tokens' selected, then the box clicked: the
+    # selection stays lit, and goes with the reply.
+    acc, at = text_holding(note, 'parse makes tokens')
+    ext = Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN)
+    app.inp.click(ext.x + 2, ext.y + ext.height // 2)
+    quiet()
+    app.inp.key('shift+end')
+    app.inp.click(*center(box))
+    quiet()
+    note.button('Leave the selection out')
+    app.inp.key('enter')
+    out, err = finished(waiting)
+    assert out == 'reply:\n(nothing written: Enter alone)\nselected:\nparse makes tokens\n', (out, err)
+    # Left out, it does not go.
+    waiting = ynote_later(app, 'wait', 'Lesson')
+    box = reply_box(note)
+    app.inp.click(ext.x + 2, ext.y + ext.height // 2)
+    quiet()
+    app.inp.key('shift+end')
+    app.inp.click(*center(box))
+    quiet()
+    note.press('Leave the selection out')
+    app.inp.click(*center(box))
+    app.inp.type('ok')
+    app.inp.key('enter')
+    out, err = finished(waiting)
+    assert out == 'reply:\nok\n', (out, err)
+
+
+def test_AG31_a_choice_pressed_sends_at_once_with_what_was_written_and_the_boxes_of_the_note_are_its_own(app):
+    start(app)
+    ynote(app, 'new', 'Lesson', stdin=LESSON)
+    note = web_note(app, 'Lesson')
+    waiting = ynote_later(app, 'wait', 'Lesson', '--choices', 'Got it', 'Again, slowly')
+    box = reply_box(note)
+    # An edit of the agent's while it waits is not the user's.
+    ynote(app, 'append', 'Lesson', stdin='a note of the agent\n')
+    # A note made by a command has no focus: its title bar is clicked first.
+    x, y, _w, _h = note.box
+    app.inp.click(x + 100, y + 15)
+    quiet()
+    # A box of the note ticked is the note's own, not a reply.
+    note.click_text(0, 10)
+    quiet()
+    assert waiting.poll() is None
+    acc, at = text_holding(note, 'parse makes tokens')
+    ext = Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN)
+    app.inp.click(ext.x + 300, ext.y + ext.height // 2)
+    quiet()
+    app.inp.key('end')
+    app.inp.key('enter')
+    app.inp.type('Why tokens?')
+    text_shown(note, 'Why tokens?')
+    app.inp.click(*center(box))
+    app.inp.type('Slower, please')
+    note.press('Again, slowly')
+    out, err = finished(waiting)
+    assert out == ('chose: Again, slowly\nreply:\nSlower, please\n'
+                   'ticked: Got it\nadded after the line parse makes tokens:\nWhy tokens?\n'), (out, err)
+    reply_box(note, shown=False)
+    # A choice alone is the whole reply, and the choices go with the box.
+    waiting = ynote_later(app, 'wait', 'Lesson', '--choices', 'Got it')
+    reply_box(note)
+    note.press('Got it')
+    out, err = finished(waiting)
+    # What the user changed before this wait is not told again.
+    assert out == 'chose: Got it\n', (out, err)
+    reply_box(note, shown=False)
+    assert 'Got it' not in note.buttons()
+    assert 'different words' in ynote(app, 'wait', 'Lesson', '--choices', 'a', 'a', ok=False).stderr
+
+
+def test_AG32_a_wait_ends_unanswered_when_its_time_is_up_or_the_note_is_hidden(app):
+    start(app)
+    ynote(app, 'new', 'Lesson', stdin=LESSON)
+    note = web_note(app, 'Lesson')
+    out = ynote(app, 'wait', 'Lesson', '--timeout', '2', ok=False)
+    assert 'did not reply within 2 seconds' in out.stderr
+    reply_box(note, shown=False)
+    waiting = ynote_later(app, 'wait', 'Lesson')
+    reply_box(note)
+    assert 'already' in ynote(app, 'wait', 'Lesson', ok=False).stderr
+    ynote(app, 'hide', 'Lesson')
+    out, err = finished(waiting)
+    assert waiting.returncode == 1 and 'hid the note' in err, (out, err)
+    ynote(app, 'show', 'Lesson')
+    reply_box(web_note(app, 'Lesson'), shown=False)
+
+
+def test_AG37_a_wait_has_no_time_limit_but_ends_with_its_command_and_the_box_goes(app):
+    start(app)
+    ynote(app, 'new', 'Lesson', stdin=LESSON)
+    note = web_note(app, 'Lesson')
+    # The command is stopped, as the agent stops one it no longer waits on:
+    # the box goes with it, and the note can be waited on again.
+    waiting = ynote_later(app, 'wait', 'Lesson')
+    reply_box(note)
+    waiting.kill()
+    finished(waiting)
+    reply_box(note, shown=False)
+    waiting = ynote_later(app, 'wait', 'Lesson')
+    reply_box(note)
+    ynote(app, 'hide', 'Lesson')
+    finished(waiting)
+
+
+def test_AG33_a_small_note_waited_on_grows_to_show_its_reply_box_whole(app):
+    start(app)
+    ynote(app, 'new', 'Tiny', '--size', '180', '120', stdin='parse makes tokens\n')
+    note = web_note(app, 'Tiny')
+    ynote(app, 'set', 'Tiny', '--collapse')
+    waiting = ynote_later(app, 'wait', 'Tiny', '--choices', 'Got it', 'Again, slowly', 'A choice with a long name',
+                          '--ask', 'A question long enough to need more than one line '
+                          'in a narrow note, and more than three lines too, so it is cut short')
+    box = reply_box(note)
+    wait_until(lambda: saved_titled(app, 'Tiny')['h'] >= 294 and not saved_titled(app, 'Tiny').get('collapsed'),
+               what='the note grown and expanded')
+    wx, wy, ww, wh = note.box
+    for part in (box, note.button('Send (Enter)'), note.button('Got it'), note.button('A choice with a long name')):
+        x, y, w, h = extents(part)
+        assert wx <= x and x + w <= wx + ww and wy <= y and y + h <= wy + wh, (extents(part), note.box)
+    app.inp.click(*center(box))
+    app.inp.type('ok')
+    app.inp.key('enter')
+    finished(waiting)
+
+
+def lit_rows(note):
+    """The screen rows, from the note's top, that hold the blue an agent
+    points with, in the text above the reply box: what is seen, as the
+    accessibility tree reports text hidden under the box where it is."""
+    from tests.e2e.driver import screenshot
+    x, y, w, h = note.box
+    pb = screenshot('/tmp/e2e-lit.png', (x, y, w, h))
+    n, stride, data = pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
+    rows = set()
+    for row in range(pb.get_height()):
+        for col in range(0, pb.get_width(), 2):
+            i = row * stride + col * n
+            r, g, b = data[i], data[i + 1], data[i + 2]
+            if abs(r - 0x8C) < 14 and abs(g - 0xC8) < 14 and b > 0xF0:
+                rows.add(row)
+                break
+    return rows
+
+
+def test_AG35_the_reply_box_shows_below_the_end_of_a_note_scrolled_to_its_end_without_hiding_it(app):
+    start(app)
+    lines = [f'line {i}' for i in range(60)] + ['the last line']
+    ynote(app, 'new', 'Long', '--size', '420', '300', stdin='\n'.join(lines) + '\n')
+    note = web_note(app, 'Long')
+    ynote(app, 'select', 'Long', 'the last line')
+    wait_until(lambda: lit_rows(note), what='the last line lit')
+    waiting = ynote_later(app, 'wait', 'Long', '--ask', 'Clear?', '--choices', 'Yes')
+    box = reply_box(note)
+    # Still in view above the box, with its question and choices.
+    wait_until(lambda: lit_rows(note), what='the last line still in view above the reply box')
+    app.inp.click(*center(box))
+    # What is typed in the box, making it taller, does not hide it either.
+    for part in ('a', 'b', 'c'):
+        app.inp.type(part)
+        app.inp.key('shift+enter')
+    app.inp.type('d')
+    settle(0.5)
+    wait_until(lambda: lit_rows(note), what='the last line in view above the taller box')
+    note.press('Yes')
+    finished(waiting)
+
+
+def test_AG36_an_image_selected_goes_with_the_reply_and_the_box_names_it(app):
+    start(app)
+    path = image_file(app)
+    ynote(app, 'new', 'Figure', stdin=f'The board:\n\n![board]({path})\n\nafter\n')
+    note = web_note(app, 'Figure')
+    shown = wait_until(lambda: next(iter(find_all(note.frame, lambda a: a.get_role_name() == 'image' and showing(a))), None),
+                       what='the image shown')
+    images = os.path.join(app.conf, 'images')
+    copy = next(iter(os.listdir(images)))
+    waiting = ynote_later(app, 'wait', 'Figure')
+    box = reply_box(note)
+    app.inp.click(*center(shown))
+    quiet()
+    app.inp.click(*center(box))
+    quiet()
+    # The line above the box says what is selected: the image has no text.
+    def said(a):
+        if not showing(a):
+            return False
+        try:
+            text = Atspi.Text.get_text(a, 0, -1)
+        except Exception:
+            text = ''
+        return '[image board]' in ' '.join((name(a) or '', a.get_description() or '', text or ''))
+    wait_until(lambda: find_all(note.frame, said), what='the selection line naming the image')
+    app.inp.key('enter')
+    out, err = finished(waiting)
+    assert out == f'reply:\n(nothing written: Enter alone)\nselected:\n![board]({images}/{copy})\n', (out, err)

@@ -1,6 +1,6 @@
 ---
 name: ynote
-description: Work in the user's Ynote sticky notes with the `ynote` command, when they mention Ynote or their notes, or ask to look something up in them or put something into them, such as a command, a summary, a table, or an image; also to read what they have selected, insert under a heading, pin, color, collapse, hide, archive, or delete a note.
+description: Work in the user's Ynote sticky notes with the `ynote` command, when they mention Ynote or their notes, or ask to look something up in them or put something into them, such as a command, a summary, a table, or an image; also to read what they have selected, insert under a heading, pin, color, place, collapse, hide, archive, or delete a note; and to explain something step by step in a note, with diagrams, pointing at lines, and waiting for the user's reply there.
 allowed-tools: Bash(ynote:*)
 ---
 
@@ -60,6 +60,36 @@ Keep the screen tidy, as the user sees every note you make:
   placed beside the one they use, and need not be moved; give it a `--size`
   when it holds a table or a long listing, and tell the user its title.
 
+## Explaining step by step
+
+A note is a page you can work on while the user reads it, which a terminal
+is not. To explain something, such as what some code does, build the
+explanation in a note one step at a time, and let the user answer in it:
+
+1. Make the note, sized for what it will hold, and write the first step:
+   what it is, links to the files (`[main.cpp](/path/to/main.cpp)`), a code
+   block of the part that matters.
+2. A diagram says more than words for structure and flow: write an SVG file
+   and put it in as an image, `![Call flow](/path/to/flow.svg)`. Draw it for
+   the note's paper, dark text on light shapes, and size the note to it
+   (`ynote set NOTE --size`, or `--snap` for half the screen).
+3. Point at what the user should look at (`ynote select`).
+4. `ynote wait NOTE --ask "..." --choices "Got it" "Again, slowly"` with a
+   short question, run in the background so the conversation stays free; the
+   user may answer there or in the terminal. It waits as long as it takes,
+   so the user is not hurried; to stop waiting, stop the command and the
+   box goes. The box shows the moment it is run: write the whole step into
+   the note, and point at it, first, as the user would otherwise face a
+   question about an empty note. The reply box shows below the text with a
+   button for each choice, for the quick answers, and goes once it is sent.
+   Do not put such answers in the note as boxes: a box ticked there is the
+   note's own and sends nothing.
+5. Read what comes back: the choice they pressed, a reply, what the user selected, the lines they
+   wrote into the note and after which line. Something selected with
+   nothing written is unclear: ask what they want of it. Then add the next
+   step with `ynote append` or `insert`, scroll to it with `select`, and
+   wait again.
+
 ## Commands
 
 A note is named by its title, or by its id when titles repeat
@@ -83,6 +113,7 @@ A note is named by its title, or by its id when titles repeat
 | `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
 | `ynote select NOTE TEXT [--to TEXT] [--nth N]` | Points at TEXT in a note on screen: lit in blue, scrolled to, and selected up to the end of `--to` when given. The note does not take the focus. TEXT is as the note shows it, without Markdown marks, within one line; `--nth` chooses one of several places |
 | `ynote select NOTE --clear` | Stops pointing |
+| `ynote wait NOTE [--ask TEXT] [--choices WORD ...] [--timeout SECONDS]` | Waits for the user's reply in a note on screen: a box below its text, under TEXT, takes what they write, and Enter sends it; each WORD (up to 6, 40 characters each) is a button that sends at once, with what is written. Reply box, text, and buttons go once sent: none stays in the note. Prints `chose:` and the word pressed, `reply:` and what they wrote, `selected:` and what they had selected in the note, then each change they made to it (`added after the line ...:`, `changed:`, `ticked:`, `cleared:`, `removed:`). Waits as long as it takes: no time limit unless `--timeout` gives one, so the user may take their time on a hard step. It fails when they hide or delete the note, or when the time is up; stopping the command (as with Ctrl+C) ends the wait and takes the box away |
 | `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size, place and size, and the work area of its screen |
 | `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32), and PLACE |
 

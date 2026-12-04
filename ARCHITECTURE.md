@@ -67,14 +67,14 @@ flowchart LR
 | --- | --- |
 | `ynote.py`, `ynote/main.py` | Entry point. Handles `--version` and the `ynote` commands (`cli.py`), selects GTK's X11 backend, then runs `PostItApp`. |
 | `ynote/cli.py` | The `ynote` commands that read and change the notes of the running Ynote, for an AI agent such as Claude Code: each one request to `agent.py`. Also installs the skill, `ynote/skill/SKILL.md`, that teaches Claude Code the commands. |
-| `ynote/agent.py` | `Agent`, the D-Bus object the commands call: a note as Markdown, and Markdown made into a note's content, which its page puts in; the note last in use with its selection (`current`); how a note looks, which its window sets (`set`, `info`); the archive. |
+| `ynote/agent.py` | `Agent`, the D-Bus object the commands call: a note as Markdown, and Markdown made into a note's content, which its page puts in; the note last in use with its selection (`current`); how a note looks, and where it is, which its window sets (`set`, `info`); a place pointed at (`select`); the user's reply in a note (`wait`); the archive. |
 | `ynote/__init__.py` | Holds `__version__`, the only place the version is set. |
 | `ynote/app.py` | Application lifecycle, the tray, the set of notes, the hidden notes' order, Alt+scroll, the clipboard Ynote keeps, and saving. |
 | `ynote/web_note_window.py` | `WebNoteWindow`, one note's window: position, size, moving and resizing on the page's request, collapse, keep on top, hide, snapping, opacity, the clipboard, finding in every note, and saving. |
 | `ynote/web_popup.py` | `WebPopup`, the one popup window that shows every note's menus, so a menu may reach past its note. |
 | `ynote/web_view.py` | Makes the web views: one web process for all, a content manager each, nothing navigating away. |
 | `ynote/web/` | The pages, `note.html` and `menu.html`, their CSS, and the bundles `note.js` and `menu.js` built from `web/src/`. |
-| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `codefold.js` (a collapsed code block), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
+| `web/src/` | The pages' code, bundled by `web/build.sh`: `actions.js` (every action once: name, icon, Markdown, keys), `schema.js` (what a note holds), `editor.js` (keys, typed Markdown), `commands.js` (editing), `structure.js` (rules the content keeps), `views.js` (expand, to-do, and code block buttons), `codefold.js` (a collapsed code block), `shell.js` (shell commands in colors), `runs.js` (runs without a terminal), `links.js`, `find.js`, `point.js` (a place lit for `ynote select` and a reply), `reply.js` (the reply box of `ynote wait`), `slash.js` (the / menu), `menus.js` (what each menu holds), `chrome.js` (the bars, the find bar, the menus' coming and going), `note.js` (`window.ynote`), `menu.js` (the menu page and the emoji picker), `emoji-data.js` (made by `make-emoji.mjs`). |
 | `ynote/convert.py` | Turns a note of the old format, text with ranges, into a document; a document into plain text for search; and a document's blocks into a rich state, text with ranges, which the clipboard keeps. |
 | `ynote/markdown.py` | A document's blocks to Markdown for the clipboard, Export, and the `ynote` commands, and Markdown back to blocks. |
 | `ynote/search.py` | Finds a query in every note, for find's All notes. |
@@ -203,7 +203,17 @@ Claude Code, or a script, read and change the notes of the Ynote running. A
 command cannot write `notes.json` itself, as the app saves over it, so each
 is one D-Bus call to the app on its own bus name: `Call` of the
 `io.github.youngsikyang.ynote.Agent` interface, a JSON request in and a JSON
-reply out (`agent.py`). No command deletes a note.
+reply out (`agent.py`).
+
+`ynote select` and `ynote wait` work with the user in a note: `select` lights
+a place and scrolls to it (`web/src/point.js`); `wait` shows a reply box
+below the text (`web/src/reply.js`) and answers once the user sends a reply
+or presses a choice, with what they wrote, what they had selected, and the note
+before and after, which `agent.note_changes()` tells apart line by line. A
+wait has no time limit unless `--timeout` gives one: it ends when the user
+replies, hides or deletes the note, or the command that waits is gone, which
+the agent sees as its D-Bus name vanishing, so no reply box is left behind.
+Neither takes the focus, so keys typed in the agent's terminal stay there.
 
 A note goes out and comes in as Markdown (`agent.note_markdown()`), the
 clipboard's with more: a code block's fence holds its title, whether it

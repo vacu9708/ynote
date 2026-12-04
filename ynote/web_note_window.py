@@ -424,6 +424,25 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         current` does (agent.py). The page answers with agent-selection."""
         call_js(self.view, 'ynote.agentSelection', request_id)
 
+    def agent_wait(self, request_id, ask, choices=()):
+        """Show the reply box below the text, as `ynote wait` waits for the
+        user's reply (agent.py); the page answers with agent-reply."""
+        call_js(self.view, 'ynote.agentWait', request_id, ask, list(choices))
+
+    def agent_end_wait(self):
+        call_js(self.view, 'ynote.agentEndWait')
+
+    def _do_agent_reply(self, message):
+        self.app.agent.replied(message.get('id'), message)
+
+    def _do_reply_paste(self, _message):
+        """A paste into the reply box: text, as a paste into the find bar."""
+        text = self.app.rich_clipboard_plain()
+        if text is None:
+            text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        if text:
+            call_js(self.view, 'ynote.pasteReply', text)
+
     def agent_point(self, request_id, request):
         """Ask the page to point at a place, or stop, as `ynote select` does
         (agent.py). The page answers with agent-point."""
@@ -589,6 +608,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def hide_note(self):
         self._close_my_popup()
+        self.app.agent.note_left(self, 'hid')
         self.hide()
         self.app.put_first_in_hidden([self])
         self.app._rebuild_indicator_menu()

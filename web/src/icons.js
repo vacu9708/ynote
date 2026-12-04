@@ -7,6 +7,7 @@ export const ICONS = {
   down: 'M6 9l6 6 6-6',
   right: 'M9 6l6 6-6 6',
   up: 'M6 15l6-6 6 6',
+  send: ['M5 12h14', 'M13 6l6 6-6 6'],
   pin: ['M9 4h6l-1 6 3 3H7l3-3z', 'M12 13v7'],
   // Dots as discs, bold enough beside the other icons.
   more: ['M5 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z', 'M12 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z',

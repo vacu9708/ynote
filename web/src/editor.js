@@ -18,7 +18,7 @@ import {codeEdgesPlugin} from './codeedges.js';
 import {codeFoldPlugin, collapsedAround, collapsedBeside, isCollapsed, selectCollapsed} from './codefold.js';
 import {today} from './actions.js';
 import {findPlugin} from './find.js';
-import {pointPlugin} from './point.js';
+import {pointPlugin, quotePlugin} from './point.js';
 import {structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin, shortCodePlugin,
   emojiPlugin, normalize} from './structure.js';
 import {slashPlugin} from './slash.js';
@@ -900,7 +900,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), codeFoldPlugin, placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,
-    pointPlugin, changes,
+    pointPlugin, quotePlugin, changes,
   ];
   const view = new EditorView(place, {
     state: EditorState.create({schema, plugins}),

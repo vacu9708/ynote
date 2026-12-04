@@ -40,3 +40,18 @@ def test_a_line_no_block_starts_with_is_refused_and_so_is_one_two_start():
         with_inserted(doc, from_markdown('NEW'), 'nope')
     with pytest.raises(AgentError, match='2 blocks'):
         with_inserted(doc, from_markdown('NEW'), 'same')
+
+
+def test_note_changes_tell_lines_added_after_a_line_changed_removed_and_boxes_ticked():
+    from ynote.agent import note_changes
+    before = '# Build\n\nparse makes tokens\n\nrun them\n\n- [ ] Got it\n- [ ] Again, please\n\nold line'
+    after = ('# Build\n\nparse makes tokens\n\nWhat is a token?\n\nrun them all\n\n'
+             '- [x] Got it\n- [ ] Again, please')
+    assert note_changes(before, after) == [
+        {'kind': 'added', 'after': 'parse makes tokens', 'lines': ['What is a token?']},
+        {'kind': 'changed', 'from': ['run them'], 'to': ['run them all']},
+        {'kind': 'ticked', 'line': 'Got it'},
+        {'kind': 'removed', 'lines': ['old line']},
+    ]
+    assert note_changes('a', 'b\n\na') == [{'kind': 'added', 'after': None, 'lines': ['b']}]
+    assert note_changes('a\n\nb', 'a\n\n\nb') == []
