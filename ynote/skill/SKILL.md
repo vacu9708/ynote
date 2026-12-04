@@ -1,6 +1,6 @@
 ---
 name: ynote
-description: Read, search, write, and edit the user's Ynote sticky notes with the `ynote` command, when the user asks to look something up in their notes or to put something into them, such as a command, a summary, or an image.
+description: Work in the user's Ynote sticky notes with the `ynote` command, when they mention Ynote or their notes, or ask to look something up in them or put something into them, such as a command, a summary, a table, or an image; also to read what they have selected, insert under a heading, pin, color, collapse, hide, archive, or delete a note.
 allowed-tools: Bash(ynote:*)
 ---
 
@@ -16,6 +16,33 @@ that note: `ynote delete` asks them on the note itself, and waits up to
 five minutes for their answer. Only their press of Delete on that sheet
 deletes it. If they choose Cancel or Hide, or do not answer, the note is
 there, and so it stays: do not ask again or work around it.
+
+## What a note holds
+
+A note is a free-form page, not a form. What it holds, and how to write it:
+
+| A note holds | Write it as | Know |
+| --- | --- | --- |
+| Heading | `# text` | **One level only.** `##` and `###` are read as `#`: use `#`, and bold for a smaller title |
+| Bold, inline code, link | `**bold**`, `` `code` ``, `[text](url)` | |
+| Bullets, numbered steps, checklist | `- `, `1. `, `- [ ]` / `- [x]` | Nest by indenting. The user ticks to-dos with a click |
+| Quote, divider | `> text`, `---` | |
+| Table | a Markdown table | A cell holds lists and code too, its lines joined by `<br>` |
+| Expand | `<details>` | A section that folds away, with its title in `<summary>` |
+| Code block | a fence with `title="..."`, `collapsed`, `no-terminal` | A command the user runs there with a click, in their terminal, or in the background with a Stop button; copies a command with a double click on its line |
+| Image | `![name](path)` | Ynote keeps a copy of the file |
+| File or folder link | `[name](/absolute/path)` | A click opens it |
+| Emoji, date | the character itself | |
+
+Put a command the user will run, such as one you just ran for them, in a
+code block with a short `title`, so a run needs one click; a long output,
+a log, or a note's text is better as plain text or a quote than in a code
+block.
+
+What belongs to the user, not to you: opacity, where a note is on screen
+and its size, Alt+arrows snapping, finding in every note (Ctrl+F), and
+running a code block. You can pin, collapse, color, and size the text of a
+note, and hide, archive, show, or delete it.
 
 ## Commands
 

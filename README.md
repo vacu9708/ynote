@@ -35,8 +35,7 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
 - **Claude Code works in your notes** when you ask it: puts the command it
   just ran into a note, changes a code block where it is, or looks something
   up, through the `ynote` command (a note is deleted only when you press
-  Delete on the question it shows); run `ynote install-claude-skill` once to
-  teach it
+  Delete on the question it shows)
 - **Seven colors, see-through, pinned on top, or collapsed** to the title bar
 - **Arrange from the keyboard:** snap notes into half-screen columns with
   <kbd>Alt</kbd> and the arrows, and switch between them with
@@ -57,6 +56,10 @@ sudo apt install ./ynote_*.deb   # keep the ./
 
 Run `ynote` or open it from the app grid, and press <kbd>F1</kbd> in a note
 for the keyboard shortcuts.
+
+The package teaches Claude Code the `ynote` command, for every user of the
+machine. To teach it by hand, run `ynote install-claude-skill`: it puts the
+skill in your own `~/.claude/skills/`.
 
 ## Contributing
 

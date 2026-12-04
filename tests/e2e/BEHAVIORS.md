@@ -66,7 +66,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - B13 Always on top keeps the note on top, and is saved [WM]
 - B14 Right-clicking the title bar opens the note menu (T23)
 - B15 Start at login turned off turns the autostart entry off, and it stays off on later starts
-- B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, its project, which a click opens, and the command that lets Claude Code read and edit the notes (T20)
+- B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, and its project, which a click opens (T20)
 - B17 Help lists every action with keys or Markdown but Help itself, by section, Insert led by /; the Markdown lines up down a column (T20)
 - B18 Check for updates, in Help's About, says when a newer Ynote is out, with what each newer release changed, newest first, and Get it opens the release (B25, B26)
 - B19 Check for updates says when this is the latest version
@@ -619,6 +619,7 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
 - AG20 `ynote delete` asks the user on the note, shown with Cancel, Hide, and Delete, takes no key typed elsewhere, and deletes the note only when Delete is pressed: Cancel or Hide leaves it, and the command fails saying which
 - AG21 `ynote delete` of a hidden or archived note shows it for the question, and hides it again, archived as it was, when the user cancels
+- AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives
 
 ## TB. The toolbar
 

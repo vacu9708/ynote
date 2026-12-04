@@ -180,10 +180,7 @@ function about({version, author, notes, project}) {
         el('div', {class: 'about-author'}, `by ${author}`))),
     el('div', {class: 'about-places'},
       el('span', {class: 'about-label'}, strokeIcon('folder', 14), 'Notes'), el('span', {class: 'md'}, notes),
-      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link,
-      el('span', {class: 'about-label', title: 'Run it once in a terminal to let Claude Code read and edit the notes'},
-        strokeIcon('terminal', 14), 'Claude Code'),
-      el('span', {class: 'md'}, 'ynote install-claude-skill')),
+      el('span', {class: 'about-label'}, strokeIcon('link', 14), 'Project'), link),
     el('div', {class: 'about-releases', hidden: true}));
 }
 

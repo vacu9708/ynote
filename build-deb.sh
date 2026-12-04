@@ -56,6 +56,13 @@ install -m 0644 "$ROOT_DIR/icon.png" "$BUILD_DIR/usr/share/ynote/icon.png"
 install -m 0644 "$ROOT_DIR/icon.png" "$BUILD_DIR/usr/share/icons/hicolor/256x256/apps/ynote.png"
 install -m 0644 "$ROOT_DIR/packaging/ynote.desktop" "$BUILD_DIR/usr/share/applications/ynote.desktop"
 
+# The skill that teaches Claude Code the `ynote` commands, where Claude Code
+# looks for the skills of the whole machine, so it knows them with no step
+# of the user's, and the package takes it away with it. A user's
+# `ynote install-claude-skill` puts the same one in their own folder.
+install -D -m 0644 "$ROOT_DIR/ynote/skill/SKILL.md" \
+    "$BUILD_DIR/etc/claude-code/.claude/skills/ynote/SKILL.md"
+
 cat > "$BUILD_DIR/usr/bin/ynote" <<'EOF'
 #!/usr/bin/env bash
 GDK_BACKEND=x11 exec python3 /usr/share/ynote/ynote.py "$@"

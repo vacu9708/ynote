@@ -374,3 +374,11 @@ def test_AG21_delete_of_a_hidden_note_shows_it_for_the_question_and_hides_it_aga
     assert asking.returncode == 0 and out == 'Deleted\n', (out, err)
     wait_until(lambda: not any(n.get('title') == 'Old log' for n in app.saved()), what='the note gone')
     assert 'No note titled' in ynote(app, 'read', 'Old log', ok=False).stderr
+
+
+def test_AG22_the_package_puts_the_skill_where_claude_code_reads_the_machines_skills(app):
+    ynote(app, 'install-claude-skill')
+    with open(os.path.join(app.home, '.claude', 'skills', 'ynote', 'SKILL.md')) as f:
+        own = f.read()
+    with open('/etc/claude-code/.claude/skills/ynote/SKILL.md') as f:
+        assert f.read() == own

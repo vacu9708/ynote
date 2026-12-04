@@ -333,7 +333,7 @@ def test_T20_f1_shows_help_the_shortcuts_with_their_keys_and_the_version(app, in
     # The Markdown lines up down a column, whatever keys stand beside it.
     rights = [right(md) for md in ('# text', '```', '[text](url)', '/table')]
     assert max(rights) - min(rights) <= 2, rights
-    assert 'ynote install-claude-skill' in text, text
+    assert 'install-claude-skill' not in text, text
 
 
 def test_T21_a_collapsed_note_is_its_title_bar(app, inp):
