@@ -52,7 +52,12 @@ def started(app, text='hello world', doc=None, apps=(), **fields):
         note['doc'] = doc
     app.write_notes([note])
     app.start()
-    return WebNote(app, app.note('test').frame)
+    note = WebNote(app, app.note('test').frame)
+    # A click before the page has its editor is lost; a collapsed note shows
+    # none.
+    if not fields.get('collapsed'):
+        note.wait_for_editor()
+    return note
 
 
 def file_manager(*args):
@@ -411,6 +416,17 @@ def test_FL19_text_dragged_in_a_note_still_moves(app):
     note = started(app, text='alpha beta')
     x, y = note.text_point(60, 10)          # in beta
     app.inp.click(x, y, count=2)
+    # The word is selected, which a busy machine shows a moment late, or the
+    # drag takes nothing.
+    from tests.e2e.driver import focused_text
+    field = focused_text(note.frame)
+
+    def selected():
+        if Atspi.Text.get_n_selections(field) != 1:
+            return ''
+        r = Atspi.Text.get_selection(field, 0)
+        return Atspi.Text.get_text(field, r.start_offset, r.end_offset).strip()
+    wait_until(lambda: selected() == 'beta', what=lambda: f'beta selected, not {selected()!r}')
     # Longer than a double click lasts, or the drag's press is a third click.
     settle(0.8)
     sx, sy = note.text_point(2, 10)         # before alpha

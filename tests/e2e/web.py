@@ -17,10 +17,7 @@ def start(app, text='', at=(0, 10), **fields):
     app.write_notes([dict(NOTE, text=text, **fields)])
     app.start()
     note = WebNote(app, app.note('test').frame)
-    # A click before the page has its editor is lost, and the note then never
-    # takes keys.
-    wait_until(lambda: find_all(note.frame, lambda a: a.get_state_set().contains(Atspi.StateType.EDITABLE)
-                                and showing(a)), what='the editor')
+    note.wait_for_editor()
     note.click_text(*at)
     note.wait_for_keys()
     note.app.inp.key('end')
@@ -32,6 +29,12 @@ class WebNote:
     def __init__(self, app, frame):
         self.app = app
         self.frame = frame
+
+    def wait_for_editor(self):
+        """Until the page has its editor: a click before that is lost, and
+        the note then never takes keys."""
+        wait_until(lambda: find_all(self.frame, lambda a: a.get_state_set().contains(Atspi.StateType.EDITABLE)
+                                    and showing(a)), what='the editor')
 
     def wait_for_keys(self):
         """Until the note is the active window and its text takes keys: on a
