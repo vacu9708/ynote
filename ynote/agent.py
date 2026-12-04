@@ -17,9 +17,10 @@ import sys
 from gi.repository import Gio, GLib
 
 from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
-from .convert import doc_text
+from .convert import blocks_of, doc_text
 from .files import file_uri, is_image, path_of
 from .markdown import from_markdown, image_markdown, to_markdown
+from .styles import PALETTE
 
 INTERFACE = APP_ID + '.Agent'
 OBJECT_PATH = '/' + APP_ID.replace('.', '/') + '/Agent'
@@ -34,8 +35,8 @@ INTERFACE_XML = f'''<node>
 # How long an edit waits for the note's page to make it.
 EDIT_TIMEOUT_MS = 10000
 # What a request can ask: each is a method _<command> of Agent.
-COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'code',
-            'rename', 'hide', 'show')
+COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
+            'rename', 'hide', 'show', 'archive', 'current', 'info', 'set')
 # How much of a note's first line `ynote notes` shows.
 FIRST_LINE_CHARS = 80
 
@@ -63,11 +64,12 @@ def _path(target, cwd):
     return os.path.normpath(os.path.join(cwd or '/', os.path.expanduser(target)))
 
 
-def markdown_blocks(markdown, cwd=None, copy_image=None):
+def markdown_blocks(markdown, cwd=None, copy_image=None, end=True):
     """The blocks of a note holding Markdown: each image read from the file
     it names, copied in by copy_image(path), which gives its name in the
     images folder, unless it is in that folder already; each link to a path
-    made a link to that file or folder."""
+    made a link to that file or folder. A note ends with a line to type on,
+    as one pasted in does, unless end is false, for what goes in the middle."""
     def image(name, target):
         path = _path(target, cwd)
         if path is not None and os.path.dirname(path) == os.path.normpath(IMAGES_DIR):
@@ -89,8 +91,7 @@ def markdown_blocks(markdown, cwd=None, copy_image=None):
             linked(node.get('content') or [])
     blocks = from_markdown(markdown, image)
     linked(blocks)
-    # A note ends with a line to type on, as one pasted in does.
-    if not blocks or blocks[-1].get('type') != 'paragraph':
+    if end and (not blocks or blocks[-1].get('type') != 'paragraph'):
         blocks.append({'type': 'paragraph'})
     return blocks
 
@@ -132,13 +133,42 @@ def with_appended(doc, blocks):
     return content + blocks
 
 
-def replaced(markdown, old, new):
-    """markdown with old, which it holds exactly once, made new."""
+def with_inserted(doc, blocks, line, after=True):
+    """doc's blocks with blocks put after, or before, the one block that
+    starts with the line of Markdown line: a heading, a paragraph, a list's
+    first item."""
+    line = (line or '').strip()
+    if not line:
+        raise AgentError('Give the line to insert after or before')
+    content = list((doc or {}).get('content') or [])
+
+    def first_line(block):
+        return to_markdown([block], lambda attrs: image_markdown(attrs, IMAGES_DIR),
+                           heads=True).split('\n')[0].strip()
+    found = [i for i, block in enumerate(content) if first_line(block) == line]
+    if not found:
+        inside = to_markdown(content, lambda attrs: image_markdown(attrs, IMAGES_DIR), heads=True)
+        if any(text.strip() == line for text in inside.split('\n')):
+            raise AgentError('That line is inside a list, a quote, an expand, or a table: insert goes '
+                             'between the blocks of a note. Put it in with `ynote replace`: make that '
+                             'line, and the new one after it, the text (`- a` made `- a` and `- new`)')
+        raise AgentError('No block of the note starts with that line: read it again (ynote read)')
+    if len(found) > 1:
+        raise AgentError(f'{len(found)} blocks of the note start with that line: give another')
+    at = found[0] + (1 if after else 0)
+    return content[:at] + blocks + content[at:]
+
+
+def replaced(markdown, old, new, every=False):
+    """markdown with old, which it holds exactly once, or at every place
+    when every, made new."""
     if not old:
         raise AgentError('Give the text to replace')
     count = markdown.count(old)
     if count == 0:
         raise AgentError('The note does not hold that text: read it again (ynote read)')
+    if every:
+        return markdown.replace(old, new)
     if count > 1:
         raise AgentError(f'The note holds that text {count} times: give more of it, '
                          'so it is there once')
@@ -229,9 +259,20 @@ class Agent:
 
     def _replace(self, request, answer):
         w = self._editable(request)
-        new = replaced(note_markdown(w._doc), request.get('old') or '', request.get('new') or '')
+        new = replaced(note_markdown(w._doc), request.get('old') or '', request.get('new') or '',
+                       every=bool(request.get('all')))
         blocks = markdown_blocks(new, request.get('cwd'), w._copy_image)
         return self._edit(w, blocks, answer, kept=self._kept(w, request))
+
+    def _insert(self, request, answer):
+        w = self._editable(request)
+        after = request.get('after') is not None
+        # The line break that ends the input is not an empty line of its own.
+        markdown = (request.get('markdown') or '').removesuffix('\n')
+        blocks = markdown_blocks(markdown, request.get('cwd'), w._copy_image, end=False)
+        content = with_inserted(w._doc, blocks, request['after'] if after else request.get('before'),
+                                after)
+        return self._edit(w, content, answer)
 
     def _code(self, request, answer):
         w = self._editable(request)
@@ -249,8 +290,76 @@ class Agent:
         return {}
 
     def _show(self, request, _answer):
-        self.app.show_note(self._note(request).note_id, take_focus=False)
+        w = self._note(request)
+        if w.archived:
+            self.app.unarchive_note(w.note_id)
+        self.app.show_note(w.note_id, take_focus=False)
         return {}
+
+    def _archive(self, request, _answer):
+        w = self._note(request)
+        if w.get_visible():
+            w.hide_note()
+        self.app.archive_note(w.note_id)
+        return {}
+
+    def _info(self, request, _answer):
+        return self._about(self._note(request))
+
+    def _about(self, w):
+        return {'id': w.note_id, 'title': w.title, 'state': self._state(w), 'pinned': w._on_top,
+                'collapsed': w._collapsed, 'color': w._color, 'font_size': w._font_size}
+
+    def _set(self, request, _answer):
+        """How a note looks, as the note's own menu and keys set it: pinned
+        on top, collapsed to its title bar, its color, its text size."""
+        from .web_note_window import MAX_FONT_SIZE, MIN_FONT_SIZE   # not for the command's own start
+        w = self._note(request)
+        color, size = request.get('color'), request.get('font_size')
+        if color is not None and color not in PALETTE:
+            raise AgentError(f'No color {color!r}: one of {", ".join(PALETTE)}')
+        if size is not None and not MIN_FONT_SIZE <= size <= MAX_FONT_SIZE:
+            raise AgentError(f'The text size is {MIN_FONT_SIZE} to {MAX_FONT_SIZE}')
+        if request.get('collapsed') is not None and not w.get_visible():
+            raise AgentError('Show the note first: only a note on screen collapses')
+        if request.get('pinned') is not None:
+            w.set_pinned(request['pinned'])
+        if request.get('collapsed') is not None:
+            w.set_collapsed(request['collapsed'])
+            if w._collapsed != request['collapsed']:
+                raise AgentError('A maximized note does not collapse')
+        if color is not None:
+            w.set_color(color)
+        if size is not None:
+            w.set_font_size(size)
+        return self._about(w)
+
+    def _current(self, request, answer):
+        """The note last in use, with what is selected in it, or the line
+        the caret is in: what "this note" and "this" are to the user, whose
+        keys are in another window as the agent is asked."""
+        shown = self.app._notes_by_recency()
+        if not shown:
+            raise AgentError('No note is on screen')
+        w = shown[0]
+        reply = self._about(w)
+        if not w._ready:
+            return reply
+        edit_id = self._wait(answer, reply)
+        w.agent_selection(edit_id)
+        return None
+
+    def selected(self, edit_id, fragment, caret):
+        """The page told what is selected in it, or the line at the caret."""
+        waiting = self._waiting.pop(edit_id, None)
+        if waiting is None:
+            return
+        answer, timer, reply = waiting
+        GLib.source_remove(timer)
+        nodes = blocks_of((fragment or {}).get('content') or [])
+        markdown = to_markdown(nodes, lambda attrs: image_markdown(attrs, IMAGES_DIR),
+                               heads=True).rstrip('\n')
+        answer(dict(reply, selection=markdown, caret=bool(caret)))
 
     # --- notes ------------------------------------------------------------
 
@@ -301,6 +410,13 @@ class Agent:
             w._doc = doc
             w._queue_save()
             return reply or {}
+        edit_id = self._wait(answer, reply)
+        w.agent_edit(edit_id, doc, None if fresh else w._doc, kept)
+        return None
+
+    def _wait(self, answer, reply):
+        """The id of a request sent to a page, which answers it by that id
+        within EDIT_TIMEOUT_MS, else is told not to have."""
         self._next_id += 1
         edit_id = self._next_id
 
@@ -310,8 +426,7 @@ class Agent:
             return False
         timer = GLib.timeout_add(EDIT_TIMEOUT_MS, timed_out)
         self._waiting[edit_id] = (answer, timer, reply or {})
-        w.agent_edit(edit_id, doc, None if fresh else w._doc, kept)
-        return None
+        return edit_id
 
     def edited(self, edit_id, error):
         """The page made the edit edit_id, or could not (error)."""

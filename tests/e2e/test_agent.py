@@ -6,8 +6,8 @@ import subprocess
 
 from gi.repository import GdkPixbuf
 
-from tests.e2e.driver import name, wait_until
-from tests.e2e.web import assert_saved, saved_note, start, text_holding
+from tests.e2e.driver import name, quiet, wait_until
+from tests.e2e.web import WebNote, assert_saved, saved_note, start, text_holding
 
 # A note with what a note holds, as `ynote read` writes it.
 BRING_UP = '''# Camera bring-up
@@ -63,6 +63,13 @@ def ynote(app, *args, stdin=None, ok=True):
                           timeout=60, cwd=app.home, env=dict(os.environ, HOME=app.home, **app.env))
     assert (done.returncode == 0) == ok, (done.returncode, done.stdout, done.stderr)
     return done
+
+
+def web_note(app, title):
+    """The note titled title, ready to be clicked into."""
+    note = WebNote(app, app.note(title).frame)
+    note.wait_for_editor()
+    return note
 
 
 def image_file(app, name='board.png'):
@@ -244,3 +251,79 @@ def test_AG14_a_typed_list_in_a_table_cell_and_bold_ending_in_a_space_change_thr
     ynote(app, 'replace', 'test', 'end', 'fin')
     wait_until(lambda: json.dumps(saved_note(app)['doc']) == before.replace('end', 'fin'),
                what='the note with fin, as it was else')
+
+
+def test_AG15_replace_all_changes_the_text_at_every_place_in_one_undo_step(app):
+    start(app)
+    ynote(app, 'new', 'Log', stdin='- ssh alpha\n- scp alpha:/tmp\n\n`alpha`\n')
+    note = web_note(app, 'Log')
+    assert 'holds that text 3 times' in ynote(app, 'replace', 'Log', 'alpha', 'beta', ok=False).stderr
+    ynote(app, 'replace', '--all', 'Log', 'alpha', 'beta')
+    wait_until(lambda: ynote(app, 'read', 'Log').stdout == '- ssh beta\n- scp beta:/tmp\n\n`beta`\n',
+               what='all three changed')
+    note.click_text(200, 10)
+    app.inp.key('ctrl+z')
+    wait_until(lambda: ynote(app, 'read', 'Log').stdout == '- ssh alpha\n- scp alpha:/tmp\n\n`alpha`\n',
+               what='one undo takes all back')
+
+
+def test_AG16_insert_puts_markdown_after_or_before_the_block_that_starts_with_a_line(app):
+    start(app)
+    ynote(app, 'new', 'Notes', stdin='# Build\n\nmake\n\n# Flash\n\nflash\n')
+    ynote(app, 'insert', 'Notes', '--after', '# Build', stdin='**Check the clock first**\n')
+    ynote(app, 'insert', 'Notes', '--before', '# Flash', stdin='- [ ] unplug\n')
+    wait_until(lambda: '- [ ] unplug' in ynote(app, 'read', 'Notes').stdout, what='both put in')
+    assert ynote(app, 'read', 'Notes').stdout == '# Build\n**Check the clock first**\n\nmake\n\n- [ ] unplug\n# Flash\n\nflash\n'
+    assert 'No block of the note starts' in ynote(app, 'insert', 'Notes', '--after', 'nope', stdin='x\n', ok=False).stderr
+    ynote(app, 'append', 'Notes', stdin='# Build\n')
+    assert '2 blocks of the note start' in ynote(app, 'insert', 'Notes', '--after', '# Build', stdin='x\n',
+                                                 ok=False).stderr
+
+
+def test_AG17_archive_puts_a_note_in_the_archive_and_show_takes_it_out(app):
+    start(app)
+    ynote(app, 'new', 'Old log', stdin='x\n')
+    app.note('Old log')
+    ynote(app, 'archive', 'Old log')
+    wait_until(lambda: not any(name(w) == 'Old log' for w in app.windows()), what='the note gone')
+    assert saved_titled(app, 'Old log')['archived']
+    assert ynote(app, 'info', 'Old log').stdout.splitlines()[2] == 'state\tarchived'
+    ynote(app, 'show', 'Old log')
+    app.note('Old log')
+    note = saved_titled(app, 'Old log')
+    assert not note['archived'] and not note['hidden']
+
+
+def test_AG18_current_is_the_note_last_in_use_with_its_selection_or_the_line_at_the_caret(app):
+    start(app)
+    ynote(app, 'new', 'Yocto', stdin='bitbake core-image\n\nsecond line')
+    note = web_note(app, 'Yocto')
+    # A note made by a command has no focus: its title bar is clicked first.
+    x, y, _w, _h = note.box
+    app.inp.click(x + 100, y + 15)
+    quiet()
+    note.click_text(0, 10)
+    app.inp.key('ctrl+End')
+    done = ynote(app, 'current').stdout.splitlines()
+    assert done == [saved_titled(app, 'Yocto')['id'] + '\tYocto', 'line at the caret:', 'second line']
+    app.inp.key('ctrl+a')
+    done = ynote(app, 'current').stdout.splitlines()
+    assert done[1:] == ['selected:', 'bitbake core-image', '', 'second line']
+
+
+def test_AG19_set_pins_collapses_colors_and_sizes_a_note_and_info_says_how_it_is(app):
+    start(app)
+    ynote(app, 'new', 'Yocto', stdin='bitbake\n')
+    app.note('Yocto')
+    ynote(app, 'set', 'Yocto', '--pin', '--collapse', '--color', 'green', '--font-size', '20')
+    wait_until(lambda: saved_titled(app, 'Yocto')['on_top'] and saved_titled(app, 'Yocto')['collapsed'],
+               what='pinned and collapsed')
+    note = saved_titled(app, 'Yocto')
+    assert (note['color'], note['font_size']) == ('green', 20)
+    info = dict(line.split('\t') for line in ynote(app, 'info', 'Yocto').stdout.splitlines())
+    assert (info['pinned'], info['collapsed'], info['color'], info['font_size']) == ('true', 'true', 'green', '20')
+    ynote(app, 'set', 'Yocto', '--unpin', '--expand')
+    wait_until(lambda: not saved_titled(app, 'Yocto')['on_top'] and not saved_titled(app, 'Yocto')['collapsed'],
+               what='unpinned and expanded')
+    assert 'No color' in ynote(app, 'set', 'Yocto', '--color', 'red', ok=False).stderr
+    assert 'text size is' in ynote(app, 'set', 'Yocto', '--font-size', '99', ok=False).stderr

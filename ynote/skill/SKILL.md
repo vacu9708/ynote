@@ -27,10 +27,15 @@ A note is named by its title, or by its id when titles repeat
 | `ynote new TITLE` | Makes a note holding the Markdown; prints its id |
 | `ynote write NOTE` | Makes a note hold the Markdown, all of it |
 | `ynote append NOTE` | Adds the Markdown at the end of a note |
-| `ynote replace NOTE OLD NEW` | Makes text OLD, found once in the note's Markdown, NEW |
+| `ynote replace [--all] NOTE OLD NEW` | Makes text OLD, found once in the note's Markdown (with `--all`, everywhere), NEW |
+| `ynote insert NOTE --after LINE` or `--before LINE` | Puts the Markdown after, or before, the one block of the note that starts with the line LINE, as `## Build` |
 | `ynote code NOTE TITLE` | Makes the code of the code block titled TITLE the input |
 | `ynote rename NOTE TITLE` | Gives a note a title |
 | `ynote hide NOTE`, `ynote show NOTE` | Hides or shows a note |
+| `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
+| `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
+| `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size |
+| `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32) |
 
 Pass Markdown with a quoted heredoc, so the shell leaves it as it is:
 
@@ -44,9 +49,16 @@ EOF
 
 ## Editing
 
+- When the user says "this note" or "this", run `ynote current`: it is the
+  note they used last, and what they have selected in it, or the line
+  their caret is in.
 - Read the note first, and change it in the smallest way that does it:
   `code` for a code block with a title, `replace` for a piece of text,
-  `append` to add. `write` replaces the whole note: keep everything the
+  `insert` to add under a heading or between lines, `append` to add at
+  the end. `insert` goes between the blocks of a note, a line being a
+  block, a list or a quote one block as a whole: between a list's items,
+  or the lines of a quote, in an expand or a table cell, use `replace`,
+  making the item `- a` into `- a` and `- new`. `write` replaces the whole note: keep everything the
   user did not ask to change, as read.
 - `replace` takes the text as `ynote read` prints it, Markdown and
   backslashes included, and it must be there exactly once: give more of it

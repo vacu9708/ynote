@@ -419,6 +419,32 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _do_agent_done(self, message):
         self.app.agent.edited(message.get('id'), message.get('error'))
 
+    def agent_selection(self, request_id):
+        """Ask the page what is selected, or the line at the caret, as `ynote
+        current` does (agent.py). The page answers with agent-selection."""
+        call_js(self.view, 'ynote.agentSelection', request_id)
+
+    def _do_agent_selection(self, message):
+        self.app.agent.selected(message.get('id'), message.get('fragment'), message.get('caret'))
+
+    # --- how a note looks, as `ynote set` sets it (agent.py) ----------------------
+
+    def set_pinned(self, on):
+        if on != self._on_top:
+            self._do_pin(None)
+
+    def set_collapsed(self, on):
+        if on != self._collapsed:
+            self._do_collapse(None)
+
+    def set_color(self, name):
+        self._do_set_color({'color': name})
+
+    def set_font_size(self, size):
+        self._font_size = min(MAX_FONT_SIZE, max(MIN_FONT_SIZE, size))
+        self._send(fontSize=self._font_size)
+        self._queue_save()
+
     def _do_move(self, _message):
         if self._press and not self.is_maximized():
             button, x, y, time = self._press

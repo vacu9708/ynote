@@ -35,10 +35,22 @@ its id when titles repeat. Markdown and code are read from standard input.
   new TITLE                a new note holding the Markdown; prints its id
   write NOTE               a note made to hold the Markdown
   append NOTE              the Markdown added at the end of a note
-  replace NOTE OLD NEW     text OLD, there once in the note's Markdown, made NEW
+  replace [--all] NOTE OLD NEW
+                           text OLD, there once in the note's Markdown (with --all,
+                           everywhere), made NEW
+  insert NOTE --after LINE, insert NOTE --before LINE
+                           the Markdown put after, or before, the block of the note
+                           that starts with the line LINE
   code NOTE TITLE          the code of the code block titled TITLE made the input
   rename NOTE TITLE        a note given a title
   hide NOTE, show NOTE     a note hidden, or shown
+  archive NOTE             a note put in the archive (show takes it out)
+  current                  the note last in use, and what is selected in it, or the
+                           line at the caret
+  info NOTE                how a note is: state, pinned, collapsed, color, text size
+  set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N]
+                           how a note looks (colors: yellow orange pink purple blue
+                           green gray; text size 8 to 32)
   install-claude-skill     teach Claude Code these commands (~/.claude/skills/ynote)
 
 In Markdown, a fence names a code block's title and whether it is collapsed,
@@ -55,8 +67,14 @@ def _parser():
     commands.add_parser('write').add_argument('note')
     commands.add_parser('append').add_argument('note')
     replace = commands.add_parser('replace')
+    replace.add_argument('--all', action='store_true', default=None)
     for name in ('note', 'old', 'new'):
         replace.add_argument(name)
+    insert = commands.add_parser('insert')
+    insert.add_argument('note')
+    where = insert.add_mutually_exclusive_group(required=True)
+    where.add_argument('--after')
+    where.add_argument('--before')
     code = commands.add_parser('code')
     code.add_argument('note')
     code.add_argument('title')
@@ -65,6 +83,17 @@ def _parser():
     rename.add_argument('title')
     commands.add_parser('hide').add_argument('note')
     commands.add_parser('show').add_argument('note')
+    commands.add_parser('archive').add_argument('note')
+    commands.add_parser('current')
+    commands.add_parser('info').add_argument('note')
+    look = commands.add_parser('set')
+    look.add_argument('note')
+    for yes, no, name in (('--pin', '--unpin', 'pinned'), ('--collapse', '--expand', 'collapsed')):
+        group = look.add_mutually_exclusive_group()
+        group.add_argument(yes, dest=name, action='store_const', const=True)
+        group.add_argument(no, dest=name, action='store_const', const=False)
+    look.add_argument('--color')
+    look.add_argument('--font-size', type=int)
     commands.add_parser('install-claude-skill')
     return parser
 
@@ -116,7 +145,7 @@ def main(args):
         return 0
     request = {key: value for key, value in vars(options).items() if value is not None}
     request['cwd'] = os.getcwd()
-    if command in ('new', 'write', 'append'):
+    if command in ('new', 'write', 'append', 'insert'):
         request['markdown'] = _input('Markdown')
     elif command == 'code':
         text = _input('code')
@@ -133,4 +162,13 @@ def main(args):
             print('\t'.join([match['id'], match['title'], match['line']]))
     elif command == 'new':
         print(reply['id'])
+    elif command in ('info', 'set'):
+        for key in ('id', 'title', 'state', 'pinned', 'collapsed', 'color', 'font_size'):
+            value = reply[key]
+            print(f'{key}\t{str(value).lower() if isinstance(value, bool) else value}')
+    elif command == 'current':
+        print('\t'.join([reply['id'], reply['title']]))
+        if reply.get('selection'):
+            print('line at the caret:' if reply['caret'] else 'selected:')
+            print(reply['selection'])
     return 0

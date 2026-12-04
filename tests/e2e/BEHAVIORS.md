@@ -612,6 +612,11 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG12 `ynote install-claude-skill` puts the skill into `~/.claude/skills/ynote/`
 - AG13 A note made or shown by a command leaves the focus where it is: keys typed go on into the window in use
 - AG14 A note holding what was typed, as a list in a table cell or bold ending in a space, changes through its Markdown with `ynote replace`, the rest left as it was
+- AG15 `ynote replace --all` changes the text at every place, in the open note at once, and Ctrl+Z in the note takes all back in one step; without `--all`, text there more than once is refused
+- AG16 `ynote insert` puts Markdown after, or before, the one block of the note that starts with a given line, and refuses a line no block, or two blocks, start with
+- AG17 `ynote archive` puts a note in the archive, out of sight, and `ynote show` takes it out and shows it
+- AG18 `ynote current` prints the note last in use, with what is selected in it, or the line the caret is in
+- AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
 
 ## TB. The toolbar
 

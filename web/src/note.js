@@ -152,6 +152,22 @@ window.ynote = {
     post({type: 'agent-done', id, error});
   },
 
+  // What `ynote current` asks (ynote/agent.py): what is selected, or with
+  // the caret alone, the line it is in, as nodes for the app to write as
+  // Markdown.
+  agentSelection(id) {
+    let fragment = null;
+    let caret = false;
+    try {
+      const {selection} = editor.view.state;
+      caret = selection.empty;
+      fragment = caret ? {content: [selection.$from.parent.toJSON()]} : selection.content().toJSON();
+    } catch (e) {
+      fragment = null;
+    }
+    post({type: 'agent-selection', id, fragment, caret});
+  },
+
   // The clipboard, which the app keeps (web_note_window.py).
   cut() {
     editor.run((state, dispatch) => {
