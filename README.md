@@ -27,8 +27,8 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
   gives back as typed
 - **Find in every note**, hidden and archived ones too, plain or as a regular
   expression: hidden notes stay out of the way until you need them, as
-  runbooks do, listed with a field that finds them by title, and old ones
-  rest in an archive
+  runbooks do, and Ctrl+O lists them with a field that finds them by title;
+  old ones rest in an archive
 - **Markdown in and out:** copy a note to other apps as Markdown (a code
   block alone as plain code), or export every note as a Markdown file;
   pasted Markdown becomes formatted text

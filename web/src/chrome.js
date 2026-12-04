@@ -635,6 +635,12 @@ export function setupChrome(editor, post) {
     else if (event.key === 'F1') id = 'help';
     else if (ctrl && !event.shiftKey && key === 'n') id = 'new-note';
     else if (ctrl && !event.shiftKey && key === 'w') id = 'hide';
+    else if (ctrl && !event.shiftKey && key === 'o') {
+      // By keys, the list hangs below the title bar, wherever the pointer is.
+      event.preventDefault();
+      post({type: 'hidden-notes', keys: true});
+      return;
+    }
     else if (ctrl && !event.shiftKey && key === 'f') id = 'find';
     else if (ctrl && event.shiftKey && key === 'm') id = 'copy-markdown';
     else if (ctrl && !event.shiftKey && key === 'k') id = 'link';

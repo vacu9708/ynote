@@ -114,7 +114,9 @@ export const ACTIONS = [
   {id: 'hide', group: 'Notes', label: 'Hide note', icon: 'cross', keys: ['Ctrl', 'W'], window: true},
   {id: 'delete', group: 'Notes', label: 'Delete note…', icon: 'trash', danger: true,
     run: ({chrome}) => { chrome.confirmDelete(); return true; }, enabled: () => true},
-  {id: 'hidden-notes', group: 'Notes', label: 'Hidden notes', icon: 'hidden', window: true},
+  // Ctrl+O, as Open: with Ctrl+W, which hides, a note goes and comes back
+  // from the keys, its title typed in the list's field.
+  {id: 'hidden-notes', group: 'Notes', label: 'Hidden notes', icon: 'hidden', keys: ['Ctrl', 'O'], window: true},
   {id: 'help', group: 'Notes', label: 'Help', icon: 'help', keys: ['F1'],
     run: ({chrome}) => { chrome.openHelp(); return true; }, enabled: () => true},
   // Every note, hidden ones too, as a Markdown file each (export.py).

@@ -607,6 +607,25 @@ def test_C24_what_is_typed_stays_as_a_found_note_is_archived(app, inp):
     wait_until(lambda: cards(app) == ['jetson-build'], what='the other jetson note alone')
 
 
+def test_C25_ctrl_o_opens_hidden_notes_below_the_title_bar_its_field_taking_keys(app, inp):
+    a, b, c = started(app, note('shown', x=100, y=80, w=600, h=400),
+                      note('jetson-build', x=760, w=300), note('yocto', x=1100, w=300))
+    b.press('Hide note')
+    c.press('Hide note')
+    wait_until(lambda: len(app.notes()) == 1, what='the notes hidden')
+    x, y, w, _h = a.box
+    # The pointer in the text, where a list chosen with it would open.
+    inp.click(x + 100, y + 200)
+    inp.key('ctrl+o')
+    wait_until(lambda: cards(app) == ['yocto', 'jetson-build'], what='the hidden notes')
+    mx, my, mw, _mh = extents(menu(app))
+    assert x <= mx and mx + mw <= x + w + 300 and abs(my - (y + 34)) < 30, ((mx, my, mw), a.box)
+    inp.type('yoc')
+    wait_until(lambda: cards(app) == ['yocto'], what='yocto alone')
+    inp.key('enter')
+    app.note('yocto')
+
+
 def test_C19_a_long_title_wraps_in_its_card_and_ends_in_an_ellipsis(app, inp):
     long = 'A very long note title about the staging rollout of orders-api and report-worker, ' * 2
     n = first_of(app, note('shown'), dict(note('b'), title=long.strip(), hidden=True))

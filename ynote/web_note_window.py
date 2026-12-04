@@ -509,20 +509,20 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._close_my_popup()
         self.app.delete_note(self.note_id)
 
-    def _do_hidden_notes(self, _message):
-        self.show_hidden_list()
+    def _do_hidden_notes(self, message):
+        self.show_hidden_list(by_keys=bool(message.get('keys')))
 
-    def show_hidden_list(self):
+    def show_hidden_list(self, by_keys=False):
         """The hidden notes, in a menu centered below the pointer, which has
         just chosen Hidden notes in the note's menu, opened from its button or
-        by a right click anywhere on the title bar. Chosen by keys, with the
-        pointer away from the note and its menu, the list hangs below the
-        title bar."""
+        by a right click anywhere on the title bar. Opened by Ctrl+O, or
+        chosen by keys with the pointer away from the note and its menu, the
+        list hangs below the title bar."""
         x, y = self.get_position()
         width, height = self.get_size()
         anchor = (x + max(0, width - 300), y + TITLE_BAR_HEIGHT, 0, 0)
         centered = False
-        seat = self.get_display().get_default_seat()
+        seat = None if by_keys else self.get_display().get_default_seat()
         if seat is not None:
             _screen, px, py = seat.get_pointer().get_position()
             menu = popup()

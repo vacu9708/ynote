@@ -103,6 +103,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - C22 A title found in no note says No notes found
 - C23 The archive has the field too
 - C24 What is typed stays as a card's button changes the list
+- C25 Ctrl+O in a note opens Hidden notes below its title bar, wherever the pointer is, its field taking the keys
 
 ## D. Arranging notes
 
