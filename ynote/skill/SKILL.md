@@ -11,11 +11,11 @@ the notes of the Ynote that is running. Every change shows in the open note
 at once, and the user can undo it there with Ctrl+Z.
 
 Touch the notes only for what the user asked. To take a note out of sight,
-hide it or archive it. Delete one only when the user asked you to delete
-that note: `ynote delete` asks them on the note itself, and waits up to
-five minutes for their answer. Only their press of Delete on that sheet
-deletes it. If they choose Cancel or Hide, or do not answer, the note is
-there, and so it stays: do not ask again or work around it.
+hide it or archive it. `ynote delete` deletes a note for good, with its
+text and images, and nothing brings it back: use it only on a note the user
+asked you to delete, or one you made in this work that is no longer needed
+and the user has not used. When it is not certain which note, or whether the
+user wants it gone, archive it instead and ask.
 
 ## What a note holds
 
@@ -78,7 +78,7 @@ A note is named by its title, or by its id when titles repeat
 | `ynote code NOTE TITLE` | Makes the code of the code block titled TITLE the input |
 | `ynote rename NOTE TITLE` | Gives a note a title |
 | `ynote hide NOTE`, `ynote show NOTE` | Hides or shows a note |
-| `ynote delete NOTE` | Asks the user, on the note, to delete it; prints `Deleted` when they press Delete, and fails when they do not |
+| `ynote delete NOTE` | Deletes the note for good; prints `Deleted` |
 | `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
 | `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
 | `ynote select NOTE TEXT [--to TEXT] [--nth N]` | Points at TEXT in a note on screen: lit in blue, scrolled to, and selected up to the end of `--to` when given. The note does not take the focus. TEXT is as the note shows it, without Markdown marks, within one line; `--nth` chooses one of several places |

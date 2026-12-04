@@ -39,9 +39,6 @@ EDIT_TIMEOUT_MS = 10000
 # What a request can ask: each is a method _<command> of Agent.
 COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
             'rename', 'hide', 'show', 'archive', 'delete', 'current', 'select', 'info', 'set')
-# How long a request to delete waits for the user to answer, in ms. The
-# command waits as long.
-DELETE_TIMEOUT_MS = 300000
 # The arrows that snap a note, as Alt and them do, for each place `--snap` names.
 SNAPS = {'left': ['left'], 'right': ['right'],
          'top-left': ['left', 'up'], 'top-right': ['right', 'up'],
@@ -197,7 +194,6 @@ class Agent:
     def __init__(self, app):
         self.app = app
         self._waiting = {}   # an edit sent to a page: its id, and its answer
-        self._asking = {}    # a note the user is asked to delete: its request's id, the note, how it was
         self._last_made = None   # the note a command made last
         self._next_id = 0
 
@@ -330,52 +326,11 @@ class Agent:
         self.app.archive_note(w.note_id)
         return {}
 
-    def _delete(self, request, answer):
-        """Ask the user, on the note, to delete it: the note, shown for it, as
-        it was after. Only the press of Delete on the sheet deletes it, and
-        no word of the agent's does."""
-        w = self._note(request)
-        if any(asked[0] is w for asked in self._asking.values()):
-            raise AgentError('The user is being asked already')
-        if not w._ready:
-            raise AgentError('The note is still loading: try again in a moment')
-        was = (w.get_visible(), w.archived)
-        if not was[0]:
-            if w.archived:
-                self.app.unarchive_note(w.note_id)
-            self.app.show_note(w.note_id, take_focus=False)
-
-        def gave_up():
-            self._asking.pop(edit_id, None)
-            w.agent_end_delete()
-            self._restore(w, was)
-        edit_id = self._wait(answer, {}, DELETE_TIMEOUT_MS, gave_up)
-        self._asking[edit_id] = (w, was)
-        w.agent_confirm_delete(edit_id)
-        return None
-
-    @staticmethod
-    def _restore(w, was):
-        """A note shown to ask the user, hidden again, or archived, as it was."""
-        if not was[0]:
-            w.hide_note()
-            if was[1]:
-                w.app.archive_note(w.note_id)
-
-    def delete_answered(self, edit_id, what):
-        """The user pressed a button on the sheet asking to delete a note:
-        'deleted', 'hidden', or 'cancelled'."""
-        waiting, asked = self._waiting.pop(edit_id, None), self._asking.pop(edit_id, None)
-        if waiting is None or asked is None:
-            return
-        answer, timer, _reply = waiting
-        GLib.source_remove(timer)
-        w, was = asked
-        if what == 'deleted':
-            self.app.delete_note(w.note_id)
-        elif what == 'cancelled':
-            self._restore(w, was)
-        answer({'deleted': what == 'deleted', 'answer': what})
+    def _delete(self, request, _answer):
+        """Delete a note, for good: its text and images go, and nothing brings
+        them back."""
+        self.app.delete_note(self._note(request).note_id)
+        return {}
 
     def _info(self, request, _answer):
         return self._about(self._note(request))

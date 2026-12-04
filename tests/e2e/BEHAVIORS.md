@@ -596,7 +596,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 ## AG. The ynote command, for AI agents
 
 The `ynote` commands read and change the notes of the Ynote running, as an
-AI agent such as Claude Code runs them; none deletes a note.
+AI agent such as Claude Code runs them.
 
 - AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, code blocks with their titles and collapsed state in their fences, and code and lists inside list items and table cells
 - AG2 What `ynote read` gives, written back with `ynote write`, leaves the note as it was
@@ -617,8 +617,7 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG17 `ynote archive` puts a note in the archive, out of sight, and `ynote show` takes it out and shows it
 - AG18 `ynote current` prints the note last in use, with what is selected in it, or the line the caret is in
 - AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
-- AG20 `ynote delete` asks the user on the note, shown with Cancel, Hide, and Delete, takes no key typed elsewhere, and deletes the note only when Delete is pressed: Cancel or Hide leaves it, and the command fails saying which
-- AG21 `ynote delete` of a hidden or archived note shows it for the question, and hides it again, archived as it was, when the user cancels
+- AG20 `ynote delete` deletes a note at once, for good, whether it is shown, hidden, or archived
 - AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives
 - AG23 `ynote set` puts a note at a place with `--at`, sizes it with `--size`, and refuses a size under the least a note is, and `ynote info` says where it is and how large, with the work area of its screen
 - AG24 `ynote set --snap` puts a note in a column or a corner of the screen, as Alt and the arrows do
@@ -640,7 +639,6 @@ AI agent such as Claude Code runs them; none deletes a note.
 
 | Behavior | Why |
 | --- | --- |
-| AG20, a delete the user leaves unanswered for five minutes | The test would wait five minutes: the sheet goes and the note stays, as for Cancel. |
 | A15, on an X server with no primary monitor | The containers' X server has a primary monitor: the test needs an X server of its own. |
 | W2, Ctrl+C in a Run's terminal | The fake terminal the tests use takes no keys. |
 | An edit by `ynote` refused when the note was typed in after it was read | The typing would have to land between the command reading the note and the page making the edit, a few milliseconds the test cannot aim at. |

@@ -1,8 +1,7 @@
 """The `ynote` commands that read and change the notes of the running
 Ynote, for an AI agent such as Claude Code, or a script: `ynote notes`,
 `ynote read NOTE`, and the rest (see ynote --help). Each is one request to
-the app over D-Bus (agent.py). `ynote delete` only asks: a note goes when the
-user presses Delete on the sheet it shows.
+the app over D-Bus (agent.py).
 
 `ynote install-claude-skill` puts the skill that teaches Claude Code these
 commands into Claude Code's skills folder.
@@ -15,7 +14,7 @@ import sys
 
 from gi.repository import Gio, GLib
 
-from .agent import COMMANDS as REQUESTS, DELETE_TIMEOUT_MS, INTERFACE, OBJECT_PATH, SNAPS
+from .agent import COMMANDS as REQUESTS, INTERFACE, OBJECT_PATH, SNAPS
 from .config import APP_ID
 
 SKILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skill', 'SKILL.md')
@@ -47,8 +46,7 @@ its id when titles repeat. Markdown and code are read from standard input.
   rename NOTE TITLE        a note given a title
   hide NOTE, show NOTE     a note hidden, or shown
   archive NOTE             a note put in the archive (show takes it out)
-  delete NOTE              asks the user, on the note, to delete it, and waits for
-                           their answer: only their press of Delete deletes it
+  delete NOTE              deletes a note, for good: nothing brings it back
   current                  the note last in use, and what is selected in it, or the
                            line at the caret
   select NOTE TEXT [--to TEXT] [--nth N]
@@ -188,7 +186,7 @@ def main(args):
     elif command == 'code':
         text = _input('code')
         request['text'] = text[:-1] if text.endswith('\n') else text
-    reply = _call(request, DELETE_TIMEOUT_MS + CALL_TIMEOUT_MS if command == 'delete' else CALL_TIMEOUT_MS)
+    reply = _call(request)
 
     if command == 'notes':
         for note in reply['notes']:
@@ -201,8 +199,6 @@ def main(args):
     elif command == 'new':
         print(reply['id'])
     elif command == 'delete':
-        if not reply['deleted']:
-            raise SystemExit(f"ynote: the user did not delete the note: they chose {reply['answer']}")
         print('Deleted')
     elif command in ('info', 'set'):
         for key in ('id', 'title', 'state', 'pinned', 'collapsed', 'color', 'font_size',
