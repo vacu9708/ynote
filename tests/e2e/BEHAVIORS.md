@@ -620,6 +620,11 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG20 `ynote delete` asks the user on the note, shown with Cancel, Hide, and Delete, takes no key typed elsewhere, and deletes the note only when Delete is pressed: Cancel or Hide leaves it, and the command fails saying which
 - AG21 `ynote delete` of a hidden or archived note shows it for the question, and hides it again, archived as it was, when the user cancels
 - AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives
+- AG23 `ynote set` puts a note at a place with `--at`, sizes it with `--size`, and refuses a size under the least a note is, and `ynote info` says where it is and how large, with the work area of its screen
+- AG24 `ynote set --snap` puts a note in a column or a corner of the screen, as Alt and the arrows do
+- AG25 Notes `ynote new` makes are 420 by 340 and line up each right of the one before, the first beside the note last in use, none over another
+- AG26 `ynote new` takes `--size`, `--snap`, and `--beside` another note
+- AG27 A note `ynote new` makes, with no note of Ynote open, shows in front of the window in use, which keeps the focus (GNOME)
 
 ## TB. The toolbar
 

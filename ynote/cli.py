@@ -15,7 +15,7 @@ import sys
 
 from gi.repository import Gio, GLib
 
-from .agent import COMMANDS as REQUESTS, DELETE_TIMEOUT_MS, INTERFACE, OBJECT_PATH
+from .agent import COMMANDS as REQUESTS, DELETE_TIMEOUT_MS, INTERFACE, OBJECT_PATH, SNAPS
 from .config import APP_ID
 
 SKILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skill', 'SKILL.md')
@@ -33,7 +33,8 @@ its id when titles repeat. Markdown and code are read from standard input.
   notes                    the notes: id, shown/hidden/archived, title, first line
   read NOTE                a note as Markdown
   find TEXT                the lines that hold TEXT: note id, title, line
-  new TITLE                a new note holding the Markdown; prints its id
+  new TITLE [PLACE]        a new note holding the Markdown; prints its id. It opens
+                           beside the note last in use, 420 x 340, unless PLACE
   write NOTE               a note made to hold the Markdown
   append NOTE              the Markdown added at the end of a note
   replace [--all] NOTE OLD NEW
@@ -50,14 +51,31 @@ its id when titles repeat. Markdown and code are read from standard input.
                            their answer: only their press of Delete deletes it
   current                  the note last in use, and what is selected in it, or the
                            line at the caret
-  info NOTE                how a note is: state, pinned, collapsed, color, text size
-  set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N]
+  info NOTE                how a note is: state, pinned, collapsed, color, text size,
+                           place and size, the screen's work area
+  set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N] [PLACE]
                            how a note looks (colors: yellow orange pink purple blue
                            green gray; text size 8 to 32)
+
+PLACE, for new and set, where a note is and how large, on the screen's work area
+(info prints it):
+  --size WIDTH HEIGHT      its size, at least 180 x 120
+  --at X Y                 its place, its top left
+  --beside NOTE            next to another note on screen
+  --snap WHERE             in a column or a corner, as Alt and the arrows do: left, right,
+                           top-left, top-right, bottom-left, bottom-right
   install-claude-skill     teach Claude Code these commands (~/.claude/skills/ynote)
 
 In Markdown, a fence names a code block's title and whether it is collapsed,
 ```bash title="Build" collapsed; an image is ![name](path to its file).'''
+
+
+def _place(parser):
+    parser.add_argument('--size', nargs=2, type=int, metavar=('WIDTH', 'HEIGHT'))
+    parser.add_argument('--beside', metavar='NOTE')
+    where = parser.add_mutually_exclusive_group()
+    where.add_argument('--at', nargs=2, type=int, metavar=('X', 'Y'))
+    where.add_argument('--snap', choices=sorted(SNAPS))
 
 
 def _parser():
@@ -66,7 +84,9 @@ def _parser():
     commands.add_parser('notes')
     commands.add_parser('read').add_argument('note')
     commands.add_parser('find').add_argument('text')
-    commands.add_parser('new').add_argument('title')
+    new = commands.add_parser('new')
+    new.add_argument('title')
+    _place(new)
     commands.add_parser('write').add_argument('note')
     commands.add_parser('append').add_argument('note')
     replace = commands.add_parser('replace')
@@ -98,6 +118,7 @@ def _parser():
         group.add_argument(no, dest=name, action='store_const', const=False)
     look.add_argument('--color')
     look.add_argument('--font-size', type=int)
+    _place(look)
     commands.add_parser('install-claude-skill')
     return parser
 
@@ -171,8 +192,11 @@ def main(args):
             raise SystemExit(f"ynote: the user did not delete the note: they chose {reply['answer']}")
         print('Deleted')
     elif command in ('info', 'set'):
-        for key in ('id', 'title', 'state', 'pinned', 'collapsed', 'color', 'font_size'):
+        for key in ('id', 'title', 'state', 'pinned', 'collapsed', 'color', 'font_size',
+                    'x', 'y', 'width', 'height', 'work_area'):
             value = reply[key]
+            if isinstance(value, list):
+                value = ' '.join(str(part) for part in value)
             print(f'{key}\t{str(value).lower() if isinstance(value, bool) else value}')
     elif command == 'current':
         print('\t'.join([reply['id'], reply['title']]))

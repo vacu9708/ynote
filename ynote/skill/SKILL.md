@@ -39,10 +39,19 @@ code block with a short `title`, so a run needs one click; a long output,
 a log, or a note's text is better as plain text or a quote than in a code
 block.
 
-What belongs to the user, not to you: opacity, where a note is on screen
-and its size, Alt+arrows snapping, finding in every note (Ctrl+F), and
-running a code block. You can pin, collapse, color, and size the text of a
-note, and hide, archive, show, or delete it.
+What belongs to the user, not to you: opacity, finding in every note
+(Ctrl+F), and running a code block. You can pin, collapse, color, place,
+and size a note and its text, and hide, archive, show, or delete it.
+
+Keep the screen tidy, as the user sees every note you make:
+
+- Look at `ynote notes` first and put what you have to say in a note that is
+  there, with `append` or `insert`, before you make a new one. Make a new
+  note only when the user asks for one or nothing there fits, and then one,
+  titled for what it holds, not several small ones.
+- Do not move or size the user's notes unless they ask. A note you make is
+  placed beside the one they use, and need not be moved; give it a `--size`
+  when it holds a table or a long listing, and tell the user its title.
 
 ## Commands
 
@@ -54,7 +63,7 @@ A note is named by its title, or by its id when titles repeat
 | `ynote notes` | Lists the notes, one per line: id, `shown`/`hidden`/`archived`, title, first line |
 | `ynote read NOTE` | Prints a note as Markdown |
 | `ynote find TEXT` | Prints every line that holds TEXT, any case: note id, title, line |
-| `ynote new TITLE` | Makes a note holding the Markdown; prints its id |
+| `ynote new TITLE [PLACE]` | Makes a note holding the Markdown; prints its id. It opens 420 by 340, beside the note the user used last, and the next beside it |
 | `ynote write NOTE` | Makes a note hold the Markdown, all of it |
 | `ynote append NOTE` | Adds the Markdown at the end of a note |
 | `ynote replace [--all] NOTE OLD NEW` | Makes text OLD, found once in the note's Markdown (with `--all`, everywhere), NEW |
@@ -65,8 +74,15 @@ A note is named by its title, or by its id when titles repeat
 | `ynote delete NOTE` | Asks the user, on the note, to delete it; prints `Deleted` when they press Delete, and fails when they do not |
 | `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
 | `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
-| `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size |
-| `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32) |
+| `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size, place and size, and the work area of its screen |
+| `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32), and PLACE |
+
+PLACE, for `new` and `set`, is where a note is and how large, in pixels of the
+screen's work area, which `ynote info` prints: `--size WIDTH HEIGHT` (at
+least 180 by 120), `--at X Y` (its top left), `--beside NOTE` (next to
+another note on screen), or `--snap` with `left`, `right`, `top-left`,
+`top-right`, `bottom-left`, or `bottom-right` (a column or a corner, as the
+user's Alt and the arrows). A note is kept wholly on screen.
 
 Pass Markdown with a quoted heredoc, so the shell leaves it as it is:
 

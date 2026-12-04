@@ -382,3 +382,59 @@ def test_AG22_the_package_puts_the_skill_where_claude_code_reads_the_machines_sk
         own = f.read()
     with open('/etc/claude-code/.claude/skills/ynote/SKILL.md') as f:
         assert f.read() == own
+
+
+def info_of(app, note):
+    """What `ynote info` says of a note, by name."""
+    return dict(line.split('\t') for line in ynote(app, 'info', note).stdout.splitlines())
+
+
+def geometry(note):
+    return note['x'], note['y'], note['w'], note['h']
+
+
+def test_AG23_set_puts_a_note_at_a_place_and_sizes_it_and_info_says_where_it_is(app):
+    start(app)
+    ynote(app, 'new', 'Yocto', stdin='bitbake\n')
+    app.note('Yocto')
+    ynote(app, 'set', 'Yocto', '--size', '500', '400', '--at', '120', '90')
+    wait_until(lambda: geometry(saved_titled(app, 'Yocto')) == (120, 90, 500, 400), what='the place and size')
+    info = info_of(app, 'Yocto')
+    assert [info[k] for k in ('x', 'y', 'width', 'height')] == ['120', '90', '500', '400']
+    assert len(info['work_area'].split()) == 4
+    assert 'at least 180' in ynote(app, 'set', 'Yocto', '--size', '100', '100', ok=False).stderr
+
+
+def test_AG24_snap_puts_a_note_in_a_column_or_a_corner_as_alt_and_the_arrows_do(app):
+    start(app)
+    ynote(app, 'new', 'Yocto', stdin='bitbake\n')
+    app.note('Yocto')
+    ax, ay, aw, ah = (int(v) for v in info_of(app, 'Yocto')['work_area'].split())
+    ynote(app, 'set', 'Yocto', '--snap', 'top-right')
+    wait_until(lambda: saved_titled(app, 'Yocto')['x'] == ax + aw // 2, what='the right column')
+    note = saved_titled(app, 'Yocto')
+    assert (note['y'], note['w']) == (ay, aw // 2)
+
+
+def test_AG25_notes_made_by_commands_line_up_beside_the_one_in_use_not_pile_up(app):
+    start(app)
+    ynote(app, 'new', 'First', stdin='one\n')
+    ynote(app, 'new', 'Second', stdin='two\n')
+    test = saved_titled(app, 'test')
+    first, second = saved_titled(app, 'First'), saved_titled(app, 'Second')
+    assert (first['w'], first['h']) == (420, 340) == (second['w'], second['h'])
+    # Each right of the one before, none over another.
+    assert first['x'] >= test['x'] + test['w'] and second['x'] >= first['x'] + first['w']
+
+
+def test_AG26_a_new_note_takes_a_size_a_snap_or_a_place_beside_another_note(app):
+    start(app)
+    ynote(app, 'new', 'Big', '--size', '600', '300', stdin='x\n')
+    wait_until(lambda: (saved_titled(app, 'Big')['w'], saved_titled(app, 'Big')['h']) == (600, 300),
+               what='its size')
+    ynote(app, 'new', 'Right', '--snap', 'right', stdin='x\n')
+    ax, _ay, aw, _ah = (int(v) for v in info_of(app, 'Right')['work_area'].split())
+    wait_until(lambda: saved_titled(app, 'Right')['x'] == ax + aw // 2, what='the right column')
+    ynote(app, 'new', 'Next', '--beside', 'Big', stdin='x\n')
+    big, nxt = saved_titled(app, 'Big'), saved_titled(app, 'Next')
+    assert nxt['x'] >= big['x'] + big['w'] or nxt['x'] + nxt['w'] <= big['x']

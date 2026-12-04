@@ -2,6 +2,7 @@
 monitors, and where a note's dialog goes on them; and a plain scroll after
 the pointer comes into a note. See BEHAVIORS.md."""
 import os
+import time
 
 import pytest
 
@@ -127,3 +128,37 @@ def test_T24b_the_first_notch_after_the_pointer_comes_in_scrolls_up_too(app, gno
     wait_until(lambda: top_of('line 30') != before, what='the note scrolled up')
     moved = steady(lambda: top_of('line 30'), what='the scroll up to end') - before
     assert 65 <= moved <= 90, (before, moved)
+
+
+FOREIGN = '''
+import gi, sys
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
+w = Gtk.Window(title='terminal stand-in')
+w.set_default_size(700, 500)
+w.move(40, 40)
+w.connect('destroy', Gtk.main_quit)
+w.show_all()
+Gtk.main()
+'''
+
+
+def test_AG27_a_note_ynote_makes_with_none_open_shows_in_front_of_the_window_in_use(app, gnome):
+    import subprocess
+    from tests.e2e.test_agent import ynote
+    started(app, gnome, [{'id': 'a', 'title': 'a', 'text': 'x', 'x': 900, 'y': 100, 'w': 420, 'h': 360}])
+    ynote(app, 'hide', 'a')
+    other = subprocess.Popen(['python3', '-c', FOREIGN], env=dict(os.environ, **gnome.env))
+    try:
+        gnome.wait_for_windows(['terminal stand-in'])
+        wait_until(lambda: gnome.active() == 'terminal stand-in', what='the other app in use')
+        ynote(app, 'new', 'Made', stdin='by a command\n')
+        gnome.wait_for_windows(['Made'])
+        wait_until(lambda: gnome.stacking()[0] == "Made", what=lambda: f"in front: {gnome.stacking()}")
+        # Not only while it is lifted: it stays in front once let down.
+        time.sleep(1)
+        assert gnome.stacking()[0] == 'Made', gnome.stacking()
+        # The keys stay where the user types them.
+        assert gnome.active() == 'terminal stand-in'
+    finally:
+        other.terminate()

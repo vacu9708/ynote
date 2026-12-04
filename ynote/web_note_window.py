@@ -440,6 +440,42 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     # --- how a note looks, as `ynote set` sets it (agent.py) ----------------------
 
+    def rect(self):
+        """Where the note is and how large, (x, y, width, height): as it is
+        open, not maximized or collapsed to its title bar."""
+        x, y = self.get_position()
+        w, h = self.get_size()
+        if self.is_maximized() and self._normal_geometry:
+            x, y, w, h = self._normal_geometry
+        if self._collapsed:
+            h = self._expanded_height
+        return x, y, w, h
+
+    def work_area(self):
+        """The work area, (x, y, width, height), of the monitor the note is
+        on, or of the primary."""
+        win = self.get_window()
+        if win is not None:
+            area = win.get_display().get_monitor_at_window(win).get_workarea()
+            return area.x, area.y, area.width, area.height
+        return self.app._work_areas()[1]
+
+    def put(self, x, y, width, height):
+        """Move the note to x, y, and size it width by height, as snapping
+        does: moved once the new size is applied, or the window manager keeps
+        the note on screen by its old size."""
+        self._shown_at = (x, y)
+        if tuple(self.get_size()) == (width, height):
+            self.move(x, y)
+            return
+        self._snap_pending_move = (x, y, width, height)
+        self.resize(width, height)
+        GLib.timeout_add(300, self._apply_snap_move)
+
+    def snap(self, keys):
+        """Snap the note to a column or a corner, as Alt and the arrows do."""
+        self._snap_to(keys)
+
     def set_pinned(self, on):
         if on != self._on_top:
             self._do_pin(None)
@@ -1141,10 +1177,21 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         def mapped(*_args):
             self.set_focus_on_map(True)
             self.disconnect(handler)
+            # A window that did not take the focus opens behind the one in
+            # use, unless that is Ynote's own: lifted above and let down, it
+            # is on top of the others, as the focus stays where it was.
+            if not self._on_top:
+                self.set_keep_above(True)
+                GLib.idle_add(self._let_down)
             return False
         self.set_focus_on_map(False)
         handler = self.connect('map-event', mapped)
         self.show()
+
+    def _let_down(self):
+        if not self._on_top:
+            self.set_keep_above(False)
+        return False
 
     def grab_text_focus(self):
         self.view.grab_focus()

@@ -21,6 +21,7 @@ from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
 from .convert import blocks_of, doc_text
 from .files import file_uri, is_image, path_of
 from .markdown import from_markdown, image_markdown, to_markdown
+from .snap import fit_in, place_beside
 from .styles import PALETTE
 
 INTERFACE = APP_ID + '.Agent'
@@ -41,6 +42,15 @@ COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'inser
 # How long a request to delete waits for the user to answer, in ms. The
 # command waits as long.
 DELETE_TIMEOUT_MS = 300000
+# The arrows that snap a note, as Alt and them do, for each place `--snap` names.
+SNAPS = {'left': ['left'], 'right': ['right'],
+         'top-left': ['left', 'up'], 'top-right': ['right', 'up'],
+         'bottom-left': ['left', 'down'], 'bottom-right': ['right', 'down']}
+# The size a note made by a command has, when it is not given: wide enough to
+# read what an agent writes, as the small square of a note typed into is not.
+AGENT_NOTE_SIZE = (420, 340)
+# The least a note can be, as web_note_window.py has it.
+MIN_NOTE_SIZE = (180, 120)
 # How much of a note's first line `ynote notes` shows.
 FIRST_LINE_CHARS = 80
 
@@ -188,6 +198,7 @@ class Agent:
         self.app = app
         self._waiting = {}   # an edit sent to a page: its id, and its answer
         self._asking = {}    # a note the user is asked to delete: its request's id, the note, how it was
+        self._last_made = None   # the note a command made last
         self._next_id = 0
 
     def register(self, connection):
@@ -245,8 +256,19 @@ class Agent:
         return {'matches': matches}
 
     def _new(self, request, answer):
-        w = self.app.new_note(take_focus=False)
+        size = self._size(request) or AGENT_NOTE_SIZE
+        beside = self._beside(request)
+        if beside is None:
+            # Beside the note made last, if it is on screen, else the one the
+            # user used last: notes made one after another line up, not pile.
+            last = self._last_made
+            shown = self.app._notes_by_recency()
+            beside = last if last is not None and last in shown else (shown[0] if shown else None)
+        w = self.app.new_note(near=beside, take_focus=False, size=size)
+        self._last_made = w
         w.rename(request.get('title') or '')
+        if request.get('at') is not None or request.get('snap'):
+            self._arrange(w, request, placed=True)
         if not (request.get('markdown') or '').strip():
             return {'id': w.note_id}
         blocks = markdown_blocks(request['markdown'], request.get('cwd'), w._copy_image)
@@ -359,8 +381,10 @@ class Agent:
         return self._about(self._note(request))
 
     def _about(self, w):
+        x, y, width, height = w.rect()
         return {'id': w.note_id, 'title': w.title, 'state': self._state(w), 'pinned': w._on_top,
-                'collapsed': w._collapsed, 'color': w._color, 'font_size': w._font_size}
+                'collapsed': w._collapsed, 'color': w._color, 'font_size': w._font_size,
+                'x': x, 'y': y, 'width': width, 'height': height, 'work_area': list(w.work_area() or [])}
 
     def _set(self, request, _answer):
         """How a note looks, as the note's own menu and keys set it: pinned
@@ -368,6 +392,10 @@ class Agent:
         from .web_note_window import MAX_FONT_SIZE, MIN_FONT_SIZE   # not for the command's own start
         w = self._note(request)
         color, size = request.get('color'), request.get('font_size')
+        self._size(request)
+        if any(request.get(key) is not None for key in ('size', 'at', 'snap', 'beside')) \
+                and not w.get_visible():
+            raise AgentError('Show the note first: only a note on screen has a place')
         if color is not None and color not in PALETTE:
             raise AgentError(f'No color {color!r}: one of {", ".join(PALETTE)}')
         if size is not None and not MIN_FONT_SIZE <= size <= MAX_FONT_SIZE:
@@ -384,7 +412,57 @@ class Agent:
             w.set_color(color)
         if size is not None:
             w.set_font_size(size)
+        self._arrange(w, request)
         return self._about(w)
+
+    @staticmethod
+    def _size(request):
+        """The width and height a request gives, checked, or None."""
+        size = request.get('size')
+        if size is None:
+            return None
+        if any(side < least for side, least in zip(size, MIN_NOTE_SIZE)):
+            raise AgentError(f'A note is at least {MIN_NOTE_SIZE[0]} wide and {MIN_NOTE_SIZE[1]} high')
+        return tuple(size)
+
+    def _beside(self, request, own=None):
+        """The note a request puts the note, own, beside, or None."""
+        if request.get('beside') is None:
+            return None
+        other = self._note(dict(request, note=request['beside']))
+        if not other.get_visible():
+            raise AgentError('Show the note to put it beside first')
+        if other is own:
+            raise AgentError('A note is not put beside itself')
+        return other
+
+    def _arrange(self, w, request, placed=False):
+        """Put the note where the request says, as the arrows with Alt, a
+        place on screen, or beside another note; size it, kept wholly on
+        screen. placed: the note already is beside one."""
+        areas = self.app._work_areas()[0]
+        size, at, snap = self._size(request), request.get('at'), request.get('snap')
+        if w.is_maximized() and (size or at or snap):
+            raise AgentError('A maximized note keeps its place: restore it first')
+        if snap:
+            w.snap(SNAPS[snap])
+            return
+        if not (size or at or request.get('beside') is not None):
+            return
+        x, y, width, height = w.rect()
+        if size:
+            if w._collapsed and not placed:
+                raise AgentError('Expand the note first: a collapsed note has no height to set')
+            width, height = size
+        beside = self._beside(request, w)
+        if beside is not None:
+            x, y = place_beside(beside.rect(), (width, height), areas)
+        if at:
+            x, y = at
+        if areas:
+            x, y, width, height = fit_in((x, y, width, height), areas)
+        if not placed or at:
+            w.put(x, y, width, height)
 
     def _current(self, request, answer):
         """The note last in use, with what is selected in it, or the line

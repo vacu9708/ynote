@@ -507,9 +507,10 @@ class PostItApp(Gtk.Application):
                                             'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE})
         return False
 
-    def new_note(self, near=None, at_pointer=False, take_focus=True):
+    def new_note(self, near=None, at_pointer=False, take_focus=True, size=None):
         """A new note, shown and typed into; without take_focus, shown and
-        left to the window in use (show_unfocused())."""
+        left to the window in use (show_unfocused()). It is square, unless it
+        has a size, (width, height)."""
         w, self._spare = self._spare, None
         if w is None:
             d = {'id': str(uuid.uuid4()), 'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE}
@@ -520,13 +521,18 @@ class PostItApp(Gtk.Application):
             w.reveal()
         # The window may be wider than its default size because of its
         # minimum width, so place it once that is known.
-        size = w.get_size()
+        size_now = w.get_size()
         natural = w.get_preferred_size()[1]
-        # A new note is square: as tall as it is wide.
-        side = max(size[0], natural.width, natural.height, NEW_NOTE_SIDE)
-        size = (side, side)
-        w.resize(side, side)
         areas, primary = self._work_areas()
+        if size is None:
+            # A new note is square: as tall as it is wide.
+            side = max(size_now[0], natural.width, natural.height, NEW_NOTE_SIDE)
+            size = (side, side)
+        else:
+            size = (max(size[0], natural.width), max(size[1], natural.height))
+            if primary is not None:
+                size = (min(size[0], primary[2]), min(size[1], primary[3]))
+        w.resize(*size)
         pointer = self._at_pointer(size) if at_pointer else None
         if areas and near is not None:
             w.place(*place_beside(near.get_position() + near.get_size(), size, areas))

@@ -115,6 +115,12 @@ def _best_area(rect, areas):
         _overlap(rect, a) for a in areas) else areas[0]
 
 
+def fit_in(rect, areas):
+    """rect (x, y, w, h), made no larger than the work area it is mostly on,
+    and moved wholly into it."""
+    return _clamp_into(rect, _best_area(rect, areas))
+
+
 def place_beside(near, size, areas):
     """Return (x, y) for a new note of size next to the note rect near.
 
