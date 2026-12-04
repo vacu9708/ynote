@@ -85,7 +85,7 @@ class WebPopup(Gtk.Window):
         # A menu with a field to type in, as the emoji picker's or the
         # hidden notes', takes keys in its page: typing, Korean too, and
         # moving with the arrows.
-        self._typing = bool(spec.get('emoji') or spec.get('link')
+        self._typing = bool(spec.get('emoji') or spec.get('link') or spec.get('table')
                             or any(item.get('search') for item in spec.get('items', ())))
         spec = dict(spec, flat=not self._composited)
         if self._ready:

@@ -21,6 +21,9 @@
 // a card's button, or an item that stays sends {type: 'change', id, value}
 // and leaves the menu open.
 //
+// {table: {cols, rows, startCols, startRows}} shows the table picker: a grid
+// of cols × rows to choose a table's size in; choosing sends
+// {type: 'pick', id: 'table', value: {cols, rows}}.
 // {emoji: {recent}} shows the emoji picker instead: a field that finds them
 // by name, the recent ones, and every group; choosing one sends
 // {type: 'pick', id: 'emoji', value}.
@@ -391,6 +394,47 @@ function showEmoji(recent) {
   field.focus();
 }
 
+// --- The table picker -------------------------------------------------
+
+// A grid of cells: the ones from the first to the one under the pointer are
+// the table, and clicking makes it. The arrows size it from the keys, Enter
+// makes it. It opens on the usual size, so Enter alone is a 3 × 3 table.
+function showTable(spec) {
+  let cols = spec.startCols, rows = spec.startRows;
+  const label = el('div', {class: 'table-size'});
+  const cells = [];
+  const choose = () => post({type: 'pick', id: 'table', value: {cols, rows}});
+  function size(c, r) {
+    cols = Math.max(1, Math.min(c, spec.cols));
+    rows = Math.max(1, Math.min(r, spec.rows));
+    for (const cell of cells) {
+      cell.node.classList.toggle('on', cell.col <= cols && cell.row <= rows);
+    }
+    label.textContent = `${cols} × ${rows}`;
+    label.setAttribute('aria-label', `${cols} columns, ${rows} rows`);
+  }
+  const grid = el('div', {class: 'table-cells', tabindex: '0', role: 'group', 'aria-label': 'Table size'});
+  grid.style.gridTemplateColumns = `repeat(${spec.cols}, 22px)`;
+  for (let row = 1; row <= spec.rows; row++) {
+    for (let col = 1; col <= spec.cols; col++) {
+      const node = el('button', {class: 'table-cell', tabindex: '-1', 'aria-label': `${col} × ${row}`});
+      node.addEventListener('mousedown', event => event.preventDefault());
+      node.addEventListener('mouseenter', () => size(col, row));
+      node.addEventListener('click', () => { size(col, row); choose(); });
+      cells.push({node, col, row});
+      grid.append(node);
+    }
+  }
+  grid.addEventListener('keydown', event => {
+    const move = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+    if (move) { event.preventDefault(); size(cols + move[0], rows + move[1]); }
+    else if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); choose(); }
+  });
+  root.replaceChildren(grid, label);
+  size(spec.startCols, spec.startRows);
+  grid.focus();
+}
+
 // --- The link form -----------------------------------------------------
 
 // A link's text and address, to make one or change it: Enter keeps them,
@@ -426,6 +470,14 @@ window.menu = {
     root.classList.toggle('columns', !!spec.columns);
     root.classList.toggle('emoji', !!spec.emoji);
     root.classList.toggle('link-form', !!spec.link);
+    root.classList.toggle('table-picker', !!spec.table);
+    if (spec.table) {
+      rows = [];
+      current = -1;
+      showTable(spec.table);
+      sendSize();
+      return;
+    }
     if (spec.link) {
       rows = [];
       current = -1;

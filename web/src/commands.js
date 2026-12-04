@@ -389,10 +389,10 @@ export function insertExpand(state, dispatch) {
   return true;
 }
 
-// A 3 × 3 table, its first row the header.
-const TABLE_ROWS = 3, TABLE_COLS = 3;
-export function insertTable(state, dispatch) {
-  const rows = TABLE_ROWS, cols = TABLE_COLS;
+// A table of cols columns and rows rows, its first row the header: the size
+// the table picker offers, which opens on 3 × 3.
+export const TABLE_PICK = {cols: 10, rows: 8, startCols: 3, startRows: 3};
+export const insertTable = (cols = TABLE_PICK.startCols, rows = TABLE_PICK.startRows) => (state, dispatch) => {
   if (isInTable(state) || inTitle(state)) return false;
   if (dispatch) {
     const row = type => table_row.create(null,
@@ -413,7 +413,7 @@ export function insertTable(state, dispatch) {
     dispatch(tr.scrollIntoView());
   }
   return true;
-}
+};
 
 // Tab in a table goes to the next cell, adding a row after the last one.
 export function nextCellOrRow(state, dispatch, view) {

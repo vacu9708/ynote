@@ -6,7 +6,7 @@ and checks what the note saves. See BEHAVIORS.md."""
 import pytest
 
 from tests.e2e.driver import wait_until
-from tests.e2e.web import assert_saved, menu, put_image_on_clipboard, saved_blocks, start
+from tests.e2e.web import assert_saved, menu, pick_table, put_image_on_clipboard, saved_blocks, start
 
 # a, b, and c on lines of their own, as text or as code
 ABC = ['a\nb\nc']
@@ -106,6 +106,8 @@ def give(app, inp, steps):
             inp.type(step)
             menu(app)
             inp.key('enter')
+            if step == '/table':
+                pick_table(app)
         else:
             inp.type(step)
 

@@ -4,7 +4,7 @@ import json
 import os
 
 from tests.e2e.driver import Atspi, center, find_all, name, role, settle, showing, wait_until
-from tests.e2e.web import WebNote, menu, menu_open, saved_note
+from tests.e2e.web import WebNote, menu, menu_open, pick_table, saved_note
 
 
 def note(title, **fields):
@@ -104,6 +104,7 @@ def test_TB5_without_the_toolbar_find_and_slash_still_work(app):
     app.inp.key('Return')
     app.inp.type('/table')
     app.inp.key('Return')
+    pick_table(app, note_id='a')
     wait_until(lambda: any(b['type'] == 'table' for b in saved_note(app, 'a')['doc']['content']),
                what='a table from /')
 

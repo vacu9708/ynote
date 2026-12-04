@@ -60,7 +60,10 @@ export const ACTIONS = [
     ...edit(cmd.toggleChecklist)},
   {id: 'codeblock', group: 'Insert', label: 'Code block', icon: 'codeblock', md: '```', keys: ['Ctrl', '⇧', 'C'],
     ...edit(cmd.toggleCodeBlock)},
-  {id: 'table', group: 'Insert', label: 'Table', icon: 'table', md: '/table', ...edit(cmd.insertTable)},
+  // Opens the table picker, which makes the table of the size chosen in it.
+  {id: 'table', group: 'Insert', label: 'Table', icon: 'table', md: '/table',
+    run: ({state, chrome}) => { if (!cmd.insertTable()(state)) return false; chrome.openTablePicker(); return true; },
+    enabled: ({state}) => !!cmd.insertTable()(state)},
   {id: 'quote', group: 'Insert', label: 'Quote', icon: 'quote', md: '> text', ...edit(cmd.toggleQuote)},
   {id: 'divider', group: 'Insert', label: 'Divider', icon: 'divider', md: '---', ...edit(cmd.insertDivider)},
   {id: 'expand', group: 'Insert', label: 'Expand', icon: 'expand', md: '/expand', ...edit(cmd.insertExpand)},

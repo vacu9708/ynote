@@ -92,6 +92,31 @@ def menu(app, timeout=5):
                       timeout, 'a menu')
 
 
+def table_picker(app, timeout=5):
+    """The popup window while it shows the table picker, a grid of buttons
+    named 'columns × rows'."""
+    return wait_until(lambda: next((w for w in app.windows() if find_all(
+        w, lambda a: name(a) == '1 × 1' and showing(a), limit=400)), None), timeout, 'the table picker')
+
+
+def pick_table(app, size=None, note_id='test'):
+    """Make the table the picker offers: its size when it opens, 3 × 3, with
+    Enter, or size, (columns, rows), with a click on that cell. It waits for the
+    note, note_id, to take keys again."""
+    picker = table_picker(app)
+    if size is None:
+        app.inp.key('enter')
+    else:
+        cell = wait_until(lambda: next(iter(find_all(
+            picker, lambda a: name(a) == '%d × %d' % size and showing(a), limit=400)), None), what='a grid cell')
+        app.inp.click(*center(cell))
+    quiet()
+    # Keys typed before the note has them back, from the picker, are lost.
+    wait_until(lambda: not any(find_all(w, lambda a: name(a) == '1 × 1' and showing(a), limit=400)
+                               for w in app.windows()), what='the picker to close')
+    WebNote(app, app.note(note_id).frame).wait_for_keys()
+
+
 def menu_open(app):
     return any(_shows_menu(w) for w in app.windows())
 

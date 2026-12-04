@@ -2,7 +2,7 @@
 // Rows come from the actions (actions.js), so they show the same name,
 // icon, Markdown, and keys as everywhere else.
 import {runsAt, stopState} from './runs.js';
-import {isInTable, addRowAfter, addColumnAfter, selectedRect,
+import {isInTable, addRowBefore, addRowAfter, addColumnBefore, addColumnAfter, selectedRect,
   deleteRow, deleteColumn, deleteTable} from 'prosemirror-tables';
 import {ACTION, menuRow, MORE} from './actions.js';
 import {ancestor, deleteBlock} from './commands.js';
@@ -95,11 +95,14 @@ function blockSections(state) {
     const rect = selectedRect(state);
     const rows = rect.bottom - rect.top > 1, columns = rect.right - rect.left > 1;
     sections.push({depth: table.depth, rows: [{section: 'Table'},
+      // Not above the header: a table keeps its header first.
+      rect.top > 0 && {id: 'row-above', icon: 'rowAbove', label: 'Add row above'},
       {id: 'row-below', icon: 'rowBelow', label: 'Add row below'},
+      {id: 'col-left', icon: 'colLeft', label: 'Add column left'},
       {id: 'col-right', icon: 'colRight', label: 'Add column right'},
       {id: 'delete-row', icon: 'minus', label: rows ? 'Delete rows' : 'Delete row', danger: true},
       {id: 'delete-col', icon: 'minus', label: columns ? 'Delete columns' : 'Delete column', danger: true},
-      {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true}]});
+      {id: 'delete-table', icon: 'trash', label: 'Delete table', danger: true}].filter(Boolean)});
   }
   const block = ancestor(state, schema.nodes.code_block);
   if (block) {
@@ -160,7 +163,8 @@ export function helpPage(actions, props) {
 // What the right-click menu does to the table, code block, or expand the
 // cursor is in.
 export const BLOCK_ACTIONS = {
-  'row-below': addRowAfter, 'col-right': addColumnAfter,
+  'row-above': (s, d) => selectedRect(s).top > 0 && addRowBefore(s, d), 'row-below': addRowAfter,
+  'col-left': addColumnBefore, 'col-right': addColumnAfter,
   // Deleting the last row or column deletes the table.
   'delete-row': (s, d) => deleteRow(s, d) || deleteTable(s, d),
   'delete-col': (s, d) => deleteColumn(s, d) || deleteTable(s, d),

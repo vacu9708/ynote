@@ -10,7 +10,7 @@ from gi.repository import GdkPixbuf
 
 from tests.e2e.driver import Gdk, Gtk, pump, settle, wait_until
 from tests.e2e.web import (
-    WebNote, assert_saved, attrs_at, choose, ink, menu, menu_items, menu_open, saved_note, start, weights)
+    WebNote, assert_saved, attrs_at, choose, ink, menu, menu_items, menu_open, pick_table, saved_note, start, weights)
 
 
 
@@ -60,6 +60,7 @@ def test_U4_bold_turns_off_in_a_table_header(app, inp):
 def test_U5_typing_in_a_new_tables_header_starts_bold(app, inp):
     note = start(app, '')
     note.press('Table')
+    pick_table(app)
     inp.type('Key')
     inp.key('tab')
     inp.key('tab')

@@ -294,6 +294,8 @@ def scenes(app, hand, jetson):
     hand.type('\n\n/table', fast)
     settle(turn)
     hand.key('enter', turn)
+    settle(turn)
+    hand.key('enter', turn)      # the picker's 3 × 3
     cells = ('Board', 'Result', 'Owner', 'V920 EVB', '✅ 4 links', 'Kim', 'Orin AGX', '🔥 no frames', 'Lee')
     for i, cell in enumerate(cells):
         if i:

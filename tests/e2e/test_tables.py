@@ -1,7 +1,7 @@
 """L. Tables: copying cells, a cell's right-click menu, and cells selected,
 in two tables, 1 to 9 above and the second below. See BEHAVIORS.md."""
 from tests.e2e.driver import Atspi, center, find_all, role, screenshot, settle, showing
-from tests.e2e.web import assert_saved, choose, menu_items, start, text_holding
+from tests.e2e.web import assert_saved, choose, menu_items, pick_table, start, table_picker, text_holding
 
 ANCHOR = '￼'
 
@@ -121,8 +121,60 @@ def test_L34_a_cells_menu_adds_a_row_below_and_a_column_right(app, inp):
     inp.click(*cells(note)[4], button=3)
     labels = [i.get_name() for i in menu_items(app)]
     table_items = labels[:labels.index('Delete table') + 1]
-    assert table_items == ['Add row below', 'Add column right', 'Delete row', 'Delete column',
-                           'Delete table'], labels
+    assert table_items == ['Add row above', 'Add row below', 'Add column left', 'Add column right',
+                           'Delete row', 'Delete column', 'Delete table'], labels
+
+
+def test_L34_a_cells_menu_adds_a_row_above_and_a_column_left(app, inp):
+    note = one(app)
+    inp.click(*cells(note)[4], button=3)
+    choose(app, 'Add row above')
+    inp.click(*cells(note)[7], button=3)     # 5, now in the third row
+    choose(app, 'Add column left')
+    assert_saved(app, "paragraph('x') " + table('1 23', '    ', '4 56', '7 89'), last_line=False)
+
+
+def test_L34_a_header_cells_menu_has_no_row_above(app, inp):
+    note = one(app)
+    inp.click(*cells(note)[1], button=3)
+    labels = [i.get_name() for i in menu_items(app)]
+    assert labels[:2] == ['Add row below', 'Add column left'], labels
+
+
+def test_L36_the_table_picker_opens_on_3_by_3_and_enter_makes_that_table(app, inp):
+    note = start(app, '', at=(200, 10))
+    note.press('Table')
+    pick_table(app)
+    assert_saved(app, table('   ', '   ', '   '), last_line=False)
+
+
+def test_L37_a_click_on_a_cell_of_the_picker_makes_a_table_of_that_size(app, inp):
+    note = start(app, '', at=(200, 10))
+    note.press('Table')
+    pick_table(app, (6, 4))
+    assert_saved(app, table(*['      '] * 4), last_line=False)
+
+
+def test_L38_the_arrows_size_the_table_in_the_picker(app, inp):
+    note = start(app, '', at=(200, 10))
+    inp.type('/table')
+    inp.key('enter')
+    table_picker(app)
+    for key in ('right', 'right', 'down', 'down', 'down', 'left'):
+        inp.key(key)
+    inp.key('enter')
+    assert_saved(app, table(*['    '] * 6), last_line=False)
+
+
+def test_L38_escape_closes_the_picker_and_makes_no_table(app, inp):
+    note = start(app, '', at=(200, 10))
+    inp.type('/table')
+    inp.key('enter')
+    table_picker(app)
+    inp.key('esc')
+    settle(0.3)
+    inp.type('a')
+    assert_saved(app, "paragraph('a')", last_line=False)
 
 
 def test_L35_with_cells_selected_the_text_under_the_pointer_shows_no_selection(app, inp):

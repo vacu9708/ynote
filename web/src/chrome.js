@@ -445,6 +445,15 @@ export function setupChrome(editor, post) {
     }, 60);
   }
 
+  // The table picker, at the cursor: a grid to choose the table's size in,
+  // opened on 3 × 3 so that Enter alone makes the usual table.
+  function openTablePicker() {
+    setTimeout(() => {
+      const at = editor.view.coordsAtPos(editor.view.state.selection.head);
+      popup('table', [], {x: at.left, y: at.top, height: at.bottom - at.top}, {extra: {table: cmd.TABLE_PICK}});
+    }, 60);
+  }
+
   // --- The / menu follows the text: shown again as the query changes,
   // closed when it ends. It takes no keys; the editor passes it these.
   let slashQuery = null;
@@ -583,6 +592,10 @@ export function setupChrome(editor, post) {
       if (!value) return;
       editor.run((state, dispatch) => { dispatch(state.tr.insertText(value).scrollIntoView()); return true; });
       post({type: 'emoji-used', emoji: value});
+      return;
+    }
+    if (menu.name === 'table') {
+      if (value) editor.run(cmd.insertTable(value.cols, value.rows));
       return;
     }
     if (menu.name === 'slash') {
@@ -753,6 +766,6 @@ export function setupChrome(editor, post) {
 
   renderTitle();
   const chrome = {set, editTitle, confirmDelete, openFind, closeFind, pasteFind, pick, change, closed: closeMenu,
-    refresh: refreshTools, slashKey: slashKeyPressed, allResults: showResults, openHelp, openEmoji, openLink};
+    refresh: refreshTools, slashKey: slashKeyPressed, allResults: showResults, openHelp, openEmoji, openTablePicker, openLink};
   return chrome;
 }

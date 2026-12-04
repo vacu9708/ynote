@@ -248,7 +248,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 
 ## L. Tables
 
-- L1 Table (the toolbar or /table) adds a 3 × 3 table with a header row and the cursor in its first cell (U5)
+- L1 Table (the toolbar or /table) opens a picker, a grid of 10 columns by 8 rows, opened on 3 × 3: the cells up to the one under the pointer are lit and the size is written under them, a click makes the table, and the arrows size it for Enter, so Enter alone makes a 3 × 3 table; Esc makes none. The table has a header row and the cursor in its first cell (U5)
 - L2 A click right of a cell's text puts the cursor at its end
 - L3 A drag selects in a cell, and a double click selects a word
 - L4 Tab and Shift+Tab go to the next or previous cell; Tab past the last cell adds a row and goes to its first cell
@@ -257,7 +257,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - L7 Up and Down at a cell's first or last row go to the cell above or below, or out of the table; Esc leaves it
 - L8 The arrows go into a table from the lines around it: the first cell from above, the last from below
 - L9 Down from a table last in an expand goes below the expand (U18)
-- L10 A cell's right-click menu adds rows and columns and deletes them or the table; a column added takes typing; deleting the last row or column deletes the table
+- L10 A cell's right-click menu adds rows above or below and columns left or right (no row above the header, which stays first), and deletes them or the table; a column added takes typing; deleting the last row or column deletes the table
 - L10a Deleting the header row makes the next row the header: a table always keeps a header, as a Markdown table must have one (U6)
 - L11 A deleted table comes back with Ctrl+Z, and takes clicks
 - L12 Ctrl+Z in a cell undoes that cell's edits
@@ -383,7 +383,7 @@ note.
 - T6 A color from the note menu is the note's, and saved
 - T7 Font size from the note menu is saved
 - T7b Ctrl+scroll makes the text larger or smaller, a step for each notch, and is saved; it stops at the note menu's sizes, 8 to 32
-- T8 Right-click in a table cell offers rows and columns: Add row below adds one
+- T8 Right-click in a table cell offers rows and columns: Add row below adds one, Add row above and Add column left put one before the cell
 - T8b The right-click menu starts with what is under the click: a link, then what a selection can be made, then the table, code block, or expand it is in, the innermost first; Undo, Redo, and the clipboard come last
 - T9 Copy on a code block copies the whole block
 - T9b Copy, once clicked, stays pressed, darker, until the pointer leaves it, and does nothing meanwhile: the icon stays as it was, and the press shows that it copied
@@ -419,7 +419,7 @@ note.
 - U2 A triple click in a code block selects the whole block
 - U3 Bold in a heading is drawn bolder than the heading
 - U4 Bold turns off in a table's header, which is bold by its own format
-- U5 Typing in a new table's header starts bold, and Table inserts a 3 × 3 table
+- U5 Typing in a new table's header starts bold, and Table offers a 3 × 3 table first
 - U6 Deleting a table's header row makes the next row its header
 - U7 /expand inserts an expand
 - U8 / opens a menu that what is typed after it narrows, and Enter inserts the first, such as the date
