@@ -50,6 +50,16 @@ typing there. It goes by itself when the user selects or edits something
 else. What you pointed at is what `ynote current` reads back once the user
 uses that note.
 
+Where to put them: run `ynote screens` once. The user may have several
+monitors, and what they are doing is on one of them, the one the note they
+last used is on (`ynote info`). Put the figure note on the screen beside it
+if there is one (`--screen N --snap right`, or left on the other side), and
+the explanation next to it; with one screen, the figure on one half and the
+explanation on the other (`--snap left`, `--snap right`). Do not cover the
+window the user works in: the terminal you are run from is theirs. Pin the
+figure note (`ynote set NOTE --pin`) so that clicking the terminal does not
+hide it.
+
 Keep the screen tidy, as the user sees every note you make:
 
 - Look at `ynote notes` first and put what you have to say in a note that is
@@ -72,7 +82,10 @@ explanation in a note one step at a time, and let the user answer in it:
 2. A diagram says more than words for structure and flow: write an SVG file
    and put it in as an image, `![Call flow](/path/to/flow.svg)`. Draw it for
    the note's paper, dark text on light shapes, and size the note to it
-   (`ynote set NOTE --size`, or `--snap` for half the screen).
+   (`ynote set NOTE --size`, or `--snap` for half the screen). One note
+   holds all the figures; keep it, and replace the figure in it as the steps
+   go on, the part being explained drawn in a strong color, so it stays in
+   view while the explanation scrolls. Do not make a note for each figure.
 3. Point at what the user should look at (`ynote select`).
 4. `ynote wait NOTE --ask "..." --choices "Got it" "Again, slowly"` with a
    short question, run in the background so the conversation stays free; the
@@ -114,15 +127,18 @@ A note is named by its title, or by its id when titles repeat
 | `ynote select NOTE TEXT [--to TEXT] [--nth N]` | Points at TEXT in a note on screen: lit in blue, scrolled to, and selected up to the end of `--to` when given. The note does not take the focus. TEXT is as the note shows it, without Markdown marks, within one line; `--nth` chooses one of several places |
 | `ynote select NOTE --clear` | Stops pointing |
 | `ynote wait NOTE [--ask TEXT] [--choices WORD ...] [--timeout SECONDS]` | Waits for the user's reply in a note on screen: a box below its text, under TEXT, takes what they write, and Enter sends it; each WORD (up to 6, 40 characters each) is a button that sends at once, with what is written. Reply box, text, and buttons go once sent: none stays in the note. Prints `chose:` and the word pressed, `reply:` and what they wrote, `selected:` and what they had selected in the note, then each change they made to it (`added after the line ...:`, `changed:`, `ticked:`, `cleared:`, `removed:`). Waits as long as it takes: no time limit unless `--timeout` gives one, so the user may take their time on a hard step. It fails when they hide or delete the note, or when the time is up; stopping the command (as with Ctrl+C) ends the wait and takes the box away |
-| `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size, place and size, and the work area of its screen |
+| `ynote screens` | Lists the user's monitors, left to right: number, work area `x y width height`, name, and `primary` |
+| `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size, place and size, the screen it is on, and that screen's work area |
 | `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32), and PLACE |
 
-PLACE, for `new` and `set`, is where a note is and how large, in pixels of the
-screen's work area, which `ynote info` prints: `--size WIDTH HEIGHT` (at
-least 180 by 120), `--at X Y` (its top left), `--beside NOTE` (next to
-another note on screen), or `--snap` with `left`, `right`, `top-left`,
-`top-right`, `bottom-left`, or `bottom-right` (a column or a corner, as the
-user's Alt and the arrows). A note is kept wholly on screen.
+PLACE, for `new` and `set`, is where a note is and how large, in pixels:
+`--size WIDTH HEIGHT` (at least 180 by 120), `--screen N` (on that monitor,
+from `ynote screens`, centered there), `--at X Y` (its top left: from the
+screen's top left with `--screen`, else on the whole desktop), `--beside NOTE`
+(next to another note on screen), or `--snap` with `left`, `right`,
+`top-left`, `top-right`, `bottom-left`, or `bottom-right` (a half-width column
+or a corner of its screen, or of `--screen`; given again it stays there). A
+note is kept wholly on screen.
 
 Pass Markdown with a quoted heredoc, so the shell leaves it as it is:
 

@@ -67,7 +67,7 @@ flowchart LR
 | --- | --- |
 | `ynote.py`, `ynote/main.py` | Entry point. Handles `--version` and the `ynote` commands (`cli.py`), selects GTK's X11 backend, then runs `PostItApp`. |
 | `ynote/cli.py` | The `ynote` commands that read and change the notes of the running Ynote, for an AI agent such as Claude Code: each one request to `agent.py`. Also installs the skill, `ynote/skill/SKILL.md`, that teaches Claude Code the commands. |
-| `ynote/agent.py` | `Agent`, the D-Bus object the commands call: a note as Markdown, and Markdown made into a note's content, which its page puts in; the note last in use with its selection (`current`); how a note looks, and where it is, which its window sets (`set`, `info`); a place pointed at (`select`); the user's reply in a note (`wait`); the archive. |
+| `ynote/agent.py` | `Agent`, the D-Bus object the commands call: a note as Markdown, and Markdown made into a note's content, which its page puts in; the note last in use with its selection (`current`); how a note looks, and where it is, which its window sets (`set`, `info`), and the monitors (`screens`, from `app.screens()`); a place pointed at (`select`); the user's reply in a note (`wait`); the archive. |
 | `ynote/__init__.py` | Holds `__version__`, the only place the version is set. |
 | `ynote/app.py` | Application lifecycle, the tray, the set of notes, the hidden notes' order, Alt+scroll, the clipboard Ynote keeps, and saving. |
 | `ynote/web_note_window.py` | `WebNoteWindow`, one note's window: position, size, moving and resizing on the page's request, collapse, keep on top, hide, snapping, opacity, the clipboard, finding in every note, and saving. |

@@ -63,6 +63,8 @@ its id when titles repeat. Markdown and code are read from standard input.
                            with what they selected in the note, and how they changed the
                            note. Waits as long as it takes, unless --timeout; stopping the
                            command ends the wait and takes the box away
+  screens                  the monitors, left to right: number, work area x y width
+                           height, name, primary
   info NOTE                how a note is: state, pinned, collapsed, color, text size,
                            place and size, the screen's work area
   set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N] [PLACE]
@@ -73,9 +75,13 @@ PLACE, for new and set, where a note is and how large, on the screen's work area
 (info prints it):
   --size WIDTH HEIGHT      its size, at least 180 x 120
   --at X Y                 its place, its top left
+  --screen N               on screen N (`ynote screens` lists them, left to right); with
+                           --at, X and Y are from that screen's top left, else it is
+                           centered there
   --beside NOTE            next to another note on screen
-  --snap WHERE             in a column or a corner, as Alt and the arrows do: left, right,
-                           top-left, top-right, bottom-left, bottom-right
+  --snap WHERE             in a column or a corner of its screen (or of --screen), as Alt
+                           and the arrows do: left, right, top-left, top-right,
+                           bottom-left, bottom-right
   install-claude-skill     teach Claude Code these commands (~/.claude/skills/ynote)
 
 In Markdown, a fence names a code block's title and whether it is collapsed,
@@ -85,6 +91,7 @@ In Markdown, a fence names a code block's title and whether it is collapsed,
 def _place(parser):
     parser.add_argument('--size', nargs=2, type=int, metavar=('WIDTH', 'HEIGHT'))
     parser.add_argument('--beside', metavar='NOTE')
+    parser.add_argument('--screen', type=int, metavar='N')
     where = parser.add_mutually_exclusive_group()
     where.add_argument('--at', nargs=2, type=int, metavar=('X', 'Y'))
     where.add_argument('--snap', choices=sorted(SNAPS))
@@ -121,6 +128,7 @@ def _parser():
     commands.add_parser('archive').add_argument('note')
     commands.add_parser('delete').add_argument('note')
     commands.add_parser('current')
+    commands.add_parser('screens')
     select = commands.add_parser('select')
     select.add_argument('note')
     select.add_argument('text', nargs='?')
@@ -248,11 +256,15 @@ def main(args):
         print('Deleted')
     elif command in ('info', 'set'):
         for key in ('id', 'title', 'state', 'pinned', 'collapsed', 'color', 'font_size',
-                    'x', 'y', 'width', 'height', 'work_area'):
+                    'x', 'y', 'width', 'height', 'work_area', 'screen'):
             value = reply[key]
             if isinstance(value, list):
                 value = ' '.join(str(part) for part in value)
             print(f'{key}\t{str(value).lower() if isinstance(value, bool) else value}')
+    elif command == 'screens':
+        for screen in reply['screens']:
+            print('\t'.join([str(screen['n']), f"{screen['x']} {screen['y']} {screen['width']} {screen['height']}",
+                            screen['name'] or '-', 'primary' if screen['primary'] else '']))
     elif command == 'wait':
         _print_reply(reply)
     elif command == 'select':

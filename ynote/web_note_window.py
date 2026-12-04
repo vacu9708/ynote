@@ -488,10 +488,6 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self.resize(width, height)
         GLib.timeout_add(300, self._apply_snap_move)
 
-    def snap(self, keys):
-        """Snap the note to a column or a corner, as Alt and the arrows do."""
-        self._snap_to(keys)
-
     def set_pinned(self, on):
         if on != self._on_top:
             self._do_pin(None)

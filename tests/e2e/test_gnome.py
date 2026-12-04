@@ -162,3 +162,23 @@ def test_AG27_a_note_ynote_makes_with_none_open_shows_in_front_of_the_window_in_
         assert gnome.active() == 'terminal stand-in'
     finally:
         other.terminate()
+
+
+def test_AG34_screens_lists_the_monitors_and_a_note_is_put_on_one_by_its_number(app, gnome2):
+    from tests.e2e.test_agent import ynote
+    started(app, gnome2, [{'id': 'n', 'title': 'n', 'text': 'x', 'x': 100, 'y': 100, 'w': 420, 'h': 360}])
+    lines = [line.split('\t') for line in ynote(app, 'screens').stdout.splitlines()]
+    assert [(n, box) for n, box, *_ in lines] == [('1', '0 0 1600 1000'), ('2', '1600 0 1600 1000')]
+    assert ynote(app, 'info', 'n').stdout.count('screen\t1') == 1
+    ynote(app, 'set', 'n', '--screen', '2', '--snap', 'left')
+    wait_until(lambda: gnome2.frame('n')[0] == 1600, what='the left column of the second screen')
+    assert gnome2.frame('n')[2] == 800
+    assert 'screen\t2' in ynote(app, 'info', 'n').stdout
+    # Snapping again stays on its screen, as Alt and the arrow do not.
+    ynote(app, 'set', 'n', '--snap', 'right')
+    ynote(app, 'set', 'n', '--snap', 'right')
+    wait_until(lambda: gnome2.frame('n')[0] == 2400, what='the right column of the second screen')
+    ynote(app, 'new', 'Made', '--screen', '1', '--size', '500', '400', '--at', '30', '40', stdin='x\n')
+    gnome2.wait_for_windows(['Made'])
+    wait_until(lambda: gnome2.frame('Made')[:2] == (30, 40), what='at 30, 40 from the first screen')
+    assert 'No screen 3' in ynote(app, 'set', 'n', '--screen', '3', ok=False).stderr

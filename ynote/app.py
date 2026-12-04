@@ -492,6 +492,24 @@ class PostItApp(Gtk.Application):
         index = monitors.index(primary) if primary in monitors else 0
         return areas, areas[index]
 
+    def screens(self):
+        """The monitors, left to right, then top to bottom: each a dict with
+        its work area (x, y, width, height), its name when it has one, and
+        whether it is the primary."""
+        display = Gdk.Display.get_default()
+        if display is None:
+            return []
+        primary = display.get_primary_monitor()
+        found = []
+        for i in range(display.get_n_monitors()):
+            monitor = display.get_monitor(i)
+            a = monitor.get_workarea()
+            name = ' '.join(part for part in (monitor.get_manufacturer(), monitor.get_model()) if part)
+            found.append({'area': (a.x, a.y, a.width, a.height), 'name': name,
+                          'primary': monitor == primary})
+        found.sort(key=lambda s: (s['area'][0], s['area'][1]))
+        return found
+
     def set_toolbar(self, shown):
         """Toolbar: show or hide the bottom bar of every note, hidden ones and
         the one made ahead too, and of those made from now on."""

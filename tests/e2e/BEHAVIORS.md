@@ -631,6 +631,7 @@ AI agent such as Claude Code runs them.
 - AG31 A choice of `ynote wait --choices` is a button in the reply box that sends the reply at once, with what was written, and goes with the box; a box ticked in the note is the note's own and sends nothing, but shows among the changes with the lines the user added and after which line; an edit `ynote` makes meanwhile is not the user's
 - AG32 A wait ends unanswered, the box gone, when its `--timeout` is up or the user hides the note; a second wait on the same note is refused
 - AG33 A small or collapsed note waited on is expanded and grown, so its reply box, Send, and the choices show wholly inside it, the question cut short
+- AG34 `ynote screens` lists the monitors left to right with their work areas, `ynote info` says which one a note is on, and `--screen N` puts a note on one, with `--snap` in its column or corner, staying there however often it is given, and `--at` from its top left (GNOME, two monitors)
 - AG35 The reply box of `ynote wait` takes room from the text without hiding what the user was reading: a note scrolled to its end stays at its end as the box comes up and as what is written makes it taller, and what an agent pointed at stays in view
 - AG36 An image selected goes with a reply to `ynote wait` as the image's Markdown, and the line above the box names it, `[image name]`, as it has no text to show
 - AG37 A wait has no time limit unless `--timeout` gives one, and ends, the box gone, when the command that waits is stopped, so the note can be waited on again

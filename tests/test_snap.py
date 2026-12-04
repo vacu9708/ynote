@@ -136,3 +136,14 @@ def test_center_at_keeps_the_window_inside_the_monitor_of_the_point():
 
     # Near the right monitor's top left, the window stays on that monitor.
     assert center_at((1925, 5), (200, 100), areas, areas[0]) == (1920, 0)
+
+
+def test_snap_in_keeps_a_note_in_the_area_it_is_given_whatever_column_it_is_in():
+    from ynote.snap import snap_in
+    area = (1600, 0, 1600, 1000)
+    # Already in the right column: it stays, where snap_rect() takes it to the next monitor.
+    assert snap_in(['right'], (2400, 100, 800, 500), area) == (2400, 100, 800, 500)
+    assert snap_in(['left'], (2400, 100, 800, 500), area) == (1600, 100, 800, 500)
+    # From another monitor, into the area, at its width and its corner.
+    assert snap_in(['left', 'down'], (100, 100, 420, 340), area) == (1600, 660, 800, 340)
+    assert snap_in(['right', 'up'], (100, 300, 420, 5000), area) == (2400, 0, 800, 1000)

@@ -23,7 +23,7 @@ from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
 from .convert import blocks_of, doc_text
 from .files import file_uri, is_image, path_of
 from .markdown import from_markdown, image_markdown, to_markdown
-from .snap import fit_in, place_beside
+from .snap import fit_in, place_beside, snap_in
 from .styles import PALETTE
 
 INTERFACE = APP_ID + '.Agent'
@@ -40,7 +40,7 @@ INTERFACE_XML = f'''<node>
 EDIT_TIMEOUT_MS = 10000
 # What a request can ask: each is a method _<command> of Agent.
 COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
-            'rename', 'hide', 'show', 'archive', 'delete', 'current', 'select', 'wait', 'info', 'set')
+            'rename', 'hide', 'show', 'archive', 'delete', 'current', 'select', 'wait', 'screens', 'info', 'set')
 # The least height a note waited on is given, so its reply box and some of
 # its text show together, more with choices; how many choices a wait offers,
 # and how long one is.
@@ -332,7 +332,7 @@ class Agent:
         w = self.app.new_note(near=beside, take_focus=False, size=size)
         self._last_made = w
         w.rename(request.get('title') or '')
-        if request.get('at') is not None or request.get('snap'):
+        if request.get('at') is not None or request.get('snap') or request.get('screen') is not None:
             self._arrange(w, request, placed=True)
         if not (request.get('markdown') or '').strip():
             return {'id': w.note_id}
@@ -408,7 +408,8 @@ class Agent:
         x, y, width, height = w.rect()
         return {'id': w.note_id, 'title': w.title, 'state': self._state(w), 'pinned': w._on_top,
                 'collapsed': w._collapsed, 'color': w._color, 'font_size': w._font_size,
-                'x': x, 'y': y, 'width': width, 'height': height, 'work_area': list(w.work_area() or [])}
+                'x': x, 'y': y, 'width': width, 'height': height, 'work_area': list(w.work_area() or []),
+                'screen': next((n for n, s in enumerate(self.app.screens(), 1) if s['area'] == tuple(w.work_area() or ())), None)}
 
     def _set(self, request, _answer):
         """How a note looks, as the note's own menu and keys set it: pinned
@@ -417,7 +418,7 @@ class Agent:
         w = self._note(request)
         color, size = request.get('color'), request.get('font_size')
         self._size(request)
-        if any(request.get(key) is not None for key in ('size', 'at', 'snap', 'beside')) \
+        if any(request.get(key) is not None for key in ('size', 'at', 'snap', 'beside', 'screen')) \
                 and not w.get_visible():
             raise AgentError('Show the note first: only a note on screen has a place')
         if color is not None and color not in PALETTE:
@@ -460,32 +461,52 @@ class Agent:
             raise AgentError('A note is not put beside itself')
         return other
 
+    def _screen(self, request):
+        """The work area of the screen a request names, or None."""
+        number = request.get('screen')
+        if number is None:
+            return None
+        screens = self.app.screens()
+        if not 1 <= number <= len(screens):
+            raise AgentError(f'No screen {number}: `ynote screens` lists them')
+        return screens[number - 1]['area']
+
+    def _screens(self, _request, _answer):
+        return {'screens': [dict(zip(('x', 'y', 'width', 'height'), s['area']), n=n, name=s['name'],
+                                 primary=s['primary'])
+                            for n, s in enumerate(self.app.screens(), 1)]}
+
     def _arrange(self, w, request, placed=False):
-        """Put the note where the request says, as the arrows with Alt, a
-        place on screen, or beside another note; size it, kept wholly on
-        screen. placed: the note already is beside one."""
+        """Put the note where the request says: a screen, and a column or a
+        corner of it, as the arrows with Alt, a place, or beside another
+        note; size it, kept wholly on screen. placed: the note already is
+        beside one."""
         areas = self.app._work_areas()[0]
         size, at, snap = self._size(request), request.get('at'), request.get('snap')
-        if w.is_maximized() and (size or at or snap):
+        area = self._screen(request)
+        beside = self._beside(request, w)
+        if not (size or at or snap or area or beside):
+            return
+        if w.is_maximized():
             raise AgentError('A maximized note keeps its place: restore it first')
-        if snap:
-            w.snap(SNAPS[snap])
-            return
-        if not (size or at or request.get('beside') is not None):
-            return
         x, y, width, height = w.rect()
         if size:
             if w._collapsed and not placed:
                 raise AgentError('Expand the note first: a collapsed note has no height to set')
             width, height = size
-        beside = self._beside(request, w)
-        if beside is not None:
+        if snap:
+            x, y, width, height = snap_in(SNAPS[snap], (x, y, width, height), area or w.work_area())
+        elif beside is not None:
             x, y = place_beside(beside.rect(), (width, height), areas)
-        if at:
+        elif area is not None:
+            # At is from the screen's top left, as with a screen; else centered on it.
+            ax, ay, aw, ah = area
+            x, y = (ax + at[0], ay + at[1]) if at else (ax + (aw - width) // 2, ay + (ah - height) // 2)
+        elif at:
             x, y = at
         if areas:
             x, y, width, height = fit_in((x, y, width, height), areas)
-        if not placed or at:
+        if not placed or at or snap or area:
             w.put(x, y, width, height)
 
     def _current(self, request, answer):

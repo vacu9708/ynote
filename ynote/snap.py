@@ -82,6 +82,26 @@ def snap_rect(keys, rect, areas, index):
     return _place(area, col, y, h)
 
 
+def snap_in(keys, rect, area):
+    """Return where a note at rect goes in one work area, for the arrows in
+    keys as snap_rect() reads them, but always in that area: a note already
+    in the column stays, where snap_rect() would take it on to the next
+    monitor."""
+    ax, ay, aw, ah = area
+    w = aw // COLS
+    x, y, cur_w, cur_h = rect
+    h = min(cur_h, ah)
+    col = _clamp((x + cur_w / 2 - ax) // w, 0, COLS - 1)
+    for key in keys:
+        if key == 'left':
+            col = 0
+        elif key == 'right':
+            col = COLS - 1
+        else:
+            y = ay if key == 'up' else ay + ah - h
+    return _place(area, col, y, h)
+
+
 # ------------------------------------------------------------------ placement
 
 GAP = 10
