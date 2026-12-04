@@ -43,6 +43,13 @@ What belongs to the user, not to you: opacity, finding in every note
 (Ctrl+F), and running a code block. You can pin, collapse, color, place,
 and size a note and its text, and hide, archive, show, or delete it.
 
+Point when the user has to see where you mean, as in "this line" or "the
+step I changed": `ynote select` lights it and scrolls there, and you decide
+when it is worth it and when to `--clear` it, as the user is reading, not
+typing there. It goes by itself when the user selects or edits something
+else. What you pointed at is what `ynote current` reads back once the user
+uses that note.
+
 Keep the screen tidy, as the user sees every note you make:
 
 - Look at `ynote notes` first and put what you have to say in a note that is
@@ -74,6 +81,8 @@ A note is named by its title, or by its id when titles repeat
 | `ynote delete NOTE` | Asks the user, on the note, to delete it; prints `Deleted` when they press Delete, and fails when they do not |
 | `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
 | `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
+| `ynote select NOTE TEXT [--to TEXT] [--nth N]` | Points at TEXT in a note on screen: lit in blue, scrolled to, and selected up to the end of `--to` when given. The note does not take the focus. TEXT is as the note shows it, without Markdown marks, within one line; `--nth` chooses one of several places |
+| `ynote select NOTE --clear` | Stops pointing |
 | `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size, place and size, and the work area of its screen |
 | `ynote set NOTE ...` | Sets how a note looks: `--pin` or `--unpin`, `--collapse` or `--expand` (to its title bar), `--color` (yellow, orange, pink, purple, blue, green, gray), `--font-size` (8 to 32), and PLACE |
 

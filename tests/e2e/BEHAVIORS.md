@@ -625,6 +625,7 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG25 Notes `ynote new` makes are 420 by 340 and line up each right of the one before, the first beside the note last in use, none over another
 - AG26 `ynote new` takes `--size`, `--snap`, and `--beside` another note
 - AG27 A note `ynote new` makes, with no note of Ynote open, shows in front of the window in use, which keeps the focus (GNOME)
+- AG28 `ynote select` lights a place in a note and scrolls to it without taking the focus, as `ynote current` reads it back selected, asks for `--nth` when the text is in several places, runs to the end of `--to`, and says when the text is not there
 
 ## TB. The toolbar
 

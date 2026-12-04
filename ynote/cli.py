@@ -51,6 +51,13 @@ its id when titles repeat. Markdown and code are read from standard input.
                            their answer: only their press of Delete deletes it
   current                  the note last in use, and what is selected in it, or the
                            line at the caret
+  select NOTE TEXT [--to TEXT] [--nth N]
+                           point at TEXT in a note on screen: lit, scrolled to, and
+                           selected, up to the end of --to when given; the note does not
+                           take the focus. TEXT is as the note shows it, not Markdown;
+                           --nth chooses one of several places. It ends when the user
+                           selects or edits something else
+  select NOTE --clear      stop pointing
   info NOTE                how a note is: state, pinned, collapsed, color, text size,
                            place and size, the screen's work area
   set NOTE [--pin|--unpin] [--collapse|--expand] [--color NAME] [--font-size N] [PLACE]
@@ -109,6 +116,12 @@ def _parser():
     commands.add_parser('archive').add_argument('note')
     commands.add_parser('delete').add_argument('note')
     commands.add_parser('current')
+    select = commands.add_parser('select')
+    select.add_argument('note')
+    select.add_argument('text', nargs='?')
+    select.add_argument('--to')
+    select.add_argument('--nth', type=int)
+    select.add_argument('--clear', action='store_true', default=None)
     commands.add_parser('info').add_argument('note')
     look = commands.add_parser('set')
     look.add_argument('note')
@@ -198,6 +211,8 @@ def main(args):
             if isinstance(value, list):
                 value = ' '.join(str(part) for part in value)
             print(f'{key}\t{str(value).lower() if isinstance(value, bool) else value}')
+    elif command == 'select':
+        print('Cleared' if options.clear else 'Pointed')
     elif command == 'current':
         print('\t'.join([reply['id'], reply['title']]))
         if reply.get('selection'):

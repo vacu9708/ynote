@@ -127,6 +127,19 @@ export function reveal(view) {
   if (el) el.scrollIntoView({block: 'nearest'});
 }
 
+// Show a place for an agent: the folds around it opened, which stay open,
+// and the place scrolled to the middle.
+export function showAt(view, pos) {
+  const tr = view.state.tr;
+  for (const fold of foldsAround(view.state.doc, pos)) {
+    if (!shown(tr.doc.nodeAt(fold))) setShown(tr, fold, true);
+  }
+  if (tr.steps.length) view.dispatch(tr);
+  const node = view.domAtPos(pos).node;
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  if (el) el.scrollIntoView({block: 'center'});
+}
+
 export function setFind(view, props) {
   view.dispatch(view.state.tr.setMeta(findKey, props));
   reveal(view);

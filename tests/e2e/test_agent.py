@@ -438,3 +438,29 @@ def test_AG26_a_new_note_takes_a_size_a_snap_or_a_place_beside_another_note(app)
     ynote(app, 'new', 'Next', '--beside', 'Big', stdin='x\n')
     big, nxt = saved_titled(app, 'Big'), saved_titled(app, 'Next')
     assert nxt['x'] >= big['x'] + big['w'] or nxt['x'] + nxt['w'] <= big['x']
+
+
+def test_AG28_select_points_at_text_scrolls_to_it_and_current_reads_it_back(app):
+    from tests.e2e.driver import Atspi
+    start(app)
+    lines = [f'line {i}' for i in range(120)] + ['bitbake core-image', 'tail']
+    ynote(app, 'new', 'Long', '--size', '420', '300', stdin='\n'.join(lines) + '\n')
+    app.note('Long')
+    ynote(app, 'select', 'Long', 'bitbake core-image')
+
+    def where():
+        acc, at = text_holding(WebNote(app, app.note('Long').frame), 'bitbake core-image')
+        return Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN).y
+    box = app.note('Long').box()
+    wait_until(lambda: box[1] <= where() <= box[1] + box[3], what='the text scrolled into view')
+    # `current` reads the note in use: its title bar is clicked first, which leaves what is pointed at.
+    x, y = box[:2]
+    app.inp.click(x + 100, y + 15)
+    quiet()
+    assert ynote(app, 'current').stdout.splitlines()[1:] == ['selected:', 'bitbake core-image']
+    # More than one place needs --nth; a range runs to the end of --to.
+    assert 'places' in ynote(app, 'select', 'Long', 'line 1', ok=False).stderr
+    ynote(app, 'select', 'Long', 'line 5', '--to', 'line 7', '--nth', '1')
+    wait_until(lambda: 'line 7' in ynote(app, 'current').stdout, what='the range selected')
+    assert 'not in the note' in ynote(app, 'select', 'Long', 'nothing here', ok=False).stderr
+    ynote(app, 'select', 'Long', '--clear')

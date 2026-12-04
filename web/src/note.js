@@ -13,6 +13,7 @@ import {runBlock, stopBlock, setRunState} from './runs.js';
 import {TextSelection} from 'prosemirror-state';
 import {closeHistory} from 'prosemirror-history';
 import {Transform} from 'prosemirror-transform';
+import {pointAt, pointNone} from './point.js';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -166,6 +167,17 @@ window.ynote = {
       fragment = null;
     }
     post({type: 'agent-selection', id, fragment, caret});
+  },
+
+  // Point at a place in the note, or stop pointing, for `ynote select`.
+  agentPoint(id, request) {
+    let reply;
+    try {
+      if (request.clear) { pointNone(editor.view); reply = {ok: true}; } else reply = pointAt(editor.view, request);
+    } catch (e) {
+      reply = {error: 'failed'};
+    }
+    post({type: 'agent-point', id, ...reply});
   },
 
   // The sheet that asks the user to delete the note, for `ynote delete`

@@ -435,6 +435,14 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         current` does (agent.py). The page answers with agent-selection."""
         call_js(self.view, 'ynote.agentSelection', request_id)
 
+    def agent_point(self, request_id, request):
+        """Ask the page to point at a place, or stop, as `ynote select` does
+        (agent.py). The page answers with agent-point."""
+        call_js(self.view, 'ynote.agentPoint', request_id, request)
+
+    def _do_agent_point(self, message):
+        self.app.agent.pointed(message.get('id'), message)
+
     def _do_agent_selection(self, message):
         self.app.agent.selected(message.get('id'), message.get('fragment'), message.get('caret'))
 

@@ -159,6 +159,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .find-toggle.on { background: #E8EFFD; color: var(--accent); box-shadow: inset 0 0 0 1px #B9CDF6; }
 .ProseMirror .find-hit { background: #FFD45C; border-radius: 2px; box-shadow: 0 0 0 1px #E9A400; }
 .ProseMirror .find-hit.current { background: #FF9F1C; }
+.ProseMirror .agent-point { background: #8CC8FF; border-radius: 2px; box-shadow: 0 0 0 1px #2D6BE0; color: #0B1F3A; }
 
 /* Opacity: all below the title bar fades alike, text too; the title bar
    stays solid (web_note_window.py _apply_opacity). */

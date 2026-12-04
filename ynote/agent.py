@@ -38,7 +38,7 @@ INTERFACE_XML = f'''<node>
 EDIT_TIMEOUT_MS = 10000
 # What a request can ask: each is a method _<command> of Agent.
 COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
-            'rename', 'hide', 'show', 'archive', 'delete', 'current', 'info', 'set')
+            'rename', 'hide', 'show', 'archive', 'delete', 'current', 'select', 'info', 'set')
 # How long a request to delete waits for the user to answer, in ms. The
 # command waits as long.
 DELETE_TIMEOUT_MS = 300000
@@ -478,6 +478,44 @@ class Agent:
         edit_id = self._wait(answer, reply)
         w.agent_selection(edit_id)
         return None
+
+    def _select(self, request, answer):
+        """Point at a place in a note: lit and scrolled to, without the
+        focus, so what the user types stays where it is. Without text, or
+        with clear, the pointing ends."""
+        w = self._note(request)
+        if not w.get_visible():
+            raise AgentError('Show the note first: only a note on screen can be pointed at')
+        if not request.get('clear') and not request.get('text'):
+            raise AgentError('Say what to point at, or --clear')
+        if request.get('to') and not request.get('text'):
+            raise AgentError('--to goes with the text it ends')
+        if not w._ready:
+            raise AgentError('The note is not ready yet: try again')
+        edit_id = self._wait(answer, {'id': w.note_id})
+        w.agent_point(edit_id, {key: request.get(key) for key in ('text', 'to', 'nth', 'clear')})
+        return None
+
+    def pointed(self, edit_id, message):
+        """The page pointed, or said why it could not."""
+        waiting = self._waiting.pop(edit_id, None)
+        if waiting is None:
+            return
+        answer, timer, reply = waiting
+        GLib.source_remove(timer)
+        error = message.get('error')
+        if error == 'not-found':
+            answer({'error': 'That text is not in the note: it is matched as the note shows it, '
+                             'without Markdown marks such as ** or `, within one line'})
+        elif error == 'many':
+            answer({'error': f"That text is in {message.get('count')} places: say which with --nth N "
+                             '(from 1, top down), or give more of it'})
+        elif error == 'no-end':
+            answer({'error': 'The --to text is not after the start'})
+        elif error:
+            answer({'error': 'The note could not point there'})
+        else:
+            answer(dict(reply, ok=True))
 
     def selected(self, edit_id, fragment, caret):
         """The page told what is selected in it, or the line at the caret."""
