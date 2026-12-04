@@ -1,6 +1,7 @@
 """What the `ynote` commands (cli.py) ask of the running Ynote, as an AI
 agent such as Claude Code asks it: read the notes, and change them as a
-person does in the note. Nothing here deletes a note.
+person does in the note. A note goes only when the user presses Delete
+on the sheet the note shows for it (`ynote delete`).
 
 The commands reach the app over D-Bus, one JSON request in and one JSON
 reply out, so a change goes through the open note: a file written beside
@@ -36,7 +37,10 @@ INTERFACE_XML = f'''<node>
 EDIT_TIMEOUT_MS = 10000
 # What a request can ask: each is a method _<command> of Agent.
 COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
-            'rename', 'hide', 'show', 'archive', 'current', 'info', 'set')
+            'rename', 'hide', 'show', 'archive', 'delete', 'current', 'info', 'set')
+# How long a request to delete waits for the user to answer, in ms. The
+# command waits as long.
+DELETE_TIMEOUT_MS = 300000
 # How much of a note's first line `ynote notes` shows.
 FIRST_LINE_CHARS = 80
 
@@ -183,6 +187,7 @@ class Agent:
     def __init__(self, app):
         self.app = app
         self._waiting = {}   # an edit sent to a page: its id, and its answer
+        self._asking = {}    # a note the user is asked to delete: its request's id, the note, how it was
         self._next_id = 0
 
     def register(self, connection):
@@ -303,6 +308,53 @@ class Agent:
         self.app.archive_note(w.note_id)
         return {}
 
+    def _delete(self, request, answer):
+        """Ask the user, on the note, to delete it: the note, shown for it, as
+        it was after. Only the press of Delete on the sheet deletes it, and
+        no word of the agent's does."""
+        w = self._note(request)
+        if any(asked[0] is w for asked in self._asking.values()):
+            raise AgentError('The user is being asked already')
+        if not w._ready:
+            raise AgentError('The note is still loading: try again in a moment')
+        was = (w.get_visible(), w.archived)
+        if not was[0]:
+            if w.archived:
+                self.app.unarchive_note(w.note_id)
+            self.app.show_note(w.note_id, take_focus=False)
+
+        def gave_up():
+            self._asking.pop(edit_id, None)
+            w.agent_end_delete()
+            self._restore(w, was)
+        edit_id = self._wait(answer, {}, DELETE_TIMEOUT_MS, gave_up)
+        self._asking[edit_id] = (w, was)
+        w.agent_confirm_delete(edit_id)
+        return None
+
+    @staticmethod
+    def _restore(w, was):
+        """A note shown to ask the user, hidden again, or archived, as it was."""
+        if not was[0]:
+            w.hide_note()
+            if was[1]:
+                w.app.archive_note(w.note_id)
+
+    def delete_answered(self, edit_id, what):
+        """The user pressed a button on the sheet asking to delete a note:
+        'deleted', 'hidden', or 'cancelled'."""
+        waiting, asked = self._waiting.pop(edit_id, None), self._asking.pop(edit_id, None)
+        if waiting is None or asked is None:
+            return
+        answer, timer, _reply = waiting
+        GLib.source_remove(timer)
+        w, was = asked
+        if what == 'deleted':
+            self.app.delete_note(w.note_id)
+        elif what == 'cancelled':
+            self._restore(w, was)
+        answer({'deleted': what == 'deleted', 'answer': what})
+
     def _info(self, request, _answer):
         return self._about(self._note(request))
 
@@ -414,17 +466,20 @@ class Agent:
         w.agent_edit(edit_id, doc, None if fresh else w._doc, kept)
         return None
 
-    def _wait(self, answer, reply):
+    def _wait(self, answer, reply, timeout=EDIT_TIMEOUT_MS, gave_up=None):
         """The id of a request sent to a page, which answers it by that id
-        within EDIT_TIMEOUT_MS, else is told not to have."""
+        within timeout, else is told not to have; gave_up() is called then."""
         self._next_id += 1
         edit_id = self._next_id
 
         def timed_out():
             if self._waiting.pop(edit_id, None):
-                answer({'error': 'The note did not answer'})
+                if gave_up:
+                    gave_up()
+                answer({'error': 'The note did not answer' if gave_up is None
+                        else 'The user did not answer: the note was not deleted'})
             return False
-        timer = GLib.timeout_add(EDIT_TIMEOUT_MS, timed_out)
+        timer = GLib.timeout_add(timeout, timed_out)
         self._waiting[edit_id] = (answer, timer, reply or {})
         return edit_id
 

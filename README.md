@@ -34,8 +34,9 @@ Wayland. Debian 12 passes the same tests, but I don't use it myself.
   pasted Markdown becomes formatted text
 - **Claude Code works in your notes** when you ask it: puts the command it
   just ran into a note, changes a code block where it is, or looks something
-  up, through the `ynote` command, which never deletes a note; run
-  `ynote install-claude-skill` once to teach it
+  up, through the `ynote` command (a note is deleted only when you press
+  Delete on the question it shows); run `ynote install-claude-skill` once to
+  teach it
 - **Seven colors, see-through, pinned on top, or collapsed** to the title bar
 - **Arrange from the keyboard:** snap notes into half-screen columns with
   <kbd>Alt</kbd> and the arrows, and switch between them with

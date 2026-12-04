@@ -10,9 +10,12 @@ Ynote is the user's sticky-notes app. The `ynote` command reads and changes
 the notes of the Ynote that is running. Every change shows in the open note
 at once, and the user can undo it there with Ctrl+Z.
 
-Touch the notes only for what the user asked. There is no command to delete
-a note, and none is to be worked around: to take a note out of sight, hide
-it.
+Touch the notes only for what the user asked. To take a note out of sight,
+hide it or archive it. Delete one only when the user asked you to delete
+that note: `ynote delete` asks them on the note itself, and waits up to
+five minutes for their answer. Only their press of Delete on that sheet
+deletes it. If they choose Cancel or Hide, or do not answer, the note is
+there, and so it stays: do not ask again or work around it.
 
 ## Commands
 
@@ -32,6 +35,7 @@ A note is named by its title, or by its id when titles repeat
 | `ynote code NOTE TITLE` | Makes the code of the code block titled TITLE the input |
 | `ynote rename NOTE TITLE` | Gives a note a title |
 | `ynote hide NOTE`, `ynote show NOTE` | Hides or shows a note |
+| `ynote delete NOTE` | Asks the user, on the note, to delete it; prints `Deleted` when they press Delete, and fails when they do not |
 | `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
 | `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
 | `ynote info NOTE` | Prints how a note is: state, pinned, collapsed, color, text size |

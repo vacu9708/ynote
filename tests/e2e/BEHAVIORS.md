@@ -617,6 +617,8 @@ AI agent such as Claude Code runs them; none deletes a note.
 - AG17 `ynote archive` puts a note in the archive, out of sight, and `ynote show` takes it out and shows it
 - AG18 `ynote current` prints the note last in use, with what is selected in it, or the line the caret is in
 - AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
+- AG20 `ynote delete` asks the user on the note, shown with Cancel, Hide, and Delete, takes no key typed elsewhere, and deletes the note only when Delete is pressed: Cancel or Hide leaves it, and the command fails saying which
+- AG21 `ynote delete` of a hidden or archived note shows it for the question, and hides it again, archived as it was, when the user cancels
 
 ## TB. The toolbar
 
@@ -631,6 +633,7 @@ AI agent such as Claude Code runs them; none deletes a note.
 
 | Behavior | Why |
 | --- | --- |
+| AG20, a delete the user leaves unanswered for five minutes | The test would wait five minutes: the sheet goes and the note stays, as for Cancel. |
 | A15, on an X server with no primary monitor | The containers' X server has a primary monitor: the test needs an X server of its own. |
 | W2, Ctrl+C in a Run's terminal | The fake terminal the tests use takes no keys. |
 | An edit by `ynote` refused when the note was typed in after it was read | The typing would have to land between the command reading the note and the page making the edit, a few milliseconds the test cannot aim at. |

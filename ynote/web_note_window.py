@@ -419,6 +419,17 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _do_agent_done(self, message):
         self.app.agent.edited(message.get('id'), message.get('error'))
 
+    def agent_confirm_delete(self, request_id):
+        """Ask the user, on the note, to delete it, as `ynote delete` asks
+        (agent.py): the page answers with agent-delete, the button pressed."""
+        call_js(self.view, 'ynote.agentConfirmDelete', request_id)
+
+    def agent_end_delete(self):
+        call_js(self.view, 'ynote.agentEndDelete')
+
+    def _do_agent_delete(self, message):
+        self.app.agent.delete_answered(message.get('id'), message.get('answer'))
+
     def agent_selection(self, request_id):
         """Ask the page what is selected, or the line at the caret, as `ynote
         current` does (agent.py). The page answers with agent-selection."""

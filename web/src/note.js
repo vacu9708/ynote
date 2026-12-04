@@ -168,6 +168,11 @@ window.ynote = {
     post({type: 'agent-selection', id, fragment, caret});
   },
 
+  // The sheet that asks the user to delete the note, for `ynote delete`
+  // (ynote/agent.py), and its end, when the command gave up waiting.
+  agentConfirmDelete(id) { chrome.confirmDelete(id); },
+  agentEndDelete() { chrome.endAgentDelete(); },
+
   // The clipboard, which the app keeps (web_note_window.py).
   cut() {
     editor.run((state, dispatch) => {

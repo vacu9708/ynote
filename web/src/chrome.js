@@ -718,25 +718,40 @@ export function setupChrome(editor, post) {
     doc.forEach(block => { if (block.type.name !== 'paragraph' || block.content.size) empty = false; });
     return empty;
   }
-  function confirmDelete() {
-    if (isEmpty()) { post({type: 'delete'}); return; }
+  // A command, `ynote delete` (ynote/agent.py), asks the same, with agentId,
+  // and is told which button was pressed: only a press of Delete deletes. The
+  // sheet then takes no keys on its own: Enter typed elsewhere, as the
+  // words to an agent, must not press Delete.
+  let agentVeil = null;
+  function confirmDelete(agentId = null) {
+    const byCommand = agentId !== null;
+    if (!byCommand && isEmpty()) { post({type: 'delete'}); return; }
     if (props.collapsed) post({type: 'collapse'});
     const name = props.title ? `“${props.title}”` : 'this note';
-    const close = () => { veil.remove(); editor.view.focus(); };
+    const answer = what => { if (byCommand) post({type: 'agent-delete', id: agentId, answer: what}); };
+    const close = () => { veil.remove(); agentVeil = null; if (!byCommand) editor.view.focus(); answer('cancelled'); };
     const veil = el('div', {class: 'veil'},
       el('div', {class: 'sheet', role: 'alertdialog', 'aria-label': `Delete ${name}?`},
         el('b', {}, `Delete ${name}?`),
-        el('span', {}, 'Its text and images go away. Hide it instead to keep it.'),
+        el('span', {}, (byCommand ? 'A command asks to delete it: its text and images go away. '
+          : 'Its text and images go away. ') + 'Hide it instead to keep it.'),
         el('div', {class: 'sheet-buttons'},
           el('button', {class: 'btn', onclick: close}, 'Cancel'),
-          el('button', {class: 'btn', onclick: () => { veil.remove(); run('hide'); }}, 'Hide'),
-          el('button', {class: 'btn danger', onclick: () => post({type: 'delete'})}, 'Delete'))));
+          el('button', {class: 'btn', onclick: () => { veil.remove(); agentVeil = null; answer('hidden'); run('hide'); }}, 'Hide'),
+          el('button', {class: 'btn danger', onclick: () => {
+            if (byCommand) { veil.remove(); agentVeil = null; answer('deleted'); } else post({type: 'delete'});
+          }}, 'Delete'))));
     veil.addEventListener('keydown', event => {
       event.stopPropagation();
       if (event.key === 'Escape') { event.preventDefault(); close(); }
     });
     note.append(veil);
-    veil.querySelector('.danger').focus();
+    if (byCommand) agentVeil = veil;
+    veil.querySelector(byCommand ? '.btn' : '.danger').focus();
+  }
+  // The command gave up waiting: the sheet goes, unanswered.
+  function endAgentDelete() {
+    if (agentVeil) { agentVeil.remove(); agentVeil = null; }
   }
 
   function set(next) {
@@ -765,7 +780,7 @@ export function setupChrome(editor, post) {
   }
 
   renderTitle();
-  const chrome = {set, editTitle, confirmDelete, openFind, closeFind, pasteFind, pick, change, closed: closeMenu,
+  const chrome = {set, editTitle, confirmDelete, endAgentDelete, openFind, closeFind, pasteFind, pick, change, closed: closeMenu,
     refresh: refreshTools, slashKey: slashKeyPressed, allResults: showResults, openHelp, openEmoji, openTablePicker, openLink};
   return chrome;
 }

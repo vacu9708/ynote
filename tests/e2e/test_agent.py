@@ -65,6 +65,12 @@ def ynote(app, *args, stdin=None, ok=True):
     return done
 
 
+def ynote_later(app, *args):
+    """Start `ynote args`, which waits for an answer, as a process to finish."""
+    return subprocess.Popen(app.command + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, cwd=app.home, env=dict(os.environ, HOME=app.home, **app.env))
+
+
 def web_note(app, title):
     """The note titled title, ready to be clicked into."""
     note = WebNote(app, app.note(title).frame)
@@ -327,3 +333,44 @@ def test_AG19_set_pins_collapses_colors_and_sizes_a_note_and_info_says_how_it_is
                what='unpinned and expanded')
     assert 'No color' in ynote(app, 'set', 'Yocto', '--color', 'red', ok=False).stderr
     assert 'text size is' in ynote(app, 'set', 'Yocto', '--font-size', '99', ok=False).stderr
+
+
+def test_AG20_delete_asks_on_the_note_and_only_the_press_of_delete_deletes_it(app):
+    start(app)
+    ynote(app, 'new', 'Old log', stdin='x\n')
+    note = web_note(app, 'Old log')
+    asking = ynote_later(app, 'delete', 'Old log')
+    note.button('Delete')
+    # Keys typed in the window in use, as the next words to the agent, press nothing.
+    app.inp.key('Return')
+    assert asking.poll() is None and note.button('Delete')
+    note.press('Cancel')
+    out, err = asking.communicate(timeout=30)
+    assert asking.returncode == 1 and 'cancelled' in err and not out, (out, err)
+    assert saved_titled(app, 'Old log')
+    asking = ynote_later(app, 'delete', 'Old log')
+    note.button('Delete')
+    note.press('Hide')
+    out, err = asking.communicate(timeout=30)
+    assert asking.returncode == 1 and 'hidden' in err, (out, err)
+    wait_until(lambda: saved_titled(app, 'Old log')['hidden'], what='the note hidden by its Hide')
+
+
+def test_AG21_delete_of_a_hidden_note_shows_it_for_the_question_and_hides_it_again(app):
+    start(app)
+    ynote(app, 'new', 'Old log', stdin='x\n')
+    ynote(app, 'archive', 'Old log')
+    wait_until(lambda: saved_titled(app, 'Old log')['archived'], what='archived')
+    asking = ynote_later(app, 'delete', 'Old log')
+    note = web_note(app, 'Old log')
+    note.press('Cancel')
+    asking.communicate(timeout=30)
+    wait_until(lambda: not any(name(w) == 'Old log' for w in app.windows()), what='the note out of sight again')
+    assert saved_titled(app, 'Old log')['archived']
+    asking = ynote_later(app, 'delete', 'Old log')
+    note = web_note(app, 'Old log')
+    note.press('Delete')
+    out, err = asking.communicate(timeout=30)
+    assert asking.returncode == 0 and out == 'Deleted\n', (out, err)
+    wait_until(lambda: not any(n.get('title') == 'Old log' for n in app.saved()), what='the note gone')
+    assert 'No note titled' in ynote(app, 'read', 'Old log', ok=False).stderr
