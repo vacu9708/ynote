@@ -67,7 +67,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - B14 Right-clicking the title bar opens the note menu (T23)
 - B15 Start at login turned off turns the autostart entry off, and it stays off on later starts
 - B16 Help (F1) shows, under About, the version, who made Ynote, where the notes are saved, and its project, which a click opens (T20)
-- B17 Help lists every action with keys or Markdown (T20)
+- B17 Help lists every action with keys or Markdown but Help itself, by section, Insert led by /; the Markdown lines up down a column (T20)
 - B18 Check for updates, in Help's About, says when a newer Ynote is out, with what each newer release changed, newest first, and Get it opens the release (B25, B26)
 - B19 Check for updates says when this is the latest version
 - B20 Check for updates says when GitHub cannot be reached, and Try again asks again
@@ -407,7 +407,7 @@ note.
 - T24b The first wheel notch after the pointer comes into a note scrolls too, up as well as down **[GNOME]**
 - T25 Find's All notes stays where it is as it is turned on and off, beside Close
 - T26 A menu, the shortcuts, or the hidden notes close when another window becomes active, as a click on another app on a Wayland desktop makes it
-- T20 F1 shows Help: the keyboard shortcuts, made from the actions, and About, with Ynote's version and where its notes are
+- T20 F1 shows Help: the keyboard shortcuts, made from the actions, with their Markdown lined up and without Help itself, and About, with Ynote's version and where its notes are
 - T20b Text selected in Help, a row or About, is copied with Ctrl+C
 - T27 One dialog at a time: dialogs are not modal (X12b), so another note still takes clicks, and a second dialog asked for brings the open one forward instead
 - T28 Quitting with a dialog open quits, and saves the notes

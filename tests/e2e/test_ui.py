@@ -309,19 +309,30 @@ def test_T20_f1_shows_help_the_shortcuts_with_their_keys_and_the_version(app, in
     start(app, 'hello')
     inp.key('F1')
 
-    def page_text():
+    def page():
+        """The page's text, a line a row, and what holds it."""
         for window in app.windows():
             if role(window) != 'window':
                 continue
-            texts = []
             for acc in find_all(window, lambda a: a.get_text_iface() is not None, limit=40):
-                texts.append(Atspi.Text.get_text(acc, 0, Atspi.Text.get_character_count(acc)))
-            text = ' '.join(texts)
-            if 'Bold' in text:
-                return text
+                text = Atspi.Text.get_text(acc, 0, Atspi.Text.get_character_count(acc))
+                if 'Bold' in text:
+                    return acc, text
         return None
-    text = wait_until(page_text, what='the shortcuts')
+    acc, text = wait_until(page, what='the shortcuts')
     assert 'Ynote' in text and __version__ in text and 'Ctrl' in text, text[:400]
+    lines = text.split('\n')
+    # Insert led by /; Undo, Redo, and Paste under one Edit; Help itself left out.
+    assert lines[lines.index('INSERT') + 1] == 'Anything, typed after /' and 'EDIT' in lines, lines
+    assert not {'Help', 'UNDO AND REDO', 'COPY AND PASTE', 'INSERT ANYTHING'} & set(lines), lines
+
+    def right(md):
+        end = text.index('\n' + md + '\n') + len(md)
+        box = Atspi.Text.get_character_extents(acc, end, Atspi.CoordType.SCREEN)
+        return box.x + box.width
+    # The Markdown lines up down a column, whatever keys stand beside it.
+    rights = [right(md) for md in ('# text', '```', '[text](url)', '/table')]
+    assert max(rights) - min(rights) <= 2, rights
 
 
 def test_T21_a_collapsed_note_is_its_title_bar(app, inp):

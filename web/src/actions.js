@@ -88,12 +88,12 @@ export const ACTIONS = [
   {id: 'fold', group: 'Lists and expands', label: 'Fold or open an expand, on its title', keys: ['Enter'], page: true},
   {id: 'next-cell', group: 'Tables', label: 'Next cell, a new row after the last', keys: ['Tab'], page: true},
   {id: 'leave-table', group: 'Tables', label: 'Out of the table', keys: ['Esc'], page: true},
-  {id: 'undo', group: 'Undo and redo', label: 'Undo', icon: 'undo', keys: ['Ctrl', 'Z'], ...edit(undo)},
-  {id: 'redo', group: 'Undo and redo', label: 'Redo', icon: 'redo', keys: ['Ctrl', '⇧', 'Z'], ...edit(redo)},
+  {id: 'undo', group: 'Edit', label: 'Undo', icon: 'undo', keys: ['Ctrl', 'Z'], ...edit(undo)},
+  {id: 'redo', group: 'Edit', label: 'Redo', icon: 'redo', keys: ['Ctrl', '⇧', 'Z'], ...edit(redo)},
   // Ctrl+V takes what the clipboard holds: text, an image, or files and
   // folders copied in a file manager (as links).
-  {id: 'paste', group: 'Copy and paste', label: 'Paste text, an image, files, or folders', keys: ['Ctrl', 'V'], page: true},
-  {id: 'paste-plain', group: 'Copy and paste', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V'],
+  {id: 'paste', group: 'Edit', label: 'Paste text, an image, files, or folders', keys: ['Ctrl', 'V'], page: true},
+  {id: 'paste-plain', group: 'Edit', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V'],
     run: ({post}) => { post({type: 'edit', command: 'paste-plain'}); return true; }, enabled: () => true},
 
   // The note

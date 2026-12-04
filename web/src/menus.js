@@ -134,18 +134,22 @@ function blockSections(state) {
 // Where Ynote is made: newer versions, and where to tell of a bug.
 export const PROJECT_URL = 'https://github.com/vacu9708/ynote';
 
-// Help (F1): every action with keys or Markdown, by group, in two columns;
-// then About: the version, who made Ynote, where the notes are, and its
-// project, which a click opens.
+// Help (F1): every action with keys or Markdown, by group, in two columns,
+// Insert led by /, which inserts anything; then About: the version, who
+// made Ynote, where the notes are, and its project, which a click opens.
+// Help itself is left out, as it is open.
 export function helpPage(actions, props) {
   const items = [];
   let group = null;
   for (const a of actions) {
-    if (!a.keys && !(a.md && !a.md.startsWith('/'))) continue;
-    if (a.group !== group) { group = a.group; items.push({section: group}); }
+    if (a.id === 'help' || (!a.keys && !(a.md && !a.md.startsWith('/')))) continue;
+    if (a.group !== group) {
+      group = a.group;
+      items.push({section: group});
+      if (group === 'Insert') items.push({static: true, label: 'Anything, typed after /', md: '/table'});
+    }
     items.push({static: true, label: a.label.replace('…', ''), md: a.md, keys: a.keys});
   }
-  items.push({section: 'Insert anything'}, {static: true, label: 'Type / at the start of a line', md: '/table'});
   items.push({about: {
     version: props.version || '', author: 'Youngsik Yang',
     notes: props.notesPath || '~/.config/ynote', project: PROJECT_URL.replace('https://', ''),
