@@ -34,12 +34,12 @@ echo "a line long enough to scroll sideways, its scrollbar below the last line, 
 ls
 ```
 
-Code blocks with a title: the first open, with its head and chevron; the second collapsed, one row with Run and Copy (hover a block with no title: Collapse block). Arrows go over the collapsed one, Backspace after it selects it first, and Ctrl+F for **jetson-flash** opens it.
-```bash title="Build for Jetson"
+Code blocks with a title: the first open, with its head and chevron; the second collapsed, one row with Run and Copy (hover a block with no title: Collapse block). Arrows go over the collapsed one, Backspace after it selects it first, and Ctrl+F for **board-flash** opens it.
+```bash title="Build the image"
 make -j8 && echo build ok
 ```
-```bash title="Flash a Jetson" collapsed
-echo jetson-flash --board orin --image rootfs.img
+```bash title="Flash a board" collapsed
+echo board-flash --board a --image rootfs.img
 ```
 ```bash title="한글 제목 접힘" collapsed
 echo 한글 제목은 접혀도 보입니다
