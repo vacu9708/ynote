@@ -19,6 +19,7 @@ import sys
 
 from gi.repository import Gio, GLib
 
+from . import wslg
 from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
 from .convert import blocks_of, doc_text
 from .files import file_uri, is_image, path_of
@@ -56,7 +57,7 @@ SNAPS = {'left': ['left'], 'right': ['right'],
          'bottom-left': ['left', 'down'], 'bottom-right': ['right', 'down']}
 # The size a note made by a command has, when it is not given: wide enough to
 # read what an agent writes, as the small square of a note typed into is not.
-AGENT_NOTE_SIZE = (420, 340)
+AGENT_NOTE_SIZE = (wslg.px(420), wslg.px(340))
 # The least a note can be, as web_note_window.py has it.
 MIN_NOTE_SIZE = (180, 120)
 # How much of a note's first line `ynote notes` shows.

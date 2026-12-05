@@ -9,7 +9,9 @@ Gtk.Dialog.run() makes a dialog modal, so run() waits for the answer
 itself. Only one runs at a time: asked for another, as from a second note,
 the one open comes forward instead.
 """
-from gi.repository import GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
+
+from . import wslg
 
 _running = None
 
@@ -75,7 +77,9 @@ def _keep_on_monitor(dialog, _event, note):
     window = note.get_window()
     if window is None:
         return False
-    area = window.get_display().get_monitor_at_window(window).get_workarea()
+    area = Gdk.Rectangle()
+    area.x, area.y, area.width, area.height = wslg.work_area(
+        window.get_display().get_monitor_at_window(window))
     x, y = dialog.get_position()
     w, h = dialog.get_size()
     if w > area.width or h > area.height:

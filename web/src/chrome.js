@@ -124,7 +124,9 @@ export function setupChrome(editor, post) {
   function layoutToolbar() {
     tools.forEach(t => { t.node.hidden = false; });
     overflow = [];
-    const room = () => bottomBar.scrollWidth <= bottomBar.clientWidth;
+    // A pixel or two over is rounding, not too many buttons: at a scale like
+    // 150% the widths are fractions, and scrollWidth rounds up.
+    const room = () => bottomBar.scrollWidth <= bottomBar.clientWidth + 2;
     for (let i = tools.length - 1; i >= 0 && !room(); i--) {
       tools[i].node.hidden = true;
       if (tools[i].id !== '|') overflow.unshift(tools[i].id);

@@ -1,5 +1,7 @@
 import os
 
+from . import wslg
+
 
 APP_ID = 'io.github.youngsikyang.ynote'
 
@@ -82,7 +84,7 @@ NEW_NOTE_LABEL = 'New Note'
 
 # The width and height of a new note, which is square, unless its bottom bar
 # needs it wider.
-NEW_NOTE_SIDE = 260
+NEW_NOTE_SIDE = wslg.px(260)
 
 
 def display_path(path):

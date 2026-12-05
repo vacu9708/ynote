@@ -20,7 +20,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib, Gtk
 
-from . import run, updates
+from . import run, updates, wslg
 from .web_view import call_js, new_web_view, unhandled
 
 # Between the menu and what it hangs from.
@@ -121,7 +121,8 @@ class WebPopup(Gtk.Window):
         display = Gdk.Display.get_default()
         monitor = (display.get_monitor_at_point(ax, ay)
                    or display.get_primary_monitor() or display.get_monitor(0))
-        area = monitor.get_workarea()
+        area = Gdk.Rectangle()
+        area.x, area.y, area.width, area.height = wslg.work_area(monitor)
         # Taller than the monitor, the menu scrolls.
         height = min(height, area.height - 2 * GAP)
         below = ay + ah + GAP
@@ -271,7 +272,7 @@ class WebPopup(Gtk.Window):
                 spec, self._waiting = self._waiting, None
                 call_js(self.view, 'menu.show', spec)
         elif kind == 'size':
-            self._show(int(message['width']), int(message['height']))
+            self._show(round(message['width'] * wslg.scale()), round(message['height'] * wslg.scale()))
         elif kind == 'pick':
             # The note hears what was chosen before it hears the menu close,
             # which would end the menu it was chosen from.

@@ -73,6 +73,7 @@ sudo apt install ./ynote_*.deb   # keep the ./
 - The package installs a skill that teaches Claude Code the `ynote` command,
   in `/etc/claude-code/.claude/skills/ynote`; to put it in your own folder,
   `~/.claude/skills/ynote`, run `ynote install-claude-skill`
+- On Windows 11 under WSLg it runs too, with a few limits: [WSL.md](WSL.md)
 
 ## Under the hood
 

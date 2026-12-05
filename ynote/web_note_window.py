@@ -11,6 +11,7 @@ YNOTE_WEB is set (see config.WEB).
 import datetime
 import os
 import shutil
+import subprocess
 import sys
 import time
 import uuid
@@ -21,7 +22,8 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk, WebKit2
 
-from . import __version__, dialogs, run
+from . import __version__, dialogs, run, wslg
+from .wslg import WSLG
 from .dialogs import file_dialog
 from .config import CONF_DIR, FORMAT, IMAGES_DIR, SETTINGS_FILE, UNTITLED_LABEL, display_path
 from .files import display_name, file_uri, files_slice, is_image, path_of
@@ -46,13 +48,16 @@ MIN_WINDOW_OPACITY = 0.2
 # A window still clear this long after it was made shows anyway, drawn or
 # not, so a page that never says it was drawn cannot leave its note unseen.
 PAINT_TIMEOUT_MS = 3000
+# Under WSLg, how long the first notch of the wheel waits for the next, which
+# tells its way: notches of one gesture come about 300 ms apart.
+FIRST_NOTCH_MS = 600
 
 # As tall as the page's title bar (--bar-h in note.css): a collapsed note.
-TITLE_BAR_HEIGHT = 34
+TITLE_BAR_HEIGHT = wslg.px(34)
 # The smallest a note is resized to: room for the title bar's buttons and a
 # title, and for a few lines between the bars.
-MIN_WIDTH = 180
-MIN_HEIGHT = 120
+MIN_WIDTH = wslg.px(180)
+MIN_HEIGHT = wslg.px(120)
 
 
 # The page's resize edges, by the names it sends.
@@ -170,6 +175,54 @@ def lone_image(fragment):
     path = os.path.join(IMAGES_DIR, os.path.basename((found[0].get('attrs') or {}).get('file', '')))
     return path if os.path.isfile(path) else None
 
+# WSLg: Weston's window manager draws no frame, yet maximizes as if there were one.
+
+# Weston has no "always on top", but each note is a Windows window there, and
+# Windows can be asked: the window whose title is the note's, set topmost.
+TOPMOST_SCRIPT = r'''
+Add-Type @"
+using System;using System.Text;using System.Runtime.InteropServices;
+public class YT{
+ public delegate bool P(IntPtr h,IntPtr l);
+ [DllImport("user32")]public static extern bool EnumWindows(P p,IntPtr l);
+ [DllImport("user32")]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32")]public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);
+ public static void Set(string end,bool on){EnumWindows((h,x)=>{var c=new StringBuilder(64);GetClassName(h,c,64);if(c.ToString()!="RAIL_WINDOW")return true;var t=new StringBuilder(512);GetWindowText(h,t,512);if(t.ToString().EndsWith(end))SetWindowPos(h,(IntPtr)(on?-1:-2),0,0,0,0,0x13);return true;},IntPtr.Zero);}
+}
+"@
+[YT]::Set($env:YNOTE_WIN_TITLE + ' (' + $env:WSL_DISTRO_NAME + ')', $env:YNOTE_WIN_TOP -eq '1')
+'''
+
+
+# Win+Down on a note Win+Up maximized: Windows does not know the note is
+# maximized (_app_maximize()), so it minimizes it, and WSLg tells the note
+# nothing of it. This watches the note's window for that, restores it, and
+# says "restore" on its output; it ends when its input does.
+MINIMIZE_SCRIPT = r'''
+Add-Type @"
+using System;using System.Text;using System.Runtime.InteropServices;
+public class YM{
+ public delegate bool P(IntPtr h,IntPtr l);
+ [DllImport("user32")]public static extern bool EnumWindows(P p,IntPtr l);
+ [DllImport("user32")]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32")]public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32")]public static extern bool IsIconic(IntPtr h);
+ [DllImport("user32")]public static extern bool ShowWindow(IntPtr h,int c);
+ public static bool Restore(string end){bool did=false;EnumWindows((h,x)=>{var c=new StringBuilder(64);GetClassName(h,c,64);if(c.ToString()!="RAIL_WINDOW")return true;var t=new StringBuilder(512);GetWindowText(h,t,512);if(t.ToString().EndsWith(end)&&IsIconic(h)){ShowWindow(h,9);did=true;}return true;},IntPtr.Zero);return did;}
+}
+"@
+$end = $env:YNOTE_WIN_TITLE + ' (' + $env:WSL_DISTRO_NAME + ')'
+$in = [Console]::OpenStandardInput()
+$buf = New-Object byte[] 1
+$read = $in.ReadAsync($buf, 0, 1)
+while (-not $read.IsCompleted) {
+  if ([YM]::Restore($end)) { [Console]::Out.WriteLine('restore'); [Console]::Out.Flush() }
+  Start-Sleep -Milliseconds 150
+}
+'''
+
+
 class WebNoteWindow(Gtk.ApplicationWindow):
     def __init__(self, app, data: dict):
         super().__init__(application=app)
@@ -192,6 +245,11 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._collapsed = data['collapsed']
         self._expanded_height = data['h']
         self._normal_geometry = None
+        self._app_maximized = False
+        self._wm_maximized = False
+        self._watcher = None
+        self._seen_geometry = None
+        self._first_notch = self._first_notch_id = None
         self._save_id = None
         self._snap_held = []
         self._snap_pending_move = None
@@ -292,6 +350,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if not data.get('hidden'):
             self.show()
         self.set_keep_above(self._on_top)
+        if self._on_top:
+            self._windows_topmost(1500)
         self._apply_min_size()
         self._apply_opacity()
 
@@ -355,6 +415,22 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if self._ready and not self._painted:
             run_js(self.view, f'ynote.shown({self._paint_wait})')
         return False
+
+    def get_position(self):
+        """Where the note is, (x, y), as move() takes it: the top left of the
+        note itself, its window being undecorated.
+
+        Gtk.Window.get_position() gives the top left of the frame the window
+        manager reports. Weston, in WSLg, reports a frame of its own around
+        a window with no decorations, so the position read was off from the
+        one moved to, by that frame, and a note moved to where it was shifted
+        each time."""
+        window = self.get_window()
+        if window is not None and self.get_visible():
+            ok, x, y = window.get_origin()
+            if ok:
+                return x, y
+        return Gtk.ApplicationWindow.get_position(self)
 
     def place(self, x, y):
         """Move the note, and show it there, as a note hidden is shown
@@ -472,8 +548,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         on, or of the primary."""
         win = self.get_window()
         if win is not None:
-            area = win.get_display().get_monitor_at_window(win).get_workarea()
-            return area.x, area.y, area.width, area.height
+            return wslg.work_area(win.get_display().get_monitor_at_window(win))
         return self.app._work_areas()[1]
 
     def put(self, x, y, width, height):
@@ -511,13 +586,21 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_resize(self, message):
         edge = EDGES.get(message.get('edge'))
-        if edge is None or not self._press or self._collapsed:
+        if edge is None or not self._press or self._collapsed or (WSLG and self.is_maximized()):
             return
         button, x, y, time = self._press
         self.begin_resize_drag(edge, button, x, y, time)
 
+    def is_maximized(self):
+        if WSLG:
+            return self._app_maximized
+        return Gtk.ApplicationWindow.is_maximized(self)
+
     def _do_maximize(self, _message):
         if self._collapsed:
+            return
+        if WSLG:
+            self._app_maximize(None if self._app_maximized else self.get_position() + self.get_size())
             return
         if self.is_maximized():
             self.unmaximize()
@@ -527,6 +610,22 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._normal_geometry = self.get_position() + self.get_size()
         self.maximize()
 
+    def _app_maximize(self, normal):
+        """Under WSLg, Weston's own maximize leaves the note shifted by its
+        invisible frame, partly clipped and with a title bar that takes no
+        clicks: the note is made as large as the work area, and back to
+        normal, a rectangle, by itself. normal is None to go back."""
+        if normal is None:
+            self._app_maximized = self._wm_maximized = False
+            self._watch_minimize(False)
+            self.put(*self._normal_geometry)
+        else:
+            self._normal_geometry = normal
+            self._app_maximized = True
+            self.put(*self.work_area())
+        self._send(maximized=self._app_maximized)
+        self._queue_save()
+
     def _do_collapse(self, _message):
         if self._collapsed:
             self._expand()
@@ -534,9 +633,60 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             self._collapse()
         self._queue_save()
 
+    def _windows_topmost(self, delay=0):
+        """Under WSLg, keep the note above the other windows, or let it go, as
+        Windows sees it."""
+        if not WSLG:
+            return
+        title, on = self.get_title() or '', self._on_top
+
+        def run():
+            env = dict(os.environ, YNOTE_WIN_TITLE=title, YNOTE_WIN_TOP='1' if on else '0',
+                       WSLENV=os.environ.get('WSLENV', '') + ':YNOTE_WIN_TITLE:YNOTE_WIN_TOP:WSL_DISTRO_NAME')
+            try:
+                subprocess.Popen(wslg.launcher() + ['-NoProfile', '-NonInteractive', '-Command', TOPMOST_SCRIPT],
+                                 env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+            return False
+        GLib.timeout_add(delay, run)
+
+    def _watch_minimize(self, on):
+        """Under WSLg, see to it that Win+Down on a note Win+Up maximized
+        takes it back to its size, as it does a maximized window, and does not
+        minimize it."""
+        if self._watcher:
+            proc, self._watcher = self._watcher, None
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+        if not (WSLG and on):
+            return
+        env = dict(os.environ, YNOTE_WIN_TITLE=self.get_title() or '',
+                   WSLENV=os.environ.get('WSLENV', '') + ':YNOTE_WIN_TITLE:WSL_DISTRO_NAME')
+        try:
+            proc = subprocess.Popen(wslg.launcher() + ['-NoProfile', '-NonInteractive', '-Command', MINIMIZE_SCRIPT],
+                                    env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL)
+        except OSError:
+            return
+        self._watcher = proc
+
+        def restored(_fd, _condition):
+            line = proc.stdout.readline()
+            if not line:
+                return False
+            if self._watcher is proc and self._app_maximized:
+                self._app_maximize(None)
+            return True
+        GLib.io_add_watch(proc.stdout.fileno(), GLib.IO_IN | GLib.IO_HUP, restored)
+
     def _do_pin(self, _message):
         self._on_top = not self._on_top
         self.set_keep_above(self._on_top)
+        self._windows_topmost()
         self._send(pinned=self._on_top)
         self._queue_save()
 
@@ -905,8 +1055,9 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             return
         _ok, ox, oy = window.get_origin()
         a = message.get('anchor') or {}
-        anchor = (ox + int(a.get('x', 0)), oy + int(a.get('y', 0)),
-                  int(a.get('width', 0)), int(a.get('height', 0)))
+        k = wslg.scale()
+        anchor = (ox + round(a.get('x', 0) * k), oy + round(a.get('y', 0) * k),
+                  round(a.get('width', 0) * k), round(a.get('height', 0) * k))
         popup().open(self, message.get('spec') or {}, anchor,
                      side=message.get('side', 'below'),
                      takes_input=message.get('input', True))
@@ -1023,6 +1174,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             # The first notch after the pointer comes in, which GTK gives no
             # amount, goes to the page as a notch the way the wheel went:
             # the page would not move for it.
+            if WSLG:
+                return self._scroll_wslg(event)
             if _no_amount(event):
                 dy = self.app.scroll_amount(event)
                 if dy:
@@ -1033,6 +1186,37 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if dy:
             self.app.scroll_notes(self, dy, event.time)
         return True
+
+    def _scroll_wslg(self, event):
+        """Under WSLg every gesture of the wheel starts with a scroll of no
+        amount, which is its first notch, and has no way. The next scroll of
+        the gesture has: the first notch is held for it, and goes the way it
+        does. A gesture of one notch has no next, and no way: it is let go, as
+        a notch the wrong way is worse than none."""
+        if _no_amount(event):
+            self._drop_first_notch()
+            self._first_notch = event.copy()
+            self._first_notch_id = GLib.timeout_add(FIRST_NOTCH_MS, self._first_notch_alone)
+            return True
+        if event.direction != Gdk.ScrollDirection.SMOOTH:
+            return False
+        _ok, _dx, dy = event.get_scroll_deltas()
+        if dy:
+            way = 1 if dy > 0 else -1
+            if self._first_notch is not None:
+                first = self._first_notch
+                self._drop_first_notch()
+                self._scroll_notch(first, way)
+        return False
+
+    def _drop_first_notch(self):
+        if self._first_notch_id:
+            GLib.source_remove(self._first_notch_id)
+        self._first_notch = self._first_notch_id = None
+
+    def _first_notch_alone(self):
+        self._first_notch = self._first_notch_id = None
+        return False
 
     def _scroll_notch(self, event, dy):
         """A notch of the wheel at event, down for dy more than 0, given to
@@ -1090,10 +1274,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             return
         display = win.get_display()
         monitors = [display.get_monitor(i) for i in range(display.get_n_monitors())]
-        areas = []
-        for monitor in monitors:
-            area = monitor.get_workarea()
-            areas.append((area.x, area.y, area.width, area.height))
+        areas = [wslg.work_area(monitor) for monitor in monitors]
         index = monitors.index(display.get_monitor_at_window(win))
         x, y, w, h = snap_rect(keys, self.get_position() + self.get_size(), areas, index)
         if tuple(self.get_size()) == (w, h):
@@ -1117,6 +1298,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _on_configure(self, _window, event):
         if self.get_visible() and not self.is_maximized():
             self._shown_at = self.get_position()
+            if not Gtk.ApplicationWindow.is_maximized(self):
+                self._seen_geometry = self.get_position() + self.get_size()
         pending = self._snap_pending_move
         if pending is not None and (event.width, event.height) == pending[2:]:
             self._apply_snap_move()
@@ -1124,7 +1307,17 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         return False
 
     def _on_window_state(self, _window, event):
-        self._send(maximized=bool(event.new_window_state & Gdk.WindowState.MAXIMIZED))
+        if (WSLG and event.changed_mask & Gdk.WindowState.MAXIMIZED
+                and event.new_window_state & Gdk.WindowState.MAXIMIZED):
+            # Windows maximized the note (Win+Up, or a window dragged to the
+            # top): the same broken state as Weston's, so it is undone, and the
+            # note maximizes by itself.
+            self.unmaximize()
+            if not self._app_maximized and not self._collapsed and self._seen_geometry:
+                self._app_maximize(self._seen_geometry)
+                self._wm_maximized = True
+                self._watch_minimize(True)
+        self._send(maximized=self.is_maximized())
         return False
 
     def _on_focus_out(self, *_):

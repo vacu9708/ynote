@@ -10,6 +10,7 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gdk, GLib, WebKit2
 
+from . import wslg
 from .config import PACKAGE_DIR
 
 WEB_DIR = os.path.join(PACKAGE_DIR, 'web')
@@ -69,6 +70,10 @@ def new_web_view(on_message, page):
         props['related_view'] = live[0]
     view = WebKit2.WebView(**props)
     view.set_background_color(Gdk.RGBA(0, 0, 0, 0))
+    # Under WSLg, a screen scaled to 150% is shown to GTK as 100%: the page is
+    # drawn that much larger instead.
+    if wslg.scale() != 1.0:
+        view.set_zoom_level(wslg.scale())
     uri = page_uri(page)
 
     def received(_manager, result):

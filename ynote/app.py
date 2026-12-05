@@ -11,7 +11,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio
 
-from . import autostart, dialogs, focus, run, tray, wheel
+from . import autostart, dialogs, focus, run, tray, wheel, wslg
 from .agent import Agent
 from .config import (
     APP_ID, AUTOSTART_FILE, CODE_ANCHOR, CODE_PAD_CHAR, CONF_DIR, EXPAND_END,
@@ -485,8 +485,7 @@ class PostItApp(Gtk.Application):
                     for i in range(display.get_n_monitors())]
         areas = []
         for m in monitors:
-            a = m.get_workarea()
-            areas.append((a.x, a.y, a.width, a.height))
+            areas.append(wslg.work_area(m))
         # X servers without a primary monitor set return None here.
         primary = display.get_primary_monitor()
         index = monitors.index(primary) if primary in monitors else 0
@@ -503,9 +502,9 @@ class PostItApp(Gtk.Application):
         found = []
         for i in range(display.get_n_monitors()):
             monitor = display.get_monitor(i)
-            a = monitor.get_workarea()
+            a = wslg.work_area(monitor)
             name = ' '.join(part for part in (monitor.get_manufacturer(), monitor.get_model()) if part)
-            found.append({'area': (a.x, a.y, a.width, a.height), 'name': name,
+            found.append({'area': a, 'name': name,
                           'primary': monitor == primary})
         found.sort(key=lambda s: (s['area'][0], s['area'][1]))
         return found
