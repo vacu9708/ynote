@@ -4,7 +4,7 @@ Ynote is a single-process GTK 3 app written in Python with PyGObject. One
 `Gtk.Application` (`PostItApp`) owns every note window. Each note is a
 frameless GTK window holding a WebKit web view, and the whole note is the
 web page: its title bar, bottom bar, find bar, and a ProseMirror editor. The
-window does what only a window can. Ynote runs on GTK's X11 backend, through
+window handles what only a window can do. Ynote runs on GTK's X11 backend, through
 XWayland on a Wayland session, because it places and pins its own windows,
 which native Wayland does not allow. Everything a user creates is saved
 under `~/.config/ynote/`.
@@ -77,7 +77,7 @@ flowchart LR
 ## Saved data
 
 `notes.json` is a list with one object per note: its ProseMirror document as
-JSON (`doc`) and how its window is, as position, size, color, pinned,
+JSON (`doc`) and the state of its window: position, size, color, pinned,
 hidden, and archived. Beside it, `~/.config/ynote/` holds `images/` (a copy of
 every inserted image), `settings.json`, and `backups/` (a daily copy of
 `notes.json`). A note of an older format is converted as it opens, and one
@@ -119,7 +119,7 @@ sequenceDiagram
 ## The `ynote` commands
 
 `ynote read NOTE` and the other commands (`cli.py`) let an AI agent such as
-Claude Code, or a script, read and change the notes of the Ynote running. A
+Claude Code, or a script, read and change the notes of the running Ynote. A
 command cannot write `notes.json` itself, as the app saves over it, so each
 is one D-Bus call to the app (`agent.py`): a JSON request in and a JSON
 reply out. A note goes out and comes in as Markdown (`markdown.py`).

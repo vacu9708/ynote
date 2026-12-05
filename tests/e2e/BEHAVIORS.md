@@ -341,7 +341,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 ## Q. Drawing and wrapping [px]
 
 - Q1 A long line wraps at the note's width; a code block's lines do not (I2)
-- Q2 In a note with Korean, every line is as far from the next
+- Q2 In a note with Korean, the lines are evenly spaced, the Korean line too
 - Q10 After Enter in a list, quote, code block, or table, and any key the note handles, the new line is in view
 - Q11 Bold in a heading is drawn bolder, in English and Korean
 
@@ -590,13 +590,13 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL24 A file a link opens comes up over the notes on top, the same
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines
 - FL25 By a file's or folder's link, at a line's start too, the caret is drawn out of it, before or after, where what is typed goes, out of the link
-- FL26 Left and Right go over it whole, and with Shift select it whole
-- FL27 Backspace after it and Delete before it take it whole, and Ctrl+Z brings it back
-- FL28 Up or Down into it puts the caret at its nearer end, never in its name
+- FL26 Left and Right go over a file's or folder's link whole, and with Shift select it whole
+- FL27 Backspace after such a link and Delete before it take it whole, and Ctrl+Z brings it back
+- FL28 Up or Down into such a link puts the caret at its nearer end, never in its name
 
 ## AG. The ynote command, for AI agents
 
-The `ynote` commands read and change the notes of the Ynote running, as an
+The `ynote` commands read and change the notes of the running Ynote, as an
 AI agent such as Claude Code runs them.
 
 - AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, code blocks with their titles and collapsed state in their fences, and code and lists inside list items and table cells
@@ -606,7 +606,7 @@ AI agent such as Claude Code runs them.
 - AG5 `ynote replace` changes text there once, in the open note at once, and Ctrl+Z in the note takes it back in one step
 - AG6 `ynote replace` of text there twice, or not at all, changes nothing and says so
 - AG7 `ynote code` changes the code of the code block with that title, inside an expand too, in a hidden note, which stays hidden; a collapsed block stays collapsed
-- AG8 `ynote notes` lists every note, shown, hidden, or archived, and `ynote find` every line that holds the text, any case
+- AG8 `ynote notes` lists every note, shown, hidden, or archived, and `ynote find` lists every line that holds the text, in any case
 - AG9 `ynote rename`, `ynote hide`, and `ynote show` do as the note's own Rename, Hide note, and the hidden notes' list do
 - AG10 A title that two notes have is refused, and an id names one
 - AG11 With Ynote not running, a command says so
@@ -622,9 +622,9 @@ AI agent such as Claude Code runs them.
 - AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives
 - AG23 `ynote set` puts a note at a place with `--at`, sizes it with `--size`, and refuses a size under the least a note is, and `ynote info` says where it is and how large, with the work area of its screen
 - AG24 `ynote set --snap` puts a note in a column or a corner of the screen, as Alt and the arrows do
-- AG25 Notes `ynote new` makes are 420 by 340 and line up each right of the one before, the first beside the note last in use, none over another
+- AG25 Notes that `ynote new` makes are 420 by 340 and line up, each right of the one before, the first beside the note last in use, none over another
 - AG26 `ynote new` takes `--size`, `--snap`, and `--beside` another note
-- AG27 A note `ynote new` makes, with no note of Ynote open, shows in front of the window in use, which keeps the focus (GNOME)
+- AG27 A note that `ynote new` makes, when no note of Ynote is open, shows in front of the window in use, which keeps the focus (GNOME)
 - AG28 `ynote select` lights a place in a note and scrolls to it without taking the focus, as `ynote current` reads it back selected, asks for `--nth` when the text is in several places, runs to the end of `--to`, and says when the text is not there
 - AG29 `ynote wait` shows a reply box below the note's text, under its `--ask` question, without taking the focus; what is written there, pasted as text, with Shift+Enter for a new line, Enter sends, and the box goes
 - AG30 A reply carries what was selected in the note when the box was clicked, lit while the user writes, unless they leave it out

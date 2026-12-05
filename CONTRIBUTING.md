@@ -22,7 +22,7 @@ To run the tests, also install:
 sudo apt install python3-pytest xvfb
 ```
 
-## Run From Source
+## Run from source
 
 ```bash
 python3 ynote.py
@@ -73,8 +73,8 @@ commit of what was just checked, needs only the package rebuilt.
    and fails on any Python error. It is skipped without `xvfb-run`.
 4. The Debian package build.
 
-The end-to-end tests, how to run and write them, and which behaviors get
-one: [tests/e2e/README.md](tests/e2e/README.md).
+[tests/e2e/README.md](tests/e2e/README.md) explains how to run and write the
+end-to-end tests, and which behaviors get one.
 
 ## Package
 
@@ -100,21 +100,22 @@ also what Help (F1) and `ynote --version` show.
   transaction).
 - The goal is the best editing experience. Confluence is the first
   reference, not a rule: where it surprises or loses work, do better.
-- Code, comments, docs, commit messages, and test data are in English, but
-  for Korean text that tests how Korean is handled.
+- Code, comments, docs, commit messages, and test data are in English,
+  except Korean text that tests how Korean is handled.
 
 ## Docs
 
-- **README.md is taken in at a glance:** what Ynote is, a short list of
+- **README.md can be read at a glance:** it says what Ynote is, a short list of
   features and the pictures, then install. Say each thing once; fold a new
   feature into an existing line rather than adding a bullet; leave out what
   the UI shows (menus, tooltips) and what the keyboard shortcuts list. The
-  one hidden thing it keeps is the way to them: F1.
+  one thing it says about them is how to open them: F1.
 - **The project page,** `docs/index.html`, says what README.md says: change
   both together. It shows the README's pictures from `main`.
 - **The keyboard shortcuts** in Help (F1, `menus.helpPage()`) are made
   from the actions (`web/src/actions.js`): every action with keys or Markdown.
-- Update ARCHITECTURE.md when the modules, or what owns what, change: it is an overview.
+- Update ARCHITECTURE.md when the modules, or what owns what, change. It is
+  an overview.
 
 ## Commits
 
