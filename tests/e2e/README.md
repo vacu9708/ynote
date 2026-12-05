@@ -13,8 +13,9 @@ that goes to the wrong window. The behaviors covered are in
   GNOME's window manager, mutter, headless.
 - **Input:** mouse and keys go through mutter's RemoteDesktop API, so Ynote
   receives them as from real hardware.
-- **Checks:** AT-SPI, the accessibility interface screen readers use, plus
-  the clipboard, the saved files, and screenshots.
+- **Checks:** results are read through AT-SPI, the accessibility interface
+  screen readers use, and through the clipboard, the saved files, and
+  screenshots.
 
 ## Where each part runs
 

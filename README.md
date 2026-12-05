@@ -1,9 +1,8 @@
 # Ynote
 
-Sticky notes for engineers on Linux: the commands, code, and checklists you
-reach for every day, in small notes beside your editor, to copy or run in
-your terminal with a click. Edited as in Confluence, and Claude Code works
-in them too.
+Sticky notes for engineers on Linux. Keep your everyday commands, code, and
+checklists beside your editor, copy or run them with a click, and edit them
+as in Confluence. Claude Code works in your notes too.
 
 **[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)**
 for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home.
@@ -43,8 +42,8 @@ shows at once, and Ctrl+Z takes it back.
 - **Seven colors, see-through, pinned on top, or collapsed** to the title bar
 - **Arrange from the keyboard:** snap notes into columns with
   <kbd>Alt</kbd> and the arrows, switch with <kbd>Alt</kbd> and the wheel
-- **Local:** notes save as you type, in `~/.config/ynote/`, and start at
-  login
+- **Local:** notes save as you type, in `~/.config/ynote/`, and Ynote starts
+  at login
 
 ![Three Ynote notes: a pinned note with a code block, a screenshot, and numbered steps; a note with a table, expands, and links; a to-do list](assets/ynote-screenshot.png)
 
@@ -54,10 +53,10 @@ shows at once, and Ctrl+Z takes it back.
 
 - **Real input:** over 700 tests drive the installed `.deb` with real mouse
   and keys through GNOME
-- **Read back from outside:** the screen, the accessibility tree, and the
-  saved files
-- **Every change:** Ubuntu 22.04 and 26.04, under X11 and Wayland; Debian 12
-  passes too. [How it works](tests/e2e/README.md)
+- **Read back from outside:** results are read from the screen, the
+  accessibility tree, and the saved files
+- **Every change** is tested on Ubuntu 22.04 and 26.04, under X11 and
+  Wayland; Debian 12 passes too. [How it works](tests/e2e/README.md)
 
 ![pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container](tests/e2e/diagrams/overview.png)
 
@@ -71,12 +70,12 @@ sudo apt install ./ynote_*.deb   # keep the ./
 
 - Open Ynote from the app grid, or run `ynote`; <kbd>F1</kbd> in a note lists
   the shortcuts
-- The package teaches Claude Code the `ynote` command; by hand:
+- The package teaches Claude Code the `ynote` command; to do it by hand, run
   `ynote install-claude-skill`
 
 ## Under the hood
 
-How the code is organized: [ARCHITECTURE.md](ARCHITECTURE.md).
+[ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is organized.
 
 ## License
 
