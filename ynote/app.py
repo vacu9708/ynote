@@ -214,6 +214,17 @@ class PostItApp(Gtk.Application):
             self._left_notes = True
         return False
 
+    @staticmethod
+    def _another_app_in_use():
+        """Whether the window the window manager says is in use is not
+        Ynote's. False when it says none, as a window of another display
+        server does, which the delay of _check_left_notes() is for."""
+        try:
+            active = Gdk.Screen.get_default().get_active_window()
+        except (AttributeError, TypeError):
+            return False
+        return active is not None and active not in [w.get_window() for w in Gtk.Window.list_toplevels()]
+
     def _back_on_top(self):
         if getattr(self, '_above_let_down', False) and self._left_notes:
             self._above_let_down = False
@@ -222,7 +233,13 @@ class PostItApp(Gtk.Application):
                     w.set_keep_above(True)
 
     def _on_note_focus_out(self):
-        GLib.timeout_add(150, self._check_left_notes)
+        # Asked at once, so that a note clicked right after the other window
+        # took the focus is on top again; the delay waits for a window of
+        # Ynote's own, as a menu, to take it.
+        if getattr(self, '_above_let_down', False) and self._another_app_in_use():
+            self._left_notes = True
+        else:
+            GLib.timeout_add(150, self._check_left_notes)
         # An untitled note shows its first line in the tray menu. Leaving a note
         # is when that line may have changed, and the tray is opened from
         # outside the notes, so the menu is brought up to date here.

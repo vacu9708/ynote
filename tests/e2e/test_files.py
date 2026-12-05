@@ -5,10 +5,11 @@ does; what opens a file is a stand-in app that writes down what it got."""
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 
-from tests.e2e.driver import Atspi, active_title, clipboard_text, settle, wait_until
+from tests.e2e.driver import TIMEOUT, Atspi, active_title, clipboard_text, settle, wait_until
 from tests.e2e.web import WebNote, choose, fake_browser, menu_items, saved_note
 from ynote.files import file_uri, path_of
 
@@ -286,12 +287,22 @@ def check_opened_over_a_note_on_top(app, name, href, mime_type):
     note = started(app, doc=link_doc(file_uri(path), href), on_top=True)
     inp = app.inp
     wait_until(lambda: above(inp, 'test'), what='the note on top')
+    back = note.text_point(440, 300)          # on the note, where the app is not
+
+    def at_once(check, what):
+        """Until check() is true, reading X and nothing else: Ynote is back
+        on the note the moment the app is in use, as a quick Alt+Tab is, and
+        the note on top again must not wait for a moment to have passed."""
+        end = time.monotonic() + TIMEOUT
+        while not check():
+            assert time.monotonic() < end, f'timed out waiting for {what}'
+            time.sleep(0.005)
     inp.click(*note.text_point(20, 10))
-    wait_until(lambda: 'a viewer' in stacking(inp)
-               and stacking(inp).index('a viewer') > stacking(inp).index('test'), what='the app over the note')
+    at_once(lambda: 'a viewer' in stacking(inp) and stacking(inp).index('a viewer') > stacking(inp).index('test'),
+            'the app over the note')
     assert not above(inp, 'test')
-    wait_until(lambda: active_title(inp) == 'a viewer', what='the app in use')
-    note.click_text(440, 300)                 # back to the note, where the app is not
+    at_once(lambda: active_title(inp) == 'a viewer', 'the app in use')
+    inp.click(*back)
     wait_until(lambda: above(inp, 'test'), what='the note on top again')
     assert saved_note(app, 'test')['on_top'] is True
 
