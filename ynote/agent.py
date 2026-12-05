@@ -38,6 +38,10 @@ INTERFACE_XML = f'''<node>
 </node>'''
 # How long an edit waits for the note's page to make it.
 EDIT_TIMEOUT_MS = 10000
+# How long `ynote set` waits for a note to get where it was put, and how often
+# it looks: the window manager moves a window after the request, not at it.
+PLACE_TIMEOUT_MS = 1000
+PLACE_POLL_MS = 25
 # What a request can ask: each is a method _<command> of Agent.
 COMMANDS = ('notes', 'read', 'find', 'new', 'write', 'append', 'replace', 'insert', 'code',
             'rename', 'hide', 'show', 'archive', 'delete', 'current', 'select', 'wait', 'screens', 'info', 'set')
@@ -412,7 +416,7 @@ class Agent:
                 'x': x, 'y': y, 'width': width, 'height': height, 'work_area': list(w.work_area() or []),
                 'screen': next((n for n, s in enumerate(self.app.screens(), 1) if s['area'] == tuple(w.work_area() or ())), None)}
 
-    def _set(self, request, _answer):
+    def _set(self, request, answer):
         """How a note looks, as the note's own menu and keys set it: pinned
         on top, collapsed to its title bar, its color, its text size."""
         from .web_note_window import MAX_FONT_SIZE, MIN_FONT_SIZE   # not for the command's own start
@@ -438,8 +442,29 @@ class Agent:
             w.set_color(color)
         if size is not None:
             w.set_font_size(size)
-        self._arrange(w, request)
-        return self._about(w)
+        target = self._arrange(w, request)
+        if target is None:
+            return self._about(w)
+        # The reply says where the note is, once it is there: read at once,
+        # it would give the place it was moved from.
+        self._after_placed(w, target, answer)
+        return None
+
+    def _after_placed(self, w, target, answer):
+        """Answer with how the note is once it is at target, (x, y, width,
+        height), or, if the window manager puts it elsewhere, once
+        PLACE_TIMEOUT_MS is up."""
+        waited = [0]
+
+        def look():
+            waited[0] += PLACE_POLL_MS
+            if tuple(w.rect()) == tuple(target) or waited[0] >= PLACE_TIMEOUT_MS:
+                answer(self._about(w))
+                return False
+            return True
+        if not look():
+            return
+        GLib.timeout_add(PLACE_POLL_MS, look)
 
     @staticmethod
     def _size(request):
@@ -487,7 +512,7 @@ class Agent:
         area = self._screen(request)
         beside = self._beside(request, w)
         if not (size or at or snap or area or beside):
-            return
+            return None
         if w.is_maximized():
             raise AgentError('A maximized note keeps its place: restore it first')
         x, y, width, height = w.rect()
@@ -509,6 +534,8 @@ class Agent:
             x, y, width, height = fit_in((x, y, width, height), areas)
         if not placed or at or snap or area:
             w.put(x, y, width, height)
+            return x, y, width, height
+        return None
 
     def _current(self, request, answer):
         """What is selected, in the note last in use that has a selection,
