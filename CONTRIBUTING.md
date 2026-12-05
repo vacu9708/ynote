@@ -114,7 +114,7 @@ also what Help (F1) and `ynote --version` show.
   both together. It shows the README's pictures from `main`.
 - **The keyboard shortcuts** in Help (F1, `menus.helpPage()`) are made
   from the actions (`web/src/actions.js`): every action with keys or Markdown.
-- Update ARCHITECTURE.md when a mechanism changes.
+- Update ARCHITECTURE.md when the modules, or what owns what, change: it is an overview.
 
 ## Commits
 
