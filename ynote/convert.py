@@ -2,7 +2,7 @@
 
 A note of the old format is plain text with formats as character ranges over it, and
 structure as characters in the text (list markers, expand marks, anchors for
-images and tables; see ARCHITECTURE.md). A note now is a ProseMirror
+images and tables; see config.py). A note now is a ProseMirror
 document, saved as its JSON, in the schema of web/src/schema.js. Pure Python,
 so it is unit-tested.
 """
