@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 300" width="580" height="300" font-family="Ubuntu, DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2430"/>
+    </marker>
+  </defs>
+  <rect width="580" height="300" fill="#ffffff"/>
+  <text x="20" y="26" font-size="15" font-weight="700" fill="#1f2430">Camera probe order</text>
+
+  <rect x="20" y="60" width="120" height="56" rx="8" fill="#e6efff" stroke="#1f2430" stroke-width="2"/>
+  <text x="80" y="84" font-size="15" text-anchor="middle" fill="#1f2430" font-weight="700">link B</text>
+  <text x="80" y="102" font-size="13" text-anchor="middle" fill="#1f2430">deserializer</text>
+
+  <rect x="230" y="60" width="120" height="56" rx="8" fill="#ffb347" stroke="#1f2430" stroke-width="3"/>
+  <text x="290" y="84" font-size="15" text-anchor="middle" fill="#1f2430" font-weight="700">camera</text>
+  <text x="290" y="102" font-size="13" text-anchor="middle" fill="#1f2430">sensor</text>
+
+  <rect x="440" y="60" width="120" height="56" rx="8" fill="#e6efff" stroke="#1f2430" stroke-width="2"/>
+  <text x="500" y="84" font-size="15" text-anchor="middle" fill="#1f2430" font-weight="700">clock</text>
+  <text x="500" y="102" font-size="13" text-anchor="middle" fill="#1f2430">provider</text>
+
+  <rect x="230" y="204" width="120" height="56" rx="8" fill="#ffc9c9" stroke="#9b1c1c" stroke-width="3"/>
+  <text x="290" y="228" font-size="15" text-anchor="middle" fill="#1f2430" font-weight="700">probe</text>
+  <text x="290" y="246" font-size="15" text-anchor="middle" fill="#1f2430" font-weight="700">deferred</text>
+
+  <line x1="140" y1="88" x2="228" y2="88" stroke="#1f2430" stroke-width="2" marker-end="url(#a)"/>
+  <text x="184" y="78" font-size="13" text-anchor="middle" fill="#1f2430">link B locked</text>
+
+  <line x1="350" y1="76" x2="438" y2="76" stroke="#1f2430" stroke-width="2" marker-end="url(#a)"/>
+  <text x="394" y="66" font-size="13" text-anchor="middle" fill="#1f2430">MCLK request</text>
+  <line x1="438" y1="102" x2="352" y2="102" stroke="#9b1c1c" stroke-width="2" marker-end="url(#a)"/>
+  <text x="394" y="124" font-size="13" text-anchor="middle" fill="#9b1c1c" font-weight="700">no clock</text>
+
+  <line x1="290" y1="118" x2="290" y2="202" stroke="#9b1c1c" stroke-width="2" marker-end="url(#a)"/>
+  <text x="300" y="164" font-size="13" fill="#9b1c1c" font-weight="700">-EPROBE_DEFER</text>
+</svg>

@@ -73,10 +73,10 @@ BACKGROUND = (0.89, 0.91, 0.93)
 # Sample kernel log shown as a pasted screenshot in the first note.
 TERMINAL_IMAGE = 'dmesg.png'
 TERMINAL_LINES = [
-    ('$ dmesg | grep -i gmsl', (0.62, 0.85, 0.55)),
-    ('max96712 3-0029: link B locked', (0.88, 0.88, 0.88)),
-    ('imx390 4-001a: no MCLK on link B', (0.95, 0.45, 0.42)),
-    ('imx390 4-001a: probe deferred', (0.95, 0.45, 0.42)),
+    ('$ dmesg | grep -i link', (0.62, 0.85, 0.55)),
+    ('deserializer 3-0029: link B locked', (0.88, 0.88, 0.88)),
+    ('sensor 4-001a: no MCLK on link B', (0.95, 0.45, 0.42)),
+    ('sensor 4-001a: probe deferred', (0.95, 0.45, 0.42)),
 ]
 
 
@@ -178,8 +178,8 @@ def sample_notes():
     debug.image(TERMINAL_IMAGE)
     debug.line('Cause', 'heading_ranges')
     debug.line('• 🔥 The serializer gives the sensor no MCLK')
-    debug.add('\t• ').add('MAX9295', 'backtick_ranges')
-    debug.line(' GPIO4 is not set as the clock')
+    debug.add('\t• ').add('GPIO4', 'backtick_ranges')
+    debug.line(' is not set as the clock')
     debug.line('---')
     debug.line(NUMBER_MARKER + 'Set the clock output over I2C')
     debug.add(NUMBER_MARKER + 'Rerun ').add('gst-launch-1.0', 'backtick_ranges').line(' on all links')
@@ -187,9 +187,9 @@ def sample_notes():
     rollout = NoteBuilder()
     rollout.line('Sensors', 'heading_ranges')
     rollout.line(TABLE_MARKER + 'Sensor\tStatus\tLinks')
-    rollout.add(TABLE_MARKER).add('imx390', 'backtick_ranges')
+    rollout.add(TABLE_MARKER).add('sensor-a', 'backtick_ranges')
     rollout.line('\t✅ streaming\tA–D')
-    rollout.add(TABLE_MARKER).add('ar0234', 'backtick_ranges')
+    rollout.add(TABLE_MARKER).add('sensor-b', 'backtick_ranges')
     rollout.add('\t').add('no frames', 'bold_ranges').line('\tB')
     rollout.line(EXPAND_OPEN + 'Checks before the BSP release')
     rollout.line('☑ 4-channel capture for 1 hour')
@@ -201,15 +201,15 @@ def sample_notes():
     rollout.line('▍ BSP release on Friday')
     # A folder and a file on this computer, which a click opens.
     rollout.link('bring-up', 'file:///home/kim/bring-up/').add('   ')
-    rollout.link('gmsl2-link-setup.pdf', 'file:///home/kim/bring-up/gmsl2-link-setup.pdf').line()
+    rollout.link('link-setup.pdf', 'file:///home/kim/bring-up/link-setup.pdf').line()
     # A block collapsed to its title, with Run and Copy still on it.
     rollout.title('./flash.sh', 'Flash the board', collapsed=True)
-    rollout.language('bash').line('./flash.sh --board orin --image rootfs.img', 'code_ranges')
+    rollout.language('bash').line('./flash.sh --board a --image rootfs.img', 'code_ranges')
 
     today = NoteBuilder()
-    today.line('☑ Port the DRM driver to 6.12')
-    today.line('☐ Answer the Ethos-U PR review')
-    today.add('\t').link('executorch#22599', 'https://github.com/pytorch/executorch/pull/22599').line()
+    today.line('☑ Port the display driver to 6.12')
+    today.line('☐ Answer the review comments')
+    today.add('\t').link('review guidelines', 'https://google.github.io/eng-practices/review/').line()
     today.line('☐ Update the camera test suite')
     today.line('\t☐ add the 4-channel run')
     today.line('☐ Ship the BSP 🚀')
@@ -262,23 +262,23 @@ def sample_notes():
     clear.line('See-through: the log shows behind')
     place(CLEAR_NOTE, 'Scratchpad', clear, 640, 570, 360, 200, 'pink', opacity=0.5, solid_in_use=False)
 
-    # Hidden runbooks that the search picture finds, and an archived one.
+    # Hidden notes that the search picture finds, and an archived one.
     serdes = NoteBuilder()
     serdes.line('i2ctransfer -y 3 w3@0x29 0x00 0x18 0xf0  # reset links', 'code_ranges')
     usb = NoteBuilder()
     usb.line('sudo usbreset 2-1', 'code_ranges')
-    flash = NoteBuilder()
-    flash.line('• reset the board after flashing')
+    old = NoteBuilder()
+    old.line('• reset the board after flashing')
     other = NoteBuilder()
     other.line('Reference')
-    hidden = [('serdes', 'GMSL2', serdes, 'blue'), ('uvc', 'UVC camera', usb, 'green'),
-              ('flash', 'Flashing', flash, 'yellow'), ('yocto', 'Yocto', other, 'purple'),
-              ('minicom', 'minicom', other, 'gray'), ('board', 'Board setup', other, 'orange')]
+    hidden = [('serdes', 'Serializer', serdes, 'blue'), ('uvc', 'UVC camera', usb, 'green'),
+              ('old', 'Flashing', old, 'yellow'), ('yocto', 'Yocto', other, 'purple'),
+              ('dts', 'Device tree', other, 'gray'), ('kernel', 'Kernel', other, 'orange')]
     for order, (note_id, title, builder, color) in enumerate(hidden):
         note = builder.note(note_id, title, x=0, w=340, h=200, hidden=True)
         note['sort_order'] = float(order)
         note['color'] = color
-        note['archived'] = note_id == 'flash'
+        note['archived'] = note_id == 'old'
         out.append(note)
     return out
 
@@ -380,7 +380,7 @@ def desktop():
         layout = PangoCairo.create_layout(cr)
         layout.set_font_description(Pango.FontDescription('DejaVu Sans Mono 9'))
         lines = TERMINAL_LINES + [('$ v4l2-ctl --list-devices', (0.62, 0.85, 0.55)),
-                                  ('imx390 (platform:vi-0):', (0.88, 0.88, 0.88)),
+                                  ('camera (platform:vi-0):', (0.88, 0.88, 0.88)),
                                   ('        /dev/video0', (0.88, 0.88, 0.88))]
         for i, (text, rgb) in enumerate(lines):
             cr.move_to(16, 52 + i * 20)
