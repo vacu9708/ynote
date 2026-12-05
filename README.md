@@ -70,8 +70,9 @@ sudo apt install ./ynote_*.deb   # keep the ./
 
 - Open Ynote from the app grid, or run `ynote`; <kbd>F1</kbd> in a note lists
   the shortcuts
-- The package teaches Claude Code the `ynote` command; to do it by hand, run
-  `ynote install-claude-skill`
+- The package installs a skill that teaches Claude Code the `ynote` command,
+  in `/etc/claude-code/.claude/skills/ynote`; to put it in your own folder,
+  `~/.claude/skills/ynote`, run `ynote install-claude-skill`
 
 ## Under the hood
 
