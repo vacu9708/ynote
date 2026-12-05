@@ -74,10 +74,9 @@ sudo apt install ./ynote_*.deb   # keep the ./
 - The package teaches Claude Code the `ynote` command; by hand:
   `ynote install-claude-skill`
 
-## Contributing
+## Under the hood
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and
-[ARCHITECTURE.md](ARCHITECTURE.md).
+How the code is organized: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License
 

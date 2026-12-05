@@ -1,49 +1,50 @@
-# How the end-to-end tests work
+# End-to-end tests
 
-The tests use Ynote the way a person does on GNOME (Ubuntu's default desktop environment), and check the result from outside the app:
-
-1. Setup: the real .deb package is installed in an Ubuntu Docker container, which runs GNOME's own window manager (Mutter) without a physical screen.
-2. Input: mouse and keyboard events go through GNOME's RemoteDesktop API, so the app receives them like real hardware input.
-3. Checks: results are read mainly through AT-SPI (the accessibility interface screen readers use), plus screenshots for visual details.
-
-The tests just use the interfaces a real desktop already provides, rather than a special GUI-testing framework.
+Ynote is tested the way a person uses it: the installed `.deb` in a Docker
+container with a GNOME desktop, driven by real mouse and key input, and
+checked from outside the app. This finds what only shows in a real window:
+a menu cut off by the window's edge, a paste that loses its format, focus
+that goes to the wrong window. The behaviors covered are in
+[BEHAVIORS.md](BEHAVIORS.md).
 
 ![pytest calls GNOME's RemoteDesktop API, which gives Ynote mouse and keyboard input. pytest reads the result through AT-SPI, screenshots, and files, and asserts it is what is expected. All of it runs in an Ubuntu Docker container where ynote.deb is installed.](diagrams/overview.png)
 
-How to run the tests is in [CONTRIBUTING.md](../../CONTRIBUTING.md#test), and the behaviors they
-cover are listed in [BEHAVIORS.md](BEHAVIORS.md).
+- **Setup:** the real `.deb` is installed in an Ubuntu container that runs
+  GNOME's window manager, mutter, headless.
+- **Input:** mouse and keys go through mutter's RemoteDesktop API, so Ynote
+  receives them as from real hardware.
+- **Checks:** AT-SPI, the accessibility interface screen readers use, plus
+  the clipboard, the saved files, and screenshots.
 
 ## Where each part runs
 
 ![The host builds the .deb and starts several Docker containers. Each one holds a desktop (mutter, Xwayland, D-Bus with AT-SPI, ibus), Ynote installed from the .deb, and pytest with its share of the tests.](diagrams/where.svg)
 
-- `run.sh` builds the `.deb`, then shares the tests out evenly among
-  containers that run at the same time.
+- `run.sh` builds the `.deb` and shares the tests among containers that run
+  at once.
 - `in_container.sh` installs the `.deb` with `dpkg -i`, as a user would,
-  once for the container and all the tests it runs. It then starts the desktop: mutter headless with Xwayland, a D-Bus
+  once per container, then starts the desktop: mutter with Xwayland, a D-Bus
   session with the accessibility bus, and ibus with its Hangul engine.
-- Every test starts a new Ynote process with a new, empty `HOME` and quits
-  it at the end, so no test sees another's notes or settings.
+- Every test starts a new Ynote with a new, empty `HOME` and quits it at
+  the end.
 
-## How a test drives Ynote and reads it back
+## Tools
 
-The tools behind the picture:
-
-| Need | Tool | Why this one |
-| --- | --- | --- |
-| Mouse and keys | mutter's `org.gnome.Mutter.RemoteDesktop` D-Bus API, the one GNOME's remote desktop uses | The input enters at the window manager, as from a real mouse and keyboard, so a click focuses and raises a window as on Ubuntu's desktop. XTEST input, injected inside Xwayland, does not. |
-| A character the keyboard has no key for | XTEST through `python-xlib`, on a spare key code mapped to that character | It types any character, such as `→`. |
-| Korean typing | ibus with `ibus-hangul`, and the Hangul key | Korean is composed in a real input method, as on a Korean desktop. |
-| Text, caret, selection, focus, formats, windows, menus, buttons | AT-SPI (`gi.repository.Atspi`) | WebKitGTK exposes the page's editor through the accessibility tree, as it does to a screen reader. The tree also gives each character's position on screen, so a test can click exactly between two letters. |
-| Waiting for the app | the AT-SPI event listener, `quiet()` | After each piece of input, the test waits until Ynote's accessibility events stop, so it reads the app only after it has reacted. |
-| What was saved | the `notes.json` file in the test's `HOME` | It shows what a note holds once saved: blocks, marks, nesting. |
-| What was copied | the clipboard, through GTK | Copy, cut, and paste go through the clipboard of the real desktop. |
-| What is on screen | each window's pixels, read from X and drawn in stacking order | A failed test leaves a screenshot. |
-| Running it all | pytest, with a hook that hands each container its share | Each container runs a plain pytest session. |
+| Need | Tool |
+| --- | --- |
+| Mouse and keys | mutter's `org.gnome.Mutter.RemoteDesktop` D-Bus API |
+| A character with no key, as `→` | XTEST through `python-xlib`, on a spare key code |
+| Korean typing | ibus with `ibus-hangul` |
+| Text, caret, selection, focus, formats, windows, menus, buttons | AT-SPI (`gi.repository.Atspi`) |
+| Waiting for the app | the AT-SPI event listener, `quiet()`, until the events stop |
+| What was saved | `notes.json` in the test's `HOME` |
+| What was copied | the clipboard, through GTK |
+| What is on screen | each window's pixels, read from X |
+| Running it all | pytest, with a hook that hands each container its share of the tests |
 
 ## One test from start to finish
 
-This is a case from `test_text.py`, *Ctrl+B bolds a selection*.
+*Ctrl+B bolds a selection*, from `test_text.py`.
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#FFFFFF', 'actorBorder': '#4A5568', 'actorTextColor': '#1A202C', 'actorLineColor': '#64748B', 'signalColor': '#1A202C', 'signalTextColor': '#1A202C', 'noteBkgColor': '#FFF4D6', 'noteBorderColor': '#B7791F', 'noteTextColor': '#1A202C', 'labelBoxBkgColor': '#E2E8F0', 'labelBoxBorderColor': '#4A5568', 'labelTextColor': '#1A202C', 'loopTextColor': '#1A202C'}}}%%
@@ -77,26 +78,58 @@ sequenceDiagram
     T->>Y: SIGTERM, to save and quit
 ```
 
-The test is one row of a table of cases: the text the note starts with, the
-input, and the blocks it must save.
+## Run
 
-```python
-'E1 Ctrl+B bolds a selection': (
-    ('ab',), {}, ['^shift+home', '^ctrl+b'], P("'ab'[strong]")),
+```bash
+tests/e2e/run.sh all                                    # Ubuntu 26.04 and 22.04
+tests/e2e/run.sh 26.04 tests/e2e/test_tables.py -k L21  # one file or test
+tests/e2e/run.sh debian-12                              # Debian 12, not in all
+E2E_WM=openbox tests/e2e/run.sh                         # openbox and Xvfb, not mutter
 ```
 
-The cases of this file start from a note written into `notes.json`, in an
-old format that Ynote converts as it opens. New tests make their starting
-content by input instead, typing, clicking, or pasting it, so they start
-only from states the app can reach.
+They need Docker and the test images, built once and again when the
+`Dockerfile` changes:
 
-## Why it is built this way
+```bash
+docker build --build-arg BASE=ubuntu:26.04 -t ynote-e2e:26.04 tests/e2e
+docker build --build-arg BASE=ubuntu:22.04 -t ynote-e2e:22.04 tests/e2e
+docker build --build-arg BASE=debian:12 -t ynote-e2e:debian-12 tests/e2e
+```
 
-| Choice | Reason |
+- The tests are shared among containers that run at once: at most one per
+  processor (`JOBS`), and as many as keep six tests in each (`PER_SHARD`).
+- A failed test leaves a screenshot and the app's log in `tests/e2e/out/`,
+  which the next run moves to `tests/e2e/out.failed/`.
+
+## Write a test
+
+- **One test per behavior,** named after its entry in
+  [BEHAVIORS.md](BEHAVIORS.md). Unit tests under `tests/` are for logic that
+  needs no window, as the Markdown conversion.
+- **It starts from what a user can make:** it types, clicks, and pastes its
+  starting content. Only what a user cannot type, as notes of an old format,
+  files on disk, or broken data, is written into `notes.json`.
+- **See it fail:** after a test for a fixed bug, put the bug back and watch
+  the test fail.
+- **Test where edge cases hide:** editing, the cursor and selections,
+  formats, tables, expands, the clipboard, wrapping.
+- **To look at the real window,** render it under
+  `xvfb-run -a dbus-run-session -- python3 …` with a throwaway `HOME`, never
+  `~/.config/ynote`. Capture it by cropping the screen
+  (`Gdk.pixbuf_get_from_window` on the root window), not from a window's own
+  surface, which aborts inside cairo since a libxrender1 update.
+
+### Which behaviors get a test
+
+Every behavior in [BEHAVIORS.md](BEHAVIORS.md), once: a behavior another test
+already proves gets no second one, and code shared by two behaviors does not
+make them one. One is left out only when its test returns less than it
+costs:
+
+| Reason | What it means |
 | --- | --- |
-| The real package, not a checkout | A test also catches a file left out of the `.deb`. |
-| A real window manager, not a bare X server | Focus between windows, raising, and moving windows behave differently without one. These are bugs a user sees. |
-| Reading from outside the app | A test checks what a user can see and keep: text on screen, the clipboard, the saved file. Unit tests with fake windows once passed while real bugs were there. |
-| Not a browser driver such as Playwright | Each note is a WebKitGTK view inside a GTK window, not a browser tab. Window focus, stacking, the tray menu, the input method, and the clipboard all live outside the page. |
-| More than one Ubuntu release | They carry different GTK, WebKitGTK, and mutter versions. |
-| A test is seen to fail | After a bug is fixed, the bug is put back to check that its test fails. |
+| The test costs too much | Its writing and keeping: run time on every image, flakiness, and any new setup, as hardware or a new kind of tool |
+| The behavior matters too little | Its test would return little, whatever it costs |
+
+A behavior left out stays in the *Left out of the tests* list at the end of
+BEHAVIORS.md, with why, and gets its test with the fix if it breaks.

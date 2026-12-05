@@ -2,7 +2,7 @@
 
 The list the end-to-end tests are written from. It holds every expected
 behavior and, at its end, those left out of the tests, each with why
-([CONTRIBUTING.md](../../CONTRIBUTING.md#which-behaviors-get-a-test)). Keep it
+([README.md](README.md#which-behaviors-get-a-test)). Keep it
 up to date as tests are added or changed. It does not record what was removed
 or when: git history does.
 
