@@ -418,7 +418,7 @@ def test_FL19_text_dragged_in_a_note_still_moves(app):
     app.inp.click(x, y, count=2)
     # The word is selected, which a busy machine shows a moment late, or the
     # drag takes nothing.
-    from tests.e2e.driver import focused_text
+    from tests.e2e.driver import drag_started, focused_text
     field = focused_text(note.frame)
 
     def selected():
@@ -430,7 +430,9 @@ def test_FL19_text_dragged_in_a_note_still_moves(app):
     # Longer than a double click lasts, or the drag's press is a third click.
     settle(0.8)
     sx, sy = note.text_point(2, 10)         # before alpha
-    app.inp.drag((x, y), (sx, sy), steps=20)
+    assert not drag_started()
+    # Held until the drag has begun, which a busy machine does late.
+    app.inp.drag((x, y), (sx, sy), steps=20, until=drag_started)
     wait_until(lambda: blocks(app)[0][1][0].replace(' ', '') == 'betaalpha', what='beta moved')
     assert len(blocks(app)) == 1
 

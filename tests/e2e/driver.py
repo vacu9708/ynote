@@ -1047,6 +1047,30 @@ def screenshot(path, box=None):
     return pb
 
 
+def drag_started():
+    """Whether a drag and drop has begun: GTK shows its drag icon, a window of
+    the DND type, from the first move of the drag until it ends. WebKit
+    starts a drag of selected text a moment after the pointer moved, which a
+    busy machine makes longer than a quick release, so a drag is held until
+    this is true, as a hand holds it until the icon comes."""
+    d = xdisplay.Display()
+    try:
+        kind = d.intern_atom('_NET_WM_WINDOW_TYPE')
+        dnd = d.intern_atom('_NET_WM_WINDOW_TYPE_DND')
+        for child in d.screen().root.query_tree().children:
+            try:
+                if child.get_attributes().map_state != X.IsViewable:
+                    continue
+                prop = child.get_full_property(kind, X.AnyPropertyType)
+            except Exception:   # a window gone as it is asked about
+                continue
+            if prop is not None and dnd in prop.value:
+                return True
+        return False
+    finally:
+        d.close()
+
+
 def _composited(box):
     """The box as the screen shows it under Xwayland, whose root window
     holds nothing: every shown window drawn over those below it, from the
