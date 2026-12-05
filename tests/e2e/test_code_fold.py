@@ -32,6 +32,29 @@ def collapsed(app, inp, title='build', **kw):
     return note
 
 
+def collapse_in_turn(app, inp, note, titles, saved, last_line=True):
+    """Collapse the blocks one after another, each under its title, and wait
+    for the note to be saved as saved says after each one. A click right
+    after keys can be taken before them: WebKit hands the page one key at a
+    time, and a click at once, so on a busy machine the title got the text
+    meant for the note."""
+    for title, expected in zip(titles, saved):
+        note.press('Collapse block')
+        inp.type(title)
+        inp.key('enter')
+        assert_saved(app, expected, last_line=last_line)
+
+
+def caret_in_code(note):
+    """Whether the caret is in the block's code: the keys that put it there
+    have been taken by the page."""
+    try:
+        acc, start_at = text_holding(note, CODE)
+        return start_at <= Atspi.Text.get_caret_offset(acc) <= start_at + len(CODE)
+    except Exception:
+        return False
+
+
 def code_shown(note):
     """Whether the block's code is drawn."""
     try:
@@ -246,6 +269,7 @@ def test_I17_collapsed_with_the_caret_in_it_the_caret_goes_after_it(app, inp):
     note = typed(app, inp)
     inp.key('ctrl+home')
     inp.key('down')                         # into the code
+    wait_until(lambda: caret_in_code(note), what='the caret in the code')
     note.press('Collapse block')
     inp.type('build')
     inp.key('enter')
@@ -276,12 +300,10 @@ def two_collapsed(app, inp):
     inp.key('ctrl+end')
     inp.type('y')
     assert_saved(app, "paragraph('x') code_block('one') code_block('two') paragraph('y')")
-    for title in ('A', 'B'):
-        note.press('Collapse block')          # the first block's, then, titled, the second's
-        inp.type(title)
-        inp.key('enter')
-    assert_saved(app, "paragraph('x') code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
-                      "paragraph('y')")
+    # The first block's, then, titled, the second's.
+    collapse_in_turn(app, inp, note, ('A', 'B'), [
+        "paragraph('x') code_block['A' collapsed]('one') code_block('two') paragraph('y')",
+        "paragraph('x') code_block['A' collapsed]('one') code_block['B' collapsed]('two') paragraph('y')"])
     return note
 
 
@@ -321,6 +343,11 @@ def test_I20_up_above_a_collapsed_block_first_in_a_note_makes_a_line_there(app, 
     inp.type(CODE)
     inp.key('ctrl+end')
     inp.type('y')
+    # Saved before the block is collapsed, as typed() does: keys and a click
+    # reach the page by ways of their own, so a click right after the keys
+    # could be taken before them, and the title got what was meant for the
+    # code.
+    assert_saved(app, f"code_block({CODE!r}) paragraph('y')")
     note.press('Collapse block')
     inp.type('build')
     inp.key('enter')
@@ -506,11 +533,9 @@ def first_two_collapsed(app, inp):
     inp.key('ctrl+end')
     inp.type('y')
     assert_saved(app, "code_block('one') code_block('two') paragraph('y')")
-    for title in ('A', 'B'):
-        note.press('Collapse block')
-        inp.type(title)
-        inp.key('enter')
-    assert_saved(app, "code_block['A' collapsed]('one') code_block['B' collapsed]('two') paragraph('y')")
+    collapse_in_turn(app, inp, note, ('A', 'B'), [
+        "code_block['A' collapsed]('one') code_block('two') paragraph('y')",
+        "code_block['A' collapsed]('one') code_block['B' collapsed]('two') paragraph('y')"])
     return note
 
 
@@ -531,6 +556,7 @@ def test_I28_shift_down_over_a_collapsed_block_leaves_code_after_it(app, inp):
     inp.type('two')
     inp.key('ctrl+end')
     inp.type('y')
+    assert_saved(app, "paragraph('x') code_block('one') code_block('two') paragraph('y')")
     note.press('Collapse block')            # the first block's
     inp.type('A')
     inp.key('enter')
@@ -598,6 +624,7 @@ def one_collapsed_then_code(app, inp):
     inp.type('two')
     inp.key('ctrl+end')
     inp.type('y')
+    assert_saved(app, "paragraph('x') code_block('one') code_block('two') paragraph('y')")
     note.press('Collapse block')            # the first block's
     inp.type('A')
     inp.key('enter')
@@ -633,6 +660,7 @@ def test_I28_shift_down_over_a_divider_stops_at_a_collapsed_blocks_edge(app, inp
     inp.key('up')
     inp.type('```')
     inp.type('one')
+    assert_saved(app, "paragraph('x') horizontal_rule() code_block('one') paragraph('y')")
     note.press('Collapse block')
     inp.type('A')
     inp.key('enter')
@@ -652,6 +680,7 @@ def test_I21_backspace_after_an_expand_ending_in_a_collapsed_block_selects_it(ap
     inp.key('down')                         # into the expand
     inp.type('```')
     inp.type('one')
+    assert_saved(app, "paragraph('x') expand(expand_title('T') code_block('one'))", last_line=False)
     note.press('Collapse block')
     inp.type('A')
     inp.key('enter')
@@ -674,12 +703,11 @@ def line_then_two_collapsed(app, inp):
     inp.key('down')                         # out, onto the last line
     inp.type('```')
     inp.type('two')
-    for title in ('A', 'B'):
-        note.press('Collapse block')
-        inp.type(title)
-        inp.key('enter')
-    assert_saved(app, "paragraph('example text') code_block['A' collapsed]('one') "
-                      "code_block['B' collapsed]('two')", last_line=False)
+    assert_saved(app, "paragraph('example text') code_block('one') code_block('two')", last_line=False)
+    collapse_in_turn(app, inp, note, ('A', 'B'), [
+        "paragraph('example text') code_block['A' collapsed]('one') code_block('two')",
+        "paragraph('example text') code_block['A' collapsed]('one') code_block['B' collapsed]('two')"],
+        last_line=False)
     # The caret is back in the text only a moment after the last title.
     settle(0.5)
     inp.key('ctrl+home')
@@ -776,13 +804,13 @@ def collapsed_pair_by_divider(app, inp, line_first):
     inp.key('down')
     inp.type('---')
     inp.type('# Misc')
-    for title in ('A', 'B'):
-        note.press('Collapse block')
-        inp.type(title)
-        inp.key('enter')
     head = "paragraph('x') " if line_first else ''
-    assert_saved(app, head + "code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
-                             "horizontal_rule() heading('Misc')", last_line=False)
+    assert_saved(app, head + "code_block('one') code_block('two') horizontal_rule() heading('Misc')",
+                 last_line=False)
+    collapse_in_turn(app, inp, note, ('A', 'B'), [
+        head + "code_block['A' collapsed]('one') code_block('two') horizontal_rule() heading('Misc')",
+        head + "code_block['A' collapsed]('one') code_block['B' collapsed]('two') "
+               "horizontal_rule() heading('Misc')"], last_line=False)
     inp.key('ctrl+end')
     inp.key('up')
     inp.key('home')
@@ -818,12 +846,11 @@ def test_I20_down_from_a_divider_selected_goes_over_the_collapsed_blocks_below_i
     inp.type('two')
     inp.key('down')
     inp.type('y')
-    for title in ('A', 'B'):
-        note.press('Collapse block')
-        inp.type(title)
-        inp.key('enter')
-    assert_saved(app, "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') "
-                      "code_block['B' collapsed]('two') paragraph('y')")
+    assert_saved(app, "paragraph('x') horizontal_rule() code_block('one') code_block('two') paragraph('y')")
+    collapse_in_turn(app, inp, note, ('A', 'B'), [
+        "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') code_block('two') paragraph('y')",
+        "paragraph('x') horizontal_rule() code_block['A' collapsed]('one') "
+        "code_block['B' collapsed]('two') paragraph('y')"])
     inp.key('ctrl+home')
     inp.key('end')
     inp.key('down')                         # the divider, selected

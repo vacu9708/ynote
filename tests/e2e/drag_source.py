@@ -6,8 +6,9 @@ manager does, by a drag or on the clipboard.
 
 Either way they go as a list of URIs, and as their paths in text; copied,
 also as GNOME's file managers put them. It prints ready once it offers them;
-for a drag, over once the pointer is over it, and done once the drag has
-ended.
+for a drag, over once the pointer is over it, accepted once the window under
+the pointer has said it takes them, and done once the drag has ended, after
+failed if it ended with the files refused.
 """
 import sys
 
@@ -33,6 +34,18 @@ def offer(paths):
     return fill
 
 
+def watch(context):
+    """Print accepted when the window under the pointer says it takes the
+    files: only then does letting go give them, as a drop let go before the
+    answer, which a busy window gives late, is refused."""
+    def look():
+        if context.get_selected_action():
+            print('accepted', flush=True)
+            return False
+        return True
+    GLib.timeout_add(10, look)
+
+
 def drag(x, y, paths):
     fill = offer(paths)
     window = Gtk.Window(title='drag source')
@@ -52,6 +65,8 @@ def drag(x, y, paths):
     box.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK)
     box.connect('enter-notify-event', lambda *_: print('over', flush=True))
     box.connect('drag-end', lambda *_: print('done', flush=True))
+    box.connect('drag-failed', lambda *_: print('failed', flush=True) or False)
+    box.connect('drag-begin', lambda _w, context: watch(context))
     window.show_all()
     return window
 

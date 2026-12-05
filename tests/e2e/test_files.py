@@ -93,7 +93,10 @@ def drop(app, paths, to):
         # Pressed only once the pointer is over it: a window just shown is
         # put there by the window manager a moment later.
         wait_until(over, what='the pointer over the file manager')
-        app.inp.drag((60, 50), to, steps=20)
+        # Let go only once the note has said it takes the files, as a hand
+        # does when the pointer shows it can drop: the note's page answers
+        # late on a busy machine, and a drop before that is refused.
+        app.inp.drag((60, 50), to, steps=20, until=lambda: said('accepted', 0.05))
         assert said('done', 15), 'the drag did not end'
     finally:
         source.terminate()
@@ -242,6 +245,7 @@ def test_FL11_show_in_folder_opens_the_folder_the_file_is_in(app):
 # An app with a window, which the window manager stacks and focuses.
 WINDOW_APP = """#!/usr/bin/env python3
 import sys
+import time
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk
@@ -311,6 +315,7 @@ def test_FL12_copy_path_puts_the_files_path_on_the_clipboard(app):
 def choose_in_dialog(app, path):
     """Type a path into GTK's file dialog, as a person does, and take it."""
     from tests.e2e.driver import role
+    from gi.repository.GLib import GError
     from tests.e2e.driver import focused_text, text_of
     dialog = wait_until(lambda: next((w for w in app.windows() if role(w) in ('file chooser', 'dialog')), None),
                         what='the file dialog')
@@ -327,9 +332,16 @@ def choose_in_dialog(app, path):
 
     def closed():
         return not any(role(w) == 'file chooser' for w in app.windows())
+
+    def taken():
+        # The field read as the dialog closes is gone: the path was taken.
+        try:
+            return closed() or text_of(field) != typed
+        except GError:
+            return True
     # A folder typed is gone into first, which empties the field; Return
     # again takes it.
-    wait_until(lambda: closed() or text_of(field) != typed, what='the dialog to take the path')
+    wait_until(taken, what='the dialog to take the path')
     if not closed():
         app.inp.key('Return')
     return dialog
