@@ -334,6 +334,35 @@ def test_AG18_current_is_the_note_last_in_use_with_its_selection_or_the_line_at_
     assert done[1:] == ['selected:', 'bitbake core-image', '', 'second line']
 
 
+def test_AG18b_current_finds_the_selection_in_another_note_than_the_one_last_in_use(app):
+    start(app)
+    ynote(app, 'new', 'Yocto', stdin='bitbake core-image\n')
+    ynote(app, 'new', 'Kernel', stdin='make menuconfig\n')
+    yocto, kernel = web_note(app, 'Yocto'), web_note(app, 'Kernel')
+    # Notes made by a command have no focus: a title bar is clicked first.
+    for note in (yocto, kernel):
+        x, y, _w, _h = note.box
+        app.inp.click(x + 100, y + 15)
+        quiet()
+    yocto.click_text(0, 10)
+    app.inp.key('ctrl+a')
+    # Kernel is clicked last: it is the note last in use, with only a caret.
+    x, y, _w, _h = kernel.box
+    app.inp.click(x + 100, y + 15)
+    quiet()
+    kernel.click_text(0, 10)
+    done = ynote(app, 'current').stdout.splitlines()
+    assert done == [saved_titled(app, 'Yocto')['id'] + '\tYocto', 'selected:', 'bitbake core-image']
+    # With no selection anywhere, the line at the caret of the note last in use.
+    # (End after each click, so quick clicks in one place are not a double click.)
+    for note in (kernel, yocto, kernel):
+        note.click_text(0, 10)
+        app.inp.key('End')
+        quiet()
+    done = ynote(app, 'current').stdout.splitlines()
+    assert done == [saved_titled(app, 'Kernel')['id'] + '\tKernel', 'line at the caret:', 'make menuconfig']
+
+
 def test_AG19_set_pins_collapses_colors_and_sizes_a_note_and_info_says_how_it_is(app):
     start(app)
     ynote(app, 'new', 'Yocto', stdin='bitbake\n')

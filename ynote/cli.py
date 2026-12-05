@@ -47,8 +47,8 @@ its id when titles repeat. Markdown and code are read from standard input.
   hide NOTE, show NOTE     a note hidden, or shown
   archive NOTE             a note put in the archive (show takes it out)
   delete NOTE              deletes a note, for good: nothing brings it back
-  current                  the note last in use, and what is selected in it, or the
-                           line at the caret
+  current                  what is selected, with its note, or else the line at the
+                           caret of the note last in use
   select NOTE TEXT [--to TEXT] [--nth N]
                            point at TEXT in a note on screen: lit, scrolled to, and
                            selected, up to the end of --to when given; the note does not

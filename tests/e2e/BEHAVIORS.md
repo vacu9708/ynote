@@ -616,7 +616,8 @@ AI agent such as Claude Code runs them.
 - AG15 `ynote replace --all` changes the text at every place, in the open note at once, and Ctrl+Z in the note takes all back in one step; without `--all`, text there more than once is refused
 - AG16 `ynote insert` puts Markdown after, or before, the one block of the note that starts with a given line, and refuses a line no block, or two blocks, start with
 - AG17 `ynote archive` puts a note in the archive, out of sight, and `ynote show` takes it out and shows it
-- AG18 `ynote current` prints the note last in use, with what is selected in it, or the line the caret is in
+- AG18 `ynote current` prints what is selected, in the note last in use that has a selection, or else the line the caret is in, in the note last in use
+- AG18b A selection stays in its note when another note is clicked, and `ynote current` finds it there
 - AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
 - AG20 `ynote delete` deletes a note at once, for good, whether it is shown, hidden, or archived
 - AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives

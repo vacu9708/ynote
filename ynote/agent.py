@@ -260,6 +260,7 @@ class Agent:
     def __init__(self, app):
         self.app = app
         self._waiting = {}   # an edit sent to a page: its id, and its answer
+        self._more = {}      # `current`, asking note after note: its id, the notes left, the first answer
         self._last_made = None   # the note a command made last
         self._replies = {}       # a note waited on for the user's reply, by its id: the request's id
         self._next_id = 0
@@ -510,19 +511,28 @@ class Agent:
             w.put(x, y, width, height)
 
     def _current(self, request, answer):
-        """The note last in use, with what is selected in it, or the line
-        the caret is in: what "this note" and "this" are to the user, whose
-        keys are in another window as the agent is asked."""
+        """What is selected, in the note last in use that has a selection,
+        or else the line the caret is in, in the note last in use: what
+        "this" and "this note" are to the user, whose keys are in another
+        window as the agent is asked. A selection stays in its note when
+        another note is clicked, so it is looked for in every note."""
         shown = self.app._notes_by_recency()
         if not shown:
             raise AgentError('No note is on screen')
-        w = shown[0]
-        reply = self._about(w)
-        if not w._ready:
-            return reply
-        edit_id = self._pending(answer, reply)
-        w.agent_selection(edit_id)
+        ready = [w for w in shown if w._ready]
+        if not ready or ready[0] is not shown[0]:
+            return self._about(shown[0])
+        self._ask_selection(answer, ready, None)
         return None
+
+    def _ask_selection(self, answer, notes, last_used):
+        """Ask the first of notes what it has selected; `selected()` goes on
+        to the rest while it has none, and last_used is the answer of the
+        note last in use, given when no note has a selection."""
+        w = notes[0]
+        edit_id = self._pending(answer, self._about(w))
+        self._more[edit_id] = (notes[1:], last_used)
+        w.agent_selection(edit_id)
 
     def _select(self, request, answer):
         """Point at a place in a note: lit and scrolled to, without the
@@ -658,7 +668,16 @@ class Agent:
         nodes = blocks_of((fragment or {}).get('content') or [])
         markdown = to_markdown(nodes, lambda attrs: image_markdown(attrs, IMAGES_DIR),
                                heads=True).rstrip('\n')
-        answer(dict(reply, selection=markdown, caret=bool(caret)))
+        found = dict(reply, selection=markdown, caret=bool(caret))
+        rest, last_used = self._more.pop(edit_id, ([], None))
+        if last_used is None:
+            last_used = found          # the first note asked is the one last in use
+        if not caret:
+            answer(found)
+        elif rest:
+            self._ask_selection(answer, rest, last_used)
+        else:
+            answer(last_used)
 
     # --- notes ------------------------------------------------------------
 

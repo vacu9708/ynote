@@ -123,7 +123,7 @@ A note is named by its title, or by its id when titles repeat
 | `ynote hide NOTE`, `ynote show NOTE` | Hides or shows a note |
 | `ynote delete NOTE` | Deletes the note for good; prints `Deleted` |
 | `ynote archive NOTE` | Puts a note in the archive, out of sight; `show` takes it out |
-| `ynote current` | Prints the note the user used last, and what is selected in it, or the line the caret is in: what "this note" and "this" mean |
+| `ynote current` | Prints what the user has selected, with the note it is in (the one used last that has a selection), or else the note they used last and the line its caret is in: what "this note" and "this" mean |
 | `ynote select NOTE TEXT [--to TEXT] [--nth N]` | Points at TEXT in a note on screen: lit in blue, scrolled to, and selected up to the end of `--to` when given. The note does not take the focus. TEXT is as the note shows it, without Markdown marks, within one line; `--nth` chooses one of several places |
 | `ynote select NOTE --clear` | Stops pointing |
 | `ynote wait NOTE [--ask TEXT] [--choices WORD ...] [--timeout SECONDS]` | Waits for the user's reply in a note on screen: a box below its text, under TEXT, takes what they write, and Enter sends it; each WORD (up to 6, 40 characters each) is a button that sends at once, with what is written. Reply box, text, and buttons go once sent: none stays in the note. Prints `chose:` and the word pressed, `reply:` and what they wrote, `selected:` and what they had selected in the note, then each change they made to it (`added after the line ...:`, `changed:`, `ticked:`, `cleared:`, `removed:`). Waits as long as it takes: no time limit unless `--timeout` gives one, so the user may take their time on a hard step. It fails when they hide or delete the note, or when the time is up; stopping the command (as with Ctrl+C) ends the wait and takes the box away |
@@ -152,9 +152,10 @@ EOF
 
 ## Editing
 
-- When the user says "this note" or "this", run `ynote current`: it is the
-  note they used last, and what they have selected in it, or the line
-  their caret is in.
+- When the user says "this note" or "this", run `ynote current`: it is what
+  they have selected, in whichever note it is (the one they used last that
+  has a selection), or else the line their caret is in, in the note they
+  used last.
 - Read the note first, and change it in the smallest way that does it:
   `code` for a code block with a title, `replace` for a piece of text,
   `insert` to add under a heading or between lines, `append` to add at
