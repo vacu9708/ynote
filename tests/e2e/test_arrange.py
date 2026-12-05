@@ -564,17 +564,17 @@ def hidden_titled(app, *titles):
 
 
 def test_C20_typing_in_hidden_notes_keeps_the_notes_whose_title_holds_it(app, inp):
-    hidden_titled(app, 'jetson-build', 'yocto', 'Jetson-flash')
-    inp.type('jetson')
-    wait_until(lambda: cards(app) == ['Jetson-flash', 'jetson-build'], what='the jetson notes alone')
+    hidden_titled(app, 'board-build', 'yocto', 'Board-flash')
+    inp.type('board')
+    wait_until(lambda: cards(app) == ['Board-flash', 'board-build'], what='the board notes alone')
     inp.key('down')                       # the second
     inp.key('enter')
-    app.note('jetson-build')
+    app.note('board-build')
     assert not menu_open(app)
 
 
 def test_C21_enter_shows_the_first_note_found(app, inp):
-    hidden_titled(app, 'jetson-build', 'yocto')
+    hidden_titled(app, 'board-build', 'yocto')
     inp.type('yoc')
     wait_until(lambda: cards(app) == ['yocto'], what='yocto alone')
     inp.key('enter')
@@ -582,15 +582,15 @@ def test_C21_enter_shows_the_first_note_found(app, inp):
 
 
 def test_C22_nothing_found_says_so(app, inp):
-    hidden_titled(app, 'jetson-build', 'yocto')
+    hidden_titled(app, 'board-build', 'yocto')
     inp.type('qqq')
     wait_until(lambda: cards(app) == [] and 'No notes found' in [i.get_name() for i in menu_items(app)],
                what='no card, and it says so')
 
 
 def test_C23_the_archive_is_found_in_by_title_too(app, inp):
-    shown = hidden_titled(app, 'jetson-build', 'yocto')
-    card_button(app, 'jetson-build', 'Archive')
+    shown = hidden_titled(app, 'board-build', 'yocto')
+    card_button(app, 'board-build', 'Archive')
     card_button(app, 'yocto', 'Archive')
     wait_until(lambda: cards(app) == [], what='both archived')
     choose(app, 'Archive')
@@ -600,16 +600,16 @@ def test_C23_the_archive_is_found_in_by_title_too(app, inp):
 
 
 def test_C24_what_is_typed_stays_as_a_found_note_is_archived(app, inp):
-    hidden_titled(app, 'jetson-build', 'yocto', 'jetson-flash')
-    inp.type('jetson')
-    wait_until(lambda: cards(app) == ['jetson-flash', 'jetson-build'], what='the jetson notes alone')
-    card_button(app, 'jetson-flash', 'Archive')
-    wait_until(lambda: cards(app) == ['jetson-build'], what='the other jetson note alone')
+    hidden_titled(app, 'board-build', 'yocto', 'board-flash')
+    inp.type('board')
+    wait_until(lambda: cards(app) == ['board-flash', 'board-build'], what='the board notes alone')
+    card_button(app, 'board-flash', 'Archive')
+    wait_until(lambda: cards(app) == ['board-build'], what='the other board note alone')
 
 
 def test_C25_ctrl_o_opens_hidden_notes_below_the_title_bar_its_field_taking_keys(app, inp):
     a, b, c = started(app, note('shown', x=100, y=80, w=600, h=400),
-                      note('jetson-build', x=760, w=300), note('yocto', x=1100, w=300))
+                      note('board-build', x=760, w=300), note('yocto', x=1100, w=300))
     b.press('Hide note')
     c.press('Hide note')
     wait_until(lambda: len(app.notes()) == 1, what='the notes hidden')
@@ -617,7 +617,7 @@ def test_C25_ctrl_o_opens_hidden_notes_below_the_title_bar_its_field_taking_keys
     # The pointer in the text, where a list chosen with it would open.
     inp.click(x + 100, y + 200)
     inp.key('ctrl+o')
-    wait_until(lambda: cards(app) == ['yocto', 'jetson-build'], what='the hidden notes')
+    wait_until(lambda: cards(app) == ['yocto', 'board-build'], what='the hidden notes')
     mx, my, mw, _mh = extents(menu(app))
     assert x <= mx and mx + mw <= x + w + 300 and abs(my - (y + 34)) < 30, ((mx, my, mw), a.box)
     inp.type('yoc')

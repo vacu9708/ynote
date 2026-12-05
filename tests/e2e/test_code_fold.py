@@ -234,12 +234,12 @@ def test_I25_a_title_changed_is_kept(app, inp):
     note = collapsed(app, inp)
     inp.click(*center(title_field(note)))
     inp.key('end')
-    inp.type(' jetson')
+    inp.type(' board')
     inp.key('enter')
-    assert_saved(app, f"paragraph('x') code_block['build jetson' collapsed]({CODE!r}) paragraph('y')")
+    assert_saved(app, f"paragraph('x') code_block['build board' collapsed]({CODE!r}) paragraph('y')")
     # The caret back where it was in the text, typing goes there.
     inp.type('Z')
-    assert_saved(app, f"paragraph('x') code_block['build jetson' collapsed]({CODE!r}) paragraph('yZ')")
+    assert_saved(app, f"paragraph('x') code_block['build board' collapsed]({CODE!r}) paragraph('yZ')")
 
 
 def test_I17_collapsed_with_the_caret_in_it_the_caret_goes_after_it(app, inp):
