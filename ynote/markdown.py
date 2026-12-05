@@ -324,11 +324,7 @@ class _Writer:
         out = []
         for number, part in enumerate(parts):
             line = self.inline(part)
-            if self.in_cell:
-                # The lines of a cell are joined by <br>, which is the break:
-                # two spaces before it would be one too.
-                out.append(self._plain_line(_spaces_kept(line, lead=False) if line.endswith('  ') else line))
-            elif number < len(parts) - 1:
+            if number < len(parts) - 1:
                 # A space of the text before the break's two is kept as a
                 # reference.
                 out.append(self._plain_line(_spaces_kept(line, lead=False)) + '  ' if line else '\\')

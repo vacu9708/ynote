@@ -299,7 +299,16 @@ def test_two_spaces_that_are_text_at_the_end_of_a_line_are_not_a_break():
 
 def test_a_line_break_in_a_heading_or_a_cell_is_a_space_or_a_br():
     assert to_markdown([h(t('ab'), BR, t('cd'))]) == '# ab cd'
-    assert to_markdown([table([cell(p(t('a'), BR, t('b')))])]).split('\n')[0] == '| a<br>b |'
+    # The two spaces tell a break in a paragraph from two paragraphs.
+    assert to_markdown([table([cell(p(t('a'), BR, t('b')))])]).split('\n')[0] == '| a  <br>b |'
+    assert to_markdown([table([cell(p(t('a')), p(t('b')))])]).split('\n')[0] == '| a<br>b |'
+
+
+def test_a_line_break_in_a_cell_keeps_through_markdown():
+    li = {'type': 'bullet_list', 'content': [{'type': 'list_item', 'attrs': {'checked': True},
+                                              'content': [p(t('a '), BR, t('b'))]}]}
+    for blocks in ([table([cell(p(t('a'), BR, t('b')))])], [table([cell(li)])]):
+        assert _filled(from_markdown(to_markdown(blocks))) == _filled(blocks)
 
 
 def test_an_indented_line_after_text_is_text():
