@@ -165,10 +165,11 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
 
     <section>
       <h2>Tested end to end</h2>
-      <p>Over 500 end-to-end tests drive the installed <code>.deb</code> the way a person does: real mouse and keys
-        through GNOME, with results read back from the screen, the accessibility tree, and the saved files. Every
-        change is tested on Ubuntu 22.04 and 26.04, under X11 and Wayland. Debian 12 passes them too, but I don't
-        run it myself. <a href="https://github.com/vacu9708/ynote/blob/main/tests/e2e/README.md">How it works</a>.</p>
+      <ul class="features">
+        <li><strong>Real input</strong><span>Over 700 tests drive the installed <code>.deb</code> with real mouse and keys through GNOME.</span></li>
+        <li><strong>Read back from outside</strong><span>The screen, the accessibility tree, and the saved files.</span></li>
+        <li><strong>Every change</strong><span>Ubuntu 22.04 and 26.04, under X11 and Wayland; Debian 12 passes too. <a href="https://github.com/vacu9708/ynote/blob/main/tests/e2e/README.md">How it works</a>.</span></li>
+      </ul>
       <figure>
         <img src="https://raw.githubusercontent.com/vacu9708/ynote/main/tests/e2e/diagrams/overview.png"
              alt="pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container">
@@ -180,10 +181,10 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
       <p>Ynote runs on Ubuntu 22.04 or later, or Debian 12. I use it at work and at home. Install the <code>.deb</code>
         you downloaded from the download folder; <code>apt</code> also installs what Ynote needs.</p>
 <pre><code>sudo apt install ./ynote_*.deb</code></pre>
-      <p>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>, and press F1 in a note for the
-        keyboard shortcuts.</p>
-      <p>The package also teaches Claude Code the <code>ynote</code> command; to teach it by hand, run
-        <code>ynote install-claude-skill</code>.</p>
+      <ul>
+        <li>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>; F1 in a note lists the shortcuts.</li>
+        <li>The package teaches Claude Code the <code>ynote</code> command; by hand: <code>ynote install-claude-skill</code>.</li>
+      </ul>
     </section>
   </main>
 

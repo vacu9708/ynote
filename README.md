@@ -52,11 +52,12 @@ shows at once, and Ctrl+Z takes it back.
 
 ## Tested end to end
 
-Over 500 end-to-end tests drive the installed `.deb` the way a person does:
-real mouse and keys through GNOME, with results read back from the screen,
-the accessibility tree, and the saved files. Every change is tested on
-Ubuntu 22.04 and 26.04, under X11 and Wayland. Debian 12 passes them too,
-but I don't run it myself. [How it works](tests/e2e/README.md).
+- **Real input:** over 700 tests drive the installed `.deb` with real mouse
+  and keys through GNOME
+- **Read back from outside:** the screen, the accessibility tree, and the
+  saved files
+- **Every change:** Ubuntu 22.04 and 26.04, under X11 and Wayland; Debian 12
+  passes too. [How it works](tests/e2e/README.md)
 
 ![pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container](tests/e2e/diagrams/overview.png)
 
@@ -68,9 +69,10 @@ With the `.deb` you downloaded:
 sudo apt install ./ynote_*.deb   # keep the ./
 ```
 
-Run `ynote` or open it from the app grid, and press <kbd>F1</kbd> in a note
-for the keyboard shortcuts. The package also teaches Claude Code the `ynote`
-command; to teach it by hand, run `ynote install-claude-skill`.
+- Open Ynote from the app grid, or run `ynote`; <kbd>F1</kbd> in a note lists
+  the shortcuts
+- The package teaches Claude Code the `ynote` command; by hand:
+  `ynote install-claude-skill`
 
 ## Contributing
 
