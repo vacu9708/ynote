@@ -134,10 +134,10 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
              alt="Claude Code's explanation in Ynote: a pinned note with a diagram, a note with the step, the line pointed at, and a reply box below">
       </figure>
       <ul class="features">
-        <li><strong>Reads and edits</strong><span>Finds a command you wrote, adds the one it just ran as a code block, changes one line where it is. "This note" is the one you used last, with what you selected in it.</span></li>
-        <li><strong>Explains step by step</strong><span>Writes a step, draws a diagram in a pinned note beside it, lights the line it means, and waits for your reply in a box below the text, as long as you take.</span></li>
-        <li><strong>Your reply has context</strong><span>The text or image you selected and what you changed in the note go with it, and buttons answer quickly.</span></li>
-        <li><strong>Keeps the screen tidy</strong><span>Opens notes beside the one you use, on your monitor, and can pin, color, size, hide, and archive them.</span></li>
+        <li><strong>Reads and edits</strong><span>Finds a command you wrote, adds the one it just ran as a code block, changes one line where it is.</span></li>
+        <li><strong>Explains step by step</strong><span>Writes a step, draws a diagram in a pinned note beside it, lights the line it means, and waits for your reply below the text.</span></li>
+        <li><strong>Your reply has context</strong><span>What you selected and changed in the note goes with it, and buttons answer quickly.</span></li>
+        <li><strong>Keeps the screen tidy</strong><span>Opens notes beside the one you use, and can pin, color, size, hide, and archive them.</span></li>
       </ul>
     </section>
 
@@ -164,13 +164,21 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
     </section>
 
     <section>
+      <h2>Tested end to end</h2>
+      <p>Over 500 end-to-end tests drive the installed <code>.deb</code> the way a person does: real mouse and keys
+        through GNOME, with results read back from the screen, the accessibility tree, and the saved files. Every
+        change is tested on Ubuntu 22.04 and 26.04, under X11 and Wayland. Debian 12 passes them too, but I don't
+        run it myself. <a href="https://github.com/vacu9708/ynote/blob/main/tests/e2e/README.md">How it works</a>.</p>
+      <figure>
+        <img src="https://raw.githubusercontent.com/vacu9708/ynote/main/tests/e2e/diagrams/overview.png"
+             alt="pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container">
+      </figure>
+    </section>
+
+    <section>
       <h2>Install</h2>
-      <p>Ynote runs on Ubuntu 22.04 or later, or Debian 12. I use it at work and at home, on Ubuntu 22.04
-        and 26.04, and every change is tested on both, under X11 and Wayland. Debian 12 passes the same
-        tests, but I don't use it myself.</p>
-      <p>Download <code>ynote_&lt;version&gt;.deb</code> from the
-        <a href="https://github.com/vacu9708/ynote/releases/latest">latest release</a>, then install it from the
-        download folder. <code>apt</code> also installs what Ynote needs.</p>
+      <p>Ynote runs on Ubuntu 22.04 or later, or Debian 12. I use it at work and at home. Install the <code>.deb</code>
+        you downloaded from the download folder; <code>apt</code> also installs what Ynote needs.</p>
 <pre><code>sudo apt install ./ynote_*.deb</code></pre>
       <p>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>, and press F1 in a note for the
         keyboard shortcuts.</p>

@@ -6,9 +6,7 @@ your terminal with a click. Edited as in Confluence, and Claude Code works
 in them too.
 
 **[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)**
-for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home, on
-Ubuntu 22.04 and 26.04, and every change is tested on both, under X11 and
-Wayland. Debian 12 passes the same tests, but I don't use it myself.
+for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home.
 
 ![Ynote at work: a note written in Markdown, a code block run in a terminal, one command copied, a hidden note found, and Claude Code explaining in a note](assets/ynote-demo.gif)
 
@@ -20,15 +18,14 @@ shows at once, and Ctrl+Z takes it back.
 ![Claude Code's explanation in Ynote: a pinned note with a diagram, a note with the step, the line pointed at, and a reply box below](assets/ynote-claude.png)
 
 - **Reads and edits:** finds a command you wrote, adds the one it just ran
-  as a code block, changes one line where it is. "This note" is the one you
-  used last, with what you selected in it.
+  as a code block, changes one line where it is.
 - **Explains step by step:** writes a step, draws a diagram in a pinned note
-  beside it, lights the line it means, and waits for your reply in a box
-  below the text, as long as you take.
-- **Your reply has context:** the text or image you selected and what you
-  changed in the note go with it, and buttons answer quickly.
-- **Keeps the screen tidy:** opens notes beside the one you use, on your
-  monitor, and can pin, color, size, hide, and archive them.
+  beside it, lights the line it means, and waits for your reply below the
+  text.
+- **Your reply has context:** what you selected and changed in the note goes
+  with it, and buttons answer quickly.
+- **Keeps the screen tidy:** opens notes beside the one you use, and can
+  pin, color, size, hide, and archive them.
 
 ## What a note does
 
@@ -53,10 +50,19 @@ shows at once, and Ctrl+Z takes it back.
 
 ![Find in every note, a note beside its Markdown, the / menu, a collapsed note, and a see-through note](assets/ynote-features.png)
 
+## Tested end to end
+
+Over 500 end-to-end tests drive the installed `.deb` the way a person does:
+real mouse and keys through GNOME, with results read back from the screen,
+the accessibility tree, and the saved files. Every change is tested on
+Ubuntu 22.04 and 26.04, under X11 and Wayland. Debian 12 passes them too,
+but I don't run it myself. [How it works](tests/e2e/README.md).
+
+![pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container](tests/e2e/diagrams/overview.png)
+
 ## Install
 
-Download `ynote_<version>.deb` from the
-[latest release](https://github.com/vacu9708/ynote/releases/latest), then:
+With the `.deb` you downloaded:
 
 ```bash
 sudo apt install ./ynote_*.deb   # keep the ./
