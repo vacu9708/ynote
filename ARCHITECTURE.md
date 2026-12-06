@@ -119,7 +119,7 @@ sequenceDiagram
 ## The `ynote` commands
 
 `ynote read NOTE` and the other commands (`cli.py`) let an AI agent such as
-Claude Code, or a script, read and change the notes of the running Ynote. A
+Claude Code or Codex, or a script, read and change the notes of the running Ynote. A
 command cannot write `notes.json` itself, as the app saves over it, so each
 is one D-Bus call to the app (`agent.py`): a JSON request in and a JSON
 reply out. A note goes out and comes in as Markdown (`markdown.py`).

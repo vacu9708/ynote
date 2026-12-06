@@ -110,7 +110,7 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
   <header class="hero">
     <h1>Ynote: sticky notes for Linux, made for engineers</h1>
     <p class="lead">Sticky notes for engineers on Linux. Keep your everyday commands, code, and checklists beside your editor,
-      copy or run them with a click, and edit them as in Confluence. Claude Code works in your notes too. Free and
+      copy or run them with a click, and edit them as in Confluence. Claude Code or Codex works in your notes too. Free and
       open source.</p>
     <div class="buttons">
       <a class="btn primary" href="https://github.com/vacu9708/ynote/releases/latest">Download the .deb</a>
@@ -127,8 +127,8 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
     </section>
 
     <section>
-      <h2>Claude Code works in your notes</h2>
-      <p>Claude Code runs the <code>ynote</code> command on the running Ynote. Every change shows at once, and Ctrl+Z takes it back.</p>
+      <h2>Claude Code or Codex works in your notes</h2>
+      <p>Claude Code or Codex runs the <code>ynote</code> command on the running Ynote. Every change shows at once, and Ctrl+Z takes it back.</p>
       <figure>
         <img src="https://raw.githubusercontent.com/vacu9708/ynote/main/assets/ynote-claude.png"
              alt="Claude Code's explanation in Ynote: a pinned note with a diagram, a note with the step, the line pointed at, and a reply box below">
@@ -183,7 +183,7 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
 <pre><code>sudo apt install ./ynote_*.deb</code></pre>
       <ul>
         <li>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>; F1 in a note lists the shortcuts.</li>
-        <li>The package installs a skill that teaches Claude Code the <code>ynote</code> command, in <code>/etc/claude-code/.claude/skills/ynote</code>; to put it in your own folder, <code>~/.claude/skills/ynote</code>, run <code>ynote install-claude-skill</code>.</li>
+        <li>The package installs a skill that teaches Claude Code and Codex the <code>ynote</code> command, in <code>/etc/claude-code/.claude/skills/ynote</code> and <code>/etc/codex/skills/ynote</code>; to put it in your own folder instead, run <code>ynote install-claude-skill</code> (<code>~/.claude/skills/ynote</code>) or <code>ynote install-codex-skill</code> (<code>~/.agents/skills/ynote</code>).</li>
       </ul>
     </section>
   </main>

@@ -1,10 +1,10 @@
 """The `ynote` commands that read and change the notes of the running
-Ynote, for an AI agent such as Claude Code, or a script: `ynote notes`,
+Ynote, for an AI agent such as Claude Code or Codex, or a script: `ynote notes`,
 `ynote read NOTE`, and the rest (see ynote --help). Each is one request to
 the app over D-Bus (agent.py).
 
-`ynote install-claude-skill` puts the skill that teaches Claude Code these
-commands into Claude Code's skills folder.
+`ynote install-claude-skill` and `ynote install-codex-skill` put the skill
+that teaches Claude Code, or Codex, these commands into its skills folder.
 """
 import argparse
 import json
@@ -21,7 +21,7 @@ SKILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skill', '
 # How long a request waits for the app, in ms.
 CALL_TIMEOUT_MS = 20000
 
-COMMANDS = REQUESTS + ('install-claude-skill',)
+COMMANDS = REQUESTS + ('install-claude-skill', 'install-codex-skill')
 
 USAGE = '''ynote [--version]
        ynote COMMAND ...
@@ -83,6 +83,7 @@ PLACE, for new and set, where a note is and how large, on the screen's work area
                            and the arrows do: left, right, top-left, top-right,
                            bottom-left, bottom-right
   install-claude-skill     teach Claude Code these commands (~/.claude/skills/ynote)
+  install-codex-skill      teach Codex these commands (~/.agents/skills/ynote)
 
 In Markdown, a fence names a code block's title and whether it is collapsed,
 ```bash title="Build" collapsed; an image is ![name](path to its file).'''
@@ -151,6 +152,7 @@ def _parser():
     look.add_argument('--font-size', type=int)
     _place(look)
     commands.add_parser('install-claude-skill')
+    commands.add_parser('install-codex-skill')
     return parser
 
 
@@ -184,13 +186,17 @@ def _call(request, timeout=CALL_TIMEOUT_MS):
     return reply
 
 
-def install_skill():
-    folder = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'),
-                          'skills', 'ynote')
+def install_skill(tool):
+    """Copy the skill into the user's skills folder of `tool`, Claude Code or Codex."""
+    if tool == 'Claude Code':
+        skills = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'), 'skills')
+    else:
+        skills = os.path.expanduser('~/.agents/skills')
+    folder = os.path.join(skills, 'ynote')
     os.makedirs(folder, exist_ok=True)
     target = os.path.join(folder, 'SKILL.md')
     shutil.copyfile(SKILL_FILE, target)
-    print(f'Installed the Ynote skill for Claude Code: {target}')
+    print(f'Installed the Ynote skill for {tool}: {target}')
 
 
 def _print_reply(reply):
@@ -224,8 +230,8 @@ def _print_reply(reply):
 def main(args):
     options = _parser().parse_args(args)
     command = options.command
-    if command == 'install-claude-skill':
-        install_skill()
+    if command in ('install-claude-skill', 'install-codex-skill'):
+        install_skill('Claude Code' if command == 'install-claude-skill' else 'Codex')
         return 0
     request = {key: value for key, value in vars(options).items() if value is not None}
     request['cwd'] = os.getcwd()

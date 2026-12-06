@@ -2,17 +2,17 @@
 
 Sticky notes for engineers on Linux. Keep your everyday commands, code, and
 checklists beside your editor, copy or run them with a click, and edit them
-as in Confluence. Claude Code works in your notes too.
+as in Confluence. Claude Code or Codex works in your notes too.
 
 **[Download the .deb](https://github.com/vacu9708/ynote/releases/latest)**
 for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home.
 
 ![Ynote at work: a note written in Markdown, a code block run in a terminal, one command copied, a hidden note found, and Claude Code explaining in a note](assets/ynote-demo.gif)
 
-## Claude Code works in your notes
+## Claude Code or Codex works in your notes
 
-Claude Code runs the `ynote` command on the running Ynote. Every change
-shows at once, and Ctrl+Z takes it back.
+Claude Code or Codex runs the `ynote` command on the running Ynote. Every
+change shows at once, and Ctrl+Z takes it back.
 
 ![Claude Code's explanation in Ynote: a pinned note with a diagram, a note with the step, the line pointed at, and a reply box below](assets/ynote-claude.png)
 
@@ -71,9 +71,11 @@ sudo apt install ./ynote_*.deb   # keep the ./
 
 - Open Ynote from the app grid, or run `ynote`; <kbd>F1</kbd> in a note lists
   the shortcuts
-- The package installs a skill that teaches Claude Code the `ynote` command,
-  in `/etc/claude-code/.claude/skills/ynote`; to put it in your own folder,
-  `~/.claude/skills/ynote`, run `ynote install-claude-skill`
+- The package installs a skill that teaches Claude Code and Codex the `ynote`
+  command, in `/etc/claude-code/.claude/skills/ynote` and
+  `/etc/codex/skills/ynote`; to put it in your own folder instead, run
+  `ynote install-claude-skill` (`~/.claude/skills/ynote`) or
+  `ynote install-codex-skill` (`~/.agents/skills/ynote`)
 - On Windows 11 under WSLg it runs too, with a few limits: [WSL.md](WSL.md)
 
 ## Under the hood

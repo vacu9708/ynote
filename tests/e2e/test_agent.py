@@ -1,4 +1,4 @@
-"""AG. The `ynote` commands, as an AI agent such as Claude Code runs them:
+"""AG. The `ynote` commands, as an AI agent such as Claude Code or Codex runs them:
 see BEHAVIORS.md. Each runs the installed command, as the agent does, with
 the test's HOME, against the Ynote running there."""
 import os
@@ -243,6 +243,14 @@ def test_AG12_install_claude_skill_puts_the_skill_into_claude_codes_skills(app):
         assert f.read().startswith('---\nname: ynote\n')
 
 
+def test_AG12b_install_codex_skill_puts_the_skill_into_codexs_skills(app):
+    out = ynote(app, 'install-codex-skill').stdout
+    skill = os.path.join(app.home, '.agents', 'skills', 'ynote', 'SKILL.md')
+    assert skill in out
+    with open(skill) as f:
+        assert f.read().startswith('---\nname: ynote\n')
+
+
 def test_AG13_a_note_made_or_shown_leaves_the_keys_to_the_window_in_use(app):
     start(app)
     ynote(app, 'new', 'Yocto', stdin='bitbake\n')
@@ -393,12 +401,13 @@ def test_AG20_delete_deletes_a_note_for_good_at_once_whether_it_is_shown_hidden_
     assert 'No note titled' in ynote(app, 'read', 'Old log', ok=False).stderr
 
 
-def test_AG22_the_package_puts_the_skill_where_claude_code_reads_the_machines_skills(app):
+def test_AG22_the_package_puts_the_skill_where_claude_code_and_codex_read_the_machines_skills(app):
     ynote(app, 'install-claude-skill')
     with open(os.path.join(app.home, '.claude', 'skills', 'ynote', 'SKILL.md')) as f:
         own = f.read()
-    with open('/etc/claude-code/.claude/skills/ynote/SKILL.md') as f:
-        assert f.read() == own
+    for folder in ('/etc/claude-code/.claude/skills', '/etc/codex/skills'):
+        with open(os.path.join(folder, 'ynote', 'SKILL.md')) as f:
+            assert f.read() == own, folder
 
 
 def info_of(app, note):

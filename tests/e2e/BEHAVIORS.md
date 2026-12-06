@@ -610,7 +610,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 ## AG. The ynote command, for AI agents
 
 The `ynote` commands read and change the notes of the running Ynote, as an
-AI agent such as Claude Code runs them.
+AI agent such as Claude Code or Codex runs them.
 
 - AG1 A note made with `ynote new` from Markdown reads back with `ynote read`, by its title or its id, as the same Markdown: headings, bold, inline code, links, lists, to-dos, quotes, dividers, tables, expands, code blocks with their titles and collapsed state in their fences, and code and lists inside list items and table cells
 - AG2 What `ynote read` gives, written back with `ynote write`, leaves the note as it was
@@ -624,6 +624,7 @@ AI agent such as Claude Code runs them.
 - AG10 A title that two notes have is refused, and an id names one
 - AG11 With Ynote not running, a command says so
 - AG12 `ynote install-claude-skill` puts the skill into `~/.claude/skills/ynote/`
+- AG12b `ynote install-codex-skill` puts the skill into `~/.agents/skills/ynote/`
 - AG13 A note made or shown by a command leaves the focus where it is: keys typed go on into the window in use
 - AG14 A note holding what was typed, as a list in a table cell or bold ending in a space, changes through its Markdown with `ynote replace`, the rest left as it was
 - AG15 `ynote replace --all` changes the text at every place, in the open note at once, and Ctrl+Z in the note takes all back in one step; without `--all`, text there more than once is refused
@@ -633,7 +634,7 @@ AI agent such as Claude Code runs them.
 - AG18b A selection stays in its note when another note is clicked, and `ynote current` finds it there
 - AG19 `ynote set` pins, collapses, colors, and sizes the text of a note as its own menu and keys do, `ynote info` says how it is, and a color or size that does not exist is refused
 - AG20 `ynote delete` deletes a note at once, for good, whether it is shown, hidden, or archived
-- AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/`, where Claude Code reads the skills of the whole machine, the same one `ynote install-claude-skill` gives
+- AG22 The package puts the skill in `/etc/claude-code/.claude/skills/ynote/` and `/etc/codex/skills/ynote/`, where Claude Code and Codex read the skills of the whole machine, the same one the two install commands give
 - AG23 `ynote set` puts a note at a place with `--at`, sizes it with `--size`, and refuses a size under the least a note is, and `ynote info` says where it is and how large, with the work area of its screen
 - AG24 `ynote set --snap` puts a note in a column or a corner of the screen, as Alt and the arrows do
 - AG25 Notes that `ynote new` makes are 420 by 340 and line up, each right of the one before, the first beside the note last in use, none over another

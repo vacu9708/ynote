@@ -46,7 +46,7 @@ done < <(find "$ROOT_DIR/ynote" -type f -name '*.py' | sort)
 for file in "$ROOT_DIR"/ynote/fonts/*; do
     install -D -m 0644 "$file" "$BUILD_DIR/usr/share/ynote/ynote/fonts/${file##*/}"
 done
-# The skill `ynote install-claude-skill` puts into Claude Code.
+# The skill `ynote install-claude-skill` and `ynote install-codex-skill` put into Claude Code and Codex.
 install -D -m 0644 "$ROOT_DIR/ynote/skill/SKILL.md" "$BUILD_DIR/usr/share/ynote/ynote/skill/SKILL.md"
 # The note page of 2.0: HTML, CSS, and the editor bundled by web/build.sh.
 for file in "$ROOT_DIR"/ynote/web/*; do
@@ -56,12 +56,15 @@ install -m 0644 "$ROOT_DIR/icon.png" "$BUILD_DIR/usr/share/ynote/icon.png"
 install -m 0644 "$ROOT_DIR/icon.png" "$BUILD_DIR/usr/share/icons/hicolor/256x256/apps/ynote.png"
 install -m 0644 "$ROOT_DIR/packaging/ynote.desktop" "$BUILD_DIR/usr/share/applications/ynote.desktop"
 
-# The skill that teaches Claude Code the `ynote` commands, where Claude Code
-# looks for the skills of the whole machine, so it knows them with no step
-# of the user's, and the package takes it away with it. A user's
-# `ynote install-claude-skill` puts the same one in their own folder.
+# The skill that teaches Claude Code and Codex the `ynote` commands, where
+# each looks for the skills of the whole machine, so they know them with no
+# step of the user's, and the package takes them away with it. A user's
+# `ynote install-claude-skill` or `ynote install-codex-skill` puts the same
+# one in their own folder.
 install -D -m 0644 "$ROOT_DIR/ynote/skill/SKILL.md" \
     "$BUILD_DIR/etc/claude-code/.claude/skills/ynote/SKILL.md"
+install -D -m 0644 "$ROOT_DIR/ynote/skill/SKILL.md" \
+    "$BUILD_DIR/etc/codex/skills/ynote/SKILL.md"
 
 cat > "$BUILD_DIR/usr/bin/ynote" <<'EOF'
 #!/usr/bin/env bash

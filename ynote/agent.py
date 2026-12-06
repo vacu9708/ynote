@@ -1,5 +1,5 @@
 """What the `ynote` commands (cli.py) ask of the running Ynote, as an AI
-agent such as Claude Code asks it: read the notes, and change them as a
+agent such as Claude Code or Codex asks it: read the notes, and change them as a
 person does in the note. A note goes only when the user presses Delete
 on the sheet the note shows for it (`ynote delete`).
 
