@@ -18,19 +18,18 @@ change shows at once, and Ctrl+Z takes it back.
 
 - **Reads and edits:** finds a command you wrote, adds the one it just ran
   as a code block, changes one line where it is.
-- **Explains step by step:** writes a step, draws a diagram in a pinned note
-  beside it, lights the line it means, and waits for your reply below the
-  text.
+- **Explains in a note:** writes steps, draws a diagram, lights the line it
+  means, and waits for your reply below the text.
 - **Your reply has context:** what you selected and changed in the note goes
   with it, and buttons answer quickly.
-- **Keeps the screen tidy:** opens notes beside the one you use, and can
+- **Arranges notes:** opens notes beside the one you use, and can
   pin, color, size, hide, and archive them.
 
 ## What a note does
 
 - **Commands a click away:** copy a code block, or one command with a double
   click; run it in your terminal, or in the background with a Stop button;
-  a block you ran collapses to its title
+  a block can collapse to its title and still Run
 - **Everything a note needs:** tables, expands, checklists, numbered steps,
   headings, links, emoji, pasted images, and links to files, folders, and other
   notes
