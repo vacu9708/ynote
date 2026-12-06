@@ -38,6 +38,7 @@ from .web_popup import popup
 from .web_view import call_js, new_web_view, page_fades, page_uri, run_js, unhandled
 from .convert import blocks_of, state_of
 from .markdown import from_markdown, is_all_code, to_markdown
+from .notelinks import PREFIX, note_id
 
 PAGE_URI = page_uri('note.html')
 IMAGES_URI = GLib.filename_to_uri(IMAGES_DIR, None) + '/'
@@ -364,7 +365,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _look(self):
         app = self.app
-        return {'title': self.title, 'pinned': self._on_top,
+        return {'title': self.title, 'noteId': self.note_id, 'noteTitles': app.note_titles(),
+                'pinned': self._on_top,
                 'collapsed': self._collapsed, 'fontSize': self._font_size,
                 'opacity': self._opacity, 'solidInUse': self._solid_in_use,
                 'toolbar': toolbar_shown(),
@@ -477,10 +479,19 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._set_title(message.get('title', ''))
 
     def _set_title(self, title):
+        # What its links showed: its title, or untitled, its first line.
+        old = [self.title, '' if self.title else self.first_text(40) or UNTITLED_LABEL]
         self.title = title.strip()
         self.set_title(self.title or UNTITLED_LABEL)
         self._queue_save()
         self.app._rebuild_indicator_menu()
+        self.app.note_renamed(self.note_id, old, self.title or self.first_text(40) or UNTITLED_LABEL)
+
+    def note_renamed(self, href, old, new):
+        """The links to a note renamed, with old text as their text, take
+        new as their text."""
+        if self._ready:
+            call_js(self.view, 'ynote.noteRenamed', href, old, new)
 
     def rename(self, title):
         """Give the note a title, as Rename does."""
@@ -866,7 +877,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if plain:
             call_js(self.view, 'ynote.pasteText', text)
             return
-        blocks = from_markdown(text) or [{'type': 'paragraph'}]
+        blocks = from_markdown(text, first_note=True) or [{'type': 'paragraph'}]
         # A paragraph at either end joins the line it is pasted into; a list,
         # heading, or code block there starts a line of its own.
         open_start = 1 if blocks[0]['type'] == 'paragraph' else 0
@@ -880,7 +891,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
 
     def _do_open_link(self, message):
         url = message.get('url', '')
-        if not url.startswith(('http://', 'https://', 'file://')):
+        if not url.startswith(('http://', 'https://', 'file://', PREFIX)):
             return
         # The same link again within a moment is a click that came twice,
         # not a second tab wanted (as Run, _do_run()).
@@ -889,10 +900,21 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         self._last_link = (url, now)
         if last and last[0] == url and now - last[1] < CLICK_AGAIN_AFTER:
             return
-        if url.startswith('file://'):
+        if url.startswith(PREFIX):
+            self.app.open_note_link(note_id(url), self)
+        elif url.startswith('file://'):
             self.app.open_file(url, self)
         else:
             self.app.open_uri(url)
+
+    def _do_note_list(self, _message):
+        """The notes a link can go to, for the [[ list the page shows."""
+        call_js(self.view, 'ynote.noteList', self.app.note_list(but=self))
+
+    def _do_new_linked_note(self, message):
+        """[[Title]] for a note not there yet: a note made with that title,
+        hidden, and the id the page linked to."""
+        self.app.new_linked_note(str(message.get('id') or ''), str(message.get('title') or ''), self)
 
     def _do_show_in_folder(self, message):
         self.app.show_in_folder(message.get('url', ''), self)

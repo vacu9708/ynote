@@ -18,6 +18,7 @@ import os
 import re
 
 from .convert import URL_RE, blocks_of, paragraph, trim_url
+from . import notelinks
 
 # What a backslash escapes, as CommonMark has it: ASCII punctuation.
 _PUNCTUATION = set('!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~')
@@ -234,6 +235,25 @@ def _is_bare(href, text, before, after):
     return (before is None or before.isspace()) and (after is None or after.isspace())
 
 
+# What a title may hold to be written [[Title]]: nothing Markdown could read
+# as a format or end the link, and no space at either end.
+_NOTE_NAME_BAD = re.compile(r'[\\`\[\]*&<>|\n]')
+
+
+def _is_note_link(href, text):
+    """Whether a link is one to the note its text is the title of, which
+    [[Title]] writes and reads back as the same link (notelinks.py)."""
+    note = notelinks.note_id(href)
+    if note is None or text == '' or text != text.strip() or _NOTE_NAME_BAD.search(text):
+        return False
+    if notelinks.title_of(note) != text:
+        return False
+    try:
+        return notelinks.href_for(text) == href
+    except notelinks.AmbiguousTitle:
+        return False
+
+
 class _Writer:
     def __init__(self, image=None, heads=False):
         self.image = image
@@ -370,6 +390,8 @@ class _Writer:
             bolds = {_marks(n)[0] for n in run}
             if text is not None and len(bolds) == 1 and _is_bare(href, text, before, after):
                 out.append(f'**{text}**' if bolds == {True} else text)
+            elif text is not None and len(bolds) == 1 and after != '(' and _is_note_link(href, text):
+                out.append(f'**[[{text}]]**' if bolds == {True} else f'[[{text}]]')
             else:
                 label = self._span(run, urls=False)
                 # ! before a link would make it an image.
@@ -711,8 +733,9 @@ def _text(text, bold=False, code=False, href=None):
 
 
 class _Reader:
-    def __init__(self, image=None):
+    def __init__(self, image=None, first_note=False):
         self.image = image
+        self.first_note = first_note
         self.in_cell = False
 
     # --- inline ---------------------------------------------------------
@@ -827,6 +850,21 @@ class _Reader:
                 return None
             return ''.join(href), at
 
+        def note_link(start):
+            """The title of a [[Note Name]] at start, and where its last ] is,
+            or None."""
+            if start + 1 >= n or line[start + 1] != '[' or not plain(start + 1):
+                return None
+            at = start + 2
+            while at < n and not (line[at] == ']' and plain(at)):
+                if at in code_at or not plain(at) or line[at] == '[':
+                    return None
+                at += 1
+            if at + 1 >= n or line[at + 1] != ']' or not plain(at + 1):
+                return None
+            name = line[start + 2:at]
+            return (name, at + 1) if name and name == name.strip() else None
+
         def links(start, end, in_label):
             at = start
             while at < end:
@@ -846,6 +884,17 @@ class _Reader:
                 close = label_end(opening)
                 found = close is not None and close + 1 < end and line[close + 1] == '(' and plain(close + 1)
                 found = found and destination(close + 1)
+                if not found and not image and not in_label:
+                    wiki = note_link(at)
+                    href = wiki and wiki[1] < end and notelinks.href_for(wiki[0], self.first_note)
+                    if href:
+                        name, last = wiki
+                        for x in (at, at + 1, last - 1, last):
+                            syntax[x] = True
+                        for x in range(at + 2, last - 1):
+                            link[x] = href
+                        at = last + 1
+                        continue
                 if not found or (in_label and not image):
                     at += 1
                     continue
@@ -1149,10 +1198,12 @@ class _Reader:
         return {'type': 'table', 'content': rows}, at
 
 
-def from_markdown(text, image=None):
+def from_markdown(text, image=None, first_note=False):
     """Markdown as blocks, as a paste of it makes them. An image,
     ![its name](its file), is put in when image is given and
     image(name, file) gives its attrs, {'file', 'name'}; else it is a link
-    to its file."""
+    to its file. [[Title]] is a link to the note titled so, or text when no
+    note is; a title several notes have raises notelinks.AmbiguousTitle,
+    unless first_note, which links to the first (notelinks.href_for())."""
     lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-    return _Reader(image).blocks(lines)
+    return _Reader(image, first_note).blocks(lines)

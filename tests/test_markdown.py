@@ -5,6 +5,8 @@ import re
 import pytest
 
 from ynote.markdown import from_markdown, image_markdown, is_all_code, to_markdown
+from ynote import notelinks
+from ynote.notelinks import note_href
 
 
 def t(text, *marks, href=None):
@@ -514,6 +516,87 @@ def test_a_notes_markdown_reads_back_as_the_note(name):
     assert _filled(from_markdown(md, image_in)) == _filled(blocks), md
 
 
+# --- Links to notes, [[Note Name]] --------------------------------------------
+
+NOTES = [('a1', 'Note A'), ('k1', '한글 노트'), ('h1', 'Hi!'), ('p1', 'a (b)'), ('u1', 'x_y'),
+         ('d1', 'Twice'), ('d2', 'Twice'), ('c1', 'Case'), ('c2', 'CASE'), ('m1', 'a]b'), ('s1', 'a*b'),
+         ('e1', '')]
+
+
+@pytest.fixture
+def notes():
+    notelinks.set_notes(lambda: NOTES)
+    yield
+    notelinks.set_notes(None)
+
+
+def link(text, note_id, *marks):
+    return t(text, *marks, href=note_href(note_id))
+
+
+def test_a_link_to_a_note_is_written_as_its_title_in_double_brackets(notes):
+    for note_id, title in NOTES[:5]:
+        blocks = [p(t('see '), link(title, note_id), t(' now'))]
+        md = to_markdown(blocks)
+        assert md == f'see [[{title}]] now'
+        assert from_markdown(md) == blocks
+
+
+def test_double_brackets_written_elsewhere_link_to_the_note_titled_so(notes):
+    assert from_markdown('**[[note a]]** and [[Hi!]][[x_y]]') == [
+        p(link('note a', 'a1', 'strong'), t(' and '), link('Hi!', 'h1'), link('x_y', 'u1'))]
+
+
+def test_a_title_in_the_same_case_goes_before_one_that_is_not(notes):
+    assert from_markdown('[[CASE]]') == [p(link('CASE', 'c2'))]
+    assert from_markdown('[[Case]]') == [p(link('Case', 'c1'))]
+
+
+def test_a_title_several_notes_share_is_not_guessed(notes):
+    for md in ['[[Twice]]', '[[case]]']:
+        with pytest.raises(notelinks.AmbiguousTitle):
+            from_markdown(md)
+    assert from_markdown('[[Twice]]', first_note=True) == [p(link('Twice', 'd1'))]
+    # Written with its address, the link reads back as itself.
+    blocks = [p(link('Twice', 'd2'))]
+    assert to_markdown(blocks) == '[Twice](ynote://note/d2)'
+    assert from_markdown(to_markdown(blocks)) == blocks
+
+
+def test_double_brackets_no_note_is_titled_as_stay_text(notes):
+    assert from_markdown('[[Nothing]]') == [p(t('[[Nothing]]'))]
+    assert to_markdown(from_markdown('[[Nothing]]')) == '\\[\\[Nothing\\]\\]'
+
+
+def test_a_link_whose_text_is_not_the_title_or_to_a_note_deleted_keeps_its_address(notes):
+    for blocks in ([p(link('the plan', 'a1'))], [p(link('Gone', 'gone1'))], [p(link('Untitled', 'e1'))]):
+        md = to_markdown(blocks)
+        assert '[[' not in md and 'ynote://note/' in md, md
+        assert from_markdown(md) == blocks
+
+
+def test_a_title_markdown_could_misread_is_written_with_its_address(notes):
+    for note_id, title in [('m1', 'a]b'), ('s1', 'a*b')]:
+        blocks = [p(link(title, note_id))]
+        assert '[[' not in to_markdown(blocks), title
+        assert from_markdown(to_markdown(blocks)) == blocks, title
+    # A ( after it would make [[Note A]](x) a link to x.
+    blocks = [p(link('Note A', 'a1'), t('(x)'))]
+    assert from_markdown(to_markdown(blocks)) == blocks
+
+
+def test_double_brackets_that_are_text_stay_text(notes):
+    for md in ['`[[Note A]]`', '\\[\\[Note A\\]\\]', '[[ Note A ]]', '[[]]', '[[a [b]]']:
+        assert 'ynote://' not in str(from_markdown(md)), md
+        assert from_markdown(to_markdown(from_markdown(md))) == from_markdown(md), md
+
+
+def test_without_the_notes_a_link_to_a_note_is_written_with_its_address():
+    blocks = [p(link('Note A', 'a1'))]
+    assert to_markdown(blocks) == '[Note A](ynote://note/a1)'
+    assert from_markdown('[[Note A]]') == [p(t('[[Note A]]'))]
+
+
 # --- Notes made at random -------------------------------------------------------
 
 _PIECES = ['a', 'b ', ' ', '    ', '\t', '*', '**', '`', '\\', '[', ']', '(', ')', '!', '<', '>', '#', '-', '+',
@@ -534,7 +617,12 @@ def _random_blocks(rand, depth=0, in_cell=False):
                 continue
             marks = [m for m in ('strong', 'code') if rand.random() < 0.25]
             words = text()
-            out.append(t(words, *marks, href=rand.choice(_HREFS) if rand.random() < 0.2 else None))
+            # Now and then a link to a note, [[Title]] when its text is the title.
+            href = (note_href(rand.choice(['a1', 'k1', 'gone'])) if rand.random() < 0.1
+                    else rand.choice(_HREFS) if rand.random() < 0.2 else None)
+            if href and href.startswith(notelinks.PREFIX) and rand.random() < 0.5:
+                words = notelinks.title_of(notelinks.note_id(href)) or words
+            out.append(t(words, *marks, href=href))
         return out
 
     def lines():
@@ -583,7 +671,7 @@ def _random_blocks(rand, depth=0, in_cell=False):
 
 
 @pytest.mark.parametrize('seed', range(20))
-def test_notes_made_at_random_read_back_as_themselves(seed):
+def test_notes_made_at_random_read_back_as_themselves(seed, notes):
     import random
     rand = random.Random(seed)
     for _ in range(50):

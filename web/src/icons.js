@@ -21,6 +21,8 @@ export const ICONS = {
   // A page with its corner folded, and a folder.
   file: ['M6 3h8l4 4v14H6z', 'M14 3v4h4'],
   folder: 'M3 6h6l2 2h10v11H3z',
+  // A page with lines on it: another note.
+  note: ['M5 4h14v16H5z', 'M9 9h6M9 13h6M9 17h3'],
   hidden: ['M3 3l18 18', 'M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6a17 17 0 0 1-2.6 3.1M6.2 7.6A16 16 0 0 0 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.2-1', 'M9.9 10a3 3 0 0 0 4.1 4.1'],
   search: ['M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z', 'M20 20l-4.5-4.5'],
   bold: ['M7 5h6a3.5 3.5 0 0 1 0 7H7z', 'M7 12h7a3.5 3.5 0 0 1 0 7H7z'],

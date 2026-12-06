@@ -83,6 +83,8 @@ export const ACTIONS = [
     run: ({chrome, state}) => { if (!linkable(state)) return false; chrome.openLink(); return true; },
     enabled: ({state}) => linkable(state)},
   {id: 'date', group: 'Insert', label: 'Date', icon: 'calendar', md: '//', ...insertText(today)},
+  // [[, which opens the list of notes to link to (notelinks.js).
+  {id: 'note-link', group: 'Insert', label: 'Link to note', icon: 'note', md: '[[', ...insertText(() => '[[')},
 
   // Keys of the editor, for the shortcuts page
   {id: 'todos', group: 'Lists and expands', label: 'Check or uncheck the to-dos', keys: ['Ctrl', 'Enter'], page: true},
@@ -169,12 +171,17 @@ export function menuRow(action, ctx, extra = {}) {
 // The toolbar, in order; when the note is too narrow for all of them, those
 // last before ＋ go into ＋'s menu first.
 export const TOOLBAR = ['heading', 'bold', 'code', '|', 'bullet', 'numbered', 'checklist', 'codeblock', 'table'];
-// ＋'s menu, after any of the toolbar's that did not fit.
-export const MORE = ['quote', 'divider', 'expand', 'link', 'image', 'file', 'folder', 'emoji', 'date'];
+// ＋'s menu, after any of the toolbar's that did not fit, in groups with a
+// line between them: blocks, links, then what else goes into a line.
+export const MORE = [
+  ['quote', 'divider', 'expand'],
+  ['link', 'note-link', 'file', 'folder'],
+  ['image', 'emoji', 'date'],
+];
 
 // The / menu: every insertable thing and the text formats that make a block.
 export const SLASH = ['heading', 'bullet', 'numbered', 'checklist', 'codeblock', 'table', 'quote', 'divider', 'expand',
-  'link', 'image', 'file', 'folder', 'emoji', 'date'];
+  'link', 'note-link', 'file', 'folder', 'image', 'emoji', 'date'];
 
 export function inTable(state) { return isInTable(state); }
 export {TextSelection};

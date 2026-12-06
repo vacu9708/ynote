@@ -32,6 +32,7 @@ A note is a free-form page, not a form. What it holds, and how to write it:
 | Code block | a fence with `title="..."`, `collapsed`, `no-terminal` | A command the user runs there with a click, in their terminal, or in the background with a Stop button; copies a command with a double click on its line |
 | Image | `![name](path)` | Ynote keeps a copy of the file |
 | File or folder link | `[name](/absolute/path)` | A click opens it |
+| Link to another note | `[[Note Name]]` | The note's title; a click shows that note |
 | Emoji, date | the character itself | |
 
 Put a command the user will run, such as one you just ran for them, in a
@@ -199,5 +200,9 @@ What `ynote read` prints, written back, gives the same note:
   keeps a copy.
 - A link to a file or folder is `[name](path)` to it, written as an absolute
   path or a `file://` address. An address alone becomes a link.
+- A link to another note is `[[Title]]`, the title of a note there, in any
+  case; a click shows that note, even a hidden one. A title several notes
+  share is refused: link to one of them as `[text](ynote://note/ID)`, its id
+  from `ynote notes`, as reading gives a link whose text is not the title.
 - Text that would read as Markdown has a backslash before it, as `\*` or
   `\#`, and so does an address that is not a link: `https\://`.

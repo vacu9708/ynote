@@ -15,6 +15,7 @@ import {closeHistory} from 'prosemirror-history';
 import {Transform} from 'prosemirror-transform';
 import {pointAt, pointNone} from './point.js';
 import {setupReply} from './reply.js';
+import {setNoteTitles, setMakeNote, renameLinks} from './notelinks.js';
 
 function post(message) {
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ynote;
@@ -34,9 +35,11 @@ const editor = createEditor(document.getElementById('editor'), {
   onStop: pos => stopBlock(editor.view, post, pos),
   onRunsGone: runs => post({type: 'run-gone', runs}),
   onSlashKey: key => chrome.slashKey(key),
+  onNotePickKey: key => chrome.notePickKey(key),
   onClipboard: command => clipboard(command),
 });
 const chrome = setupChrome(editor, post);
+setMakeNote((id, title) => post({type: 'new-linked-note', id, title}));
 const reply = setupReply(editor, post);
 
 // Drawn once, a frame later: the window, kept clear till then, shows. A
@@ -94,13 +97,21 @@ window.ynote = {
     setImagesUrl(note.imagesUrl || '');
     chrome.set(note);
     const error = editor.setDoc(note.doc);
+    if (note.noteTitles) setNoteTitles(editor.view, note.noteTitles);
     if (error) post({type: 'unreadable', error});
     if (error || note.locked) lock(note.locked === 'newer' ? 'newer' : 'unreadable');
     loading = false;
     chrome.refresh();
     painted();
   },
-  set(props) { chrome.set(props); },
+  set(props) {
+    chrome.set(props);
+    if (props.noteTitles) setNoteTitles(editor.view, props.noteTitles);
+  },
+  // The notes a link can go to, for the [[ list; and a note renamed, whose
+  // links follow its title.
+  noteList(list) { chrome.noteList(list); },
+  noteRenamed(href, old, text) { renameLinks(editor.view, href, old, text); },
   // A run without a terminal changed (runs.js).
   runState(id, state, failed) { setRunState(editor.view, id, state, failed); },
   // The window was shown while kept clear: say when the page is drawn.

@@ -154,7 +154,8 @@ const marks = {
   },
   // A link: an address typed or pasted (links.js), or text of its own
   // with Link… or [text](address). A click opens it. A file's or a folder's,
-  // file:// (ynote/files.py), shows which before it and its path on hover.
+  // file:// (ynote/files.py), shows which before it and its path on hover; a
+  // note's, [[Note Name]], shows a note's icon.
   link: {
     attrs: {href: {}},
     inclusive: false,
@@ -163,15 +164,26 @@ const marks = {
       const href = mark.attrs.href;
       const kind = linkKind(href);
       return ['a', {href, class: kind ? `link ${kind}` : 'link', 'data-url': href,
-        title: kind ? filePath(href) : href}, 0];
+        title: kind === 'note' ? null : kind ? filePath(href) : href}, 0];
     },
   },
 };
 
 export const schema = new Schema({nodes, marks});
 
-// What a link's address is: 'file' or 'folder' on this computer, else null.
+// A link to another note, typed [[Note Name]], has an address made of the
+// note's id (ynote/notelinks.py); its text is the note's title.
+export const NOTE_PREFIX = 'ynote://note/';
+export const noteHref = id => NOTE_PREFIX + encodeURIComponent(id);
+export function noteId(href) {
+  if (!href || !href.startsWith(NOTE_PREFIX) || href.length === NOTE_PREFIX.length) return null;
+  try { return decodeURIComponent(href.slice(NOTE_PREFIX.length)); } catch (_e) { return href.slice(NOTE_PREFIX.length); }
+}
+
+// What a link's address is: 'note', or 'file' or 'folder' on this computer,
+// else null.
 export function linkKind(href) {
+  if (noteId(href) !== null) return 'note';
   if (!href || !href.startsWith('file://')) return null;
   return href.endsWith('/') ? 'folder' : 'file';
 }

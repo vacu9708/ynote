@@ -27,6 +27,8 @@ from .config import BACKUPS_DIR, BACKUPS_KEPT, FORMAT, OLD_NOTES_FILE
 from .convert import changes_on_migrating
 from .export import export_notes, unique_path
 from .files import display_name, file_uri, path_of
+from . import notelinks
+from .notelinks import note_href
 from .run import host_env
 from .web_note_window import WebNoteWindow as NoteWindow, save_setting
 from .search import Note
@@ -53,6 +55,8 @@ class PostItApp(Gtk.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.notes: dict[str, NoteWindow] = {}
+        # [[Title]] in Markdown, read and written, finds the notes here.
+        notelinks.set_notes(lambda: [(nid, w.title) for nid, w in self.notes.items()])
         # The next new note, made ahead and hidden with its page loaded, as
         # loading one took up to a second (_make_spare()). Not a note yet:
         # nothing saves, lists, or shows it.
@@ -272,10 +276,11 @@ class PostItApp(Gtk.Application):
 
     def _rebuild_indicator_menu(self):
         # Called whenever a note is hidden, shown, made, deleted, archived,
-        # or unarchived.
+        # unarchived, or renamed.
         hidden = len(self.hidden_notes())
         for w in self.notes.values():
             w.set_hidden_count(hidden)
+        self._send_note_titles()
         if self._indicator is None:
             return
         # The indicator keeps the one menu it was given and follows its items,
@@ -609,6 +614,69 @@ class PostItApp(Gtk.Application):
                 self.notes[note_id].show_unfocused()
         self._rebuild_indicator_menu()
         self.save_all()
+
+    # --- links to notes, [[Note Name]] (notelinks.py) ---------------------
+
+    def note_titles(self):
+        """Every note's title by its id, for its links' text and for
+        [[Title]] typed."""
+        return {nid: w.title for nid, w in self.notes.items()}
+
+    def _send_note_titles(self):
+        """Tell every note the notes' titles, when they changed: a note made,
+        deleted, or renamed."""
+        titles = self.note_titles()
+        if titles == getattr(self, '_titles_sent', None):
+            return
+        self._titles_sent = titles
+        for w in list(self.notes.values()) + ([self._spare] if self._spare else []):
+            w._send(noteTitles=titles)
+
+    def note_list(self, but=None):
+        """The notes a link can go to, for the [[ list: shown ones, then
+        hidden ones, then archived ones, but the one asking."""
+        windows = sorted((w for w in self.notes.values() if w is not but),
+                         key=lambda w: (not w.get_visible(), not w.get_visible() and w.archived))
+        return [{'id': w.note_id, 'title': w.title,
+                 'label': w.title or w.first_text(40) or UNTITLED_LABEL, 'color': w._color,
+                 'state': 'shown' if w.get_visible() else 'archived' if w.archived else 'hidden'}
+                for w in windows]
+
+    def open_note_link(self, note_id, parent=None):
+        """Show the note a link goes to, hidden or archived too, and bring it
+        forward; or say it was deleted."""
+        if note_id in self.notes:
+            self.show_note(note_id)
+            return
+        self._file_problem(parent, 'The note this link goes to was deleted',
+                           'Ynote cannot show it. Take the link away, or link to another note.', None)
+
+    def new_linked_note(self, note_id, title, near=None):
+        """A note titled title, made for a link to it: hidden, first among
+        the hidden notes, and placed beside the note linking to it for when
+        it is shown."""
+        if not note_id or note_id in self.notes:
+            return
+        d = {'id': note_id, 'title': (title or '').strip(), 'hidden': True,
+             'w': NEW_NOTE_SIDE, 'h': NEW_NOTE_SIDE}
+        areas, _primary = self._work_areas()
+        if near is not None and areas:
+            d['x'], d['y'] = place_beside(near.get_position() + near.get_size(),
+                                          (NEW_NOTE_SIDE, NEW_NOTE_SIDE), areas)
+        w = NoteWindow(self, d)
+        self.notes[w.note_id] = w
+        self.put_first_in_hidden([w])
+        self.save_all()
+        self._rebuild_indicator_menu()
+
+    def note_renamed(self, note_id, old, new):
+        """A note's links follow its new title: those whose text was its old
+        title, or the first line it went by untitled, in every note."""
+        old = [text for text in old if text]
+        if not old or new in old:
+            return
+        for w in self.notes.values():
+            w.note_renamed(note_href(note_id), old, new)
 
     def searchable_notes(self, first=None):
         # The searching note first, then visible notes, then hidden ones,

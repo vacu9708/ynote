@@ -24,6 +24,7 @@ from .config import APP_ID, IMAGES_DIR, UNTITLED_LABEL
 from .convert import blocks_of, doc_text
 from .files import file_uri, is_image, path_of
 from .markdown import from_markdown, image_markdown, to_markdown
+from .notelinks import AmbiguousTitle
 from .snap import fit_in, place_beside, snap_in
 from .styles import PALETTE
 
@@ -171,7 +172,10 @@ def markdown_blocks(markdown, cwd=None, copy_image=None, end=True):
                     if path is not None and os.path.exists(path):
                         mark['attrs']['href'] = file_uri(path, os.path.isdir(path) or None)
             linked(node.get('content') or [])
-    blocks = from_markdown(markdown, image)
+    try:
+        blocks = from_markdown(markdown, image)
+    except AmbiguousTitle as e:
+        raise AgentError(str(e)) from None
     linked(blocks)
     if end and (not blocks or blocks[-1].get('type') != 'paragraph'):
         blocks.append({'type': 'paragraph'})

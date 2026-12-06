@@ -12,8 +12,11 @@ import {PALETTE} from './palette.js';
 // ＋: the toolbar's actions that did not fit, then the rest.
 export function moreMenu(ctx, overflow) {
   const rows = overflow.map(id => menuRow(ACTION[id], ctx));
-  if (rows.length) rows.push({sep: true});
-  return rows.concat(MORE.map(id => menuRow(ACTION[id], ctx)));
+  MORE.forEach(group => {
+    if (rows.length) rows.push({sep: true});
+    rows.push(...group.map(id => menuRow(ACTION[id], ctx)));
+  });
+  return rows;
 }
 
 // The note's menu: how it looks, what to do with it, then Ynote's.
@@ -54,7 +57,10 @@ export function noteMenu(ctx, props) {
 export function contextMenu(state, {link, hasSelection}) {
   const items = [];
   const kind = linkKind(link);
-  if (kind) {
+  if (kind === 'note') {
+    items.push({id: 'open-link', icon: 'note', label: 'Open note', keys: ['Click']},
+      {id: 'edit-link', icon: 'rename', label: 'Edit link…', keys: ['Ctrl', 'K']}, {sep: true});
+  } else if (kind) {
     // A file's or a folder's: opened, shown where it is, or its path copied,
     // as a terminal takes it.
     items.push({id: 'open-link', icon: kind, label: kind === 'file' ? 'Open file' : 'Open folder', keys: ['Click']},

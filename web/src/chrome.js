@@ -10,6 +10,7 @@ import {ACTION, ACTIONS, TOOLBAR, SLASH, perform, enabled, menuRow} from './acti
 import * as menus from './menus.js';
 import {findKey, setFind, step, endFind} from './find.js';
 import {slashKey, slashMatches} from './slash.js';
+import {notePick, noteMatches, noteLinkTr} from './notelinks.js';
 import {schema} from './schema.js';
 import {TextSelection} from 'prosemirror-state';
 import {CellSelection, cellAround} from 'prosemirror-tables';
@@ -479,6 +480,68 @@ export function setupChrome(editor, post) {
     post({type: 'popup-key', key});
     return true;
   }
+
+  // --- The [[ list of notes, which follows the text as the / menu does.
+  // The notes are asked of the app as it opens, so it shows them as they
+  // are now (noteList()).
+  let notes = null, notesFrom = -1, notesShown = null;
+  const NOTE_ROWS = 8;
+  function refreshNotePick() {
+    const s = notePick(editor.view.state);
+    if (s.active && s.from !== notesFrom) {
+      notesFrom = s.from;
+      notes = null;
+      post({type: 'note-list'});
+    }
+    if (!s.active) notesFrom = -1;
+    const items = s.active && notes ? notePickRows(s.query) : [];
+    if (!items.length) {
+      notesShown = null;
+      if (openMenu && openMenu.name === 'notes') { closeMenu(); post({type: 'popup-close'}); }
+      return;
+    }
+    const key = JSON.stringify(items);
+    if (openMenu && openMenu.name === 'notes' && notesShown === key) return;
+    notesShown = key;
+    const at = editor.view.coordsAtPos(s.from);
+    popup('notes', items, {x: at.left, y: at.top, height: at.bottom - at.top}, {byKeys: true, input: false});
+  }
+  function notePickRows(query) {
+    const rows = noteMatches(notes, query).slice(0, NOTE_ROWS).map(n => ({
+      id: 'note:' + n.id, label: n.label, colorName: n.color,
+      md: n.state === 'shown' ? null : n.state === 'archived' ? 'Archived' : 'Hidden'}));
+    const name = query.trim();
+    if (name && !notes.some(n => n.title.trim().toLowerCase() === name.toLowerCase())) {
+      rows.push({id: 'new-note', icon: 'plus', label: `New note “${name}”`});
+    }
+    return rows;
+  }
+  function noteList(list) {
+    notes = list || [];
+    notesShown = null;
+    refreshNotePick();
+  }
+  function notePickKeyPressed(key) {
+    if (!openMenu || openMenu.name !== 'notes') return false;
+    post({type: 'popup-key', key});
+    return true;
+  }
+  // A note chosen in the list: [[ and what was typed after it become the
+  // link to it, its text the note's name; New note makes one of the name.
+  function pickNote(id) {
+    editor.run((state, dispatch) => {
+      const s = notePick(state);
+      if (!s.active) return false;
+      const to = state.selection.from;
+      if (id === 'new-note') {
+        dispatch(noteLinkTr(state, s.from, to, null, s.query.trim()).scrollIntoView());
+      } else {
+        const note = (notes || []).find(n => 'note:' + n.id === id);
+        if (note) dispatch(noteLinkTr(state, s.from, to, note.id, note.label).scrollIntoView());
+      }
+      return true;
+    });
+  }
   function closeMenu() {
     if (!openMenu) return;
     if (openMenu.button) openMenu.button.classList.remove('open');
@@ -600,6 +663,10 @@ export function setupChrome(editor, post) {
       if (value) editor.run(cmd.insertTable(value.cols, value.rows));
       return;
     }
+    if (menu.name === 'notes') {
+      pickNote(id);
+      return;
+    }
     if (menu.name === 'slash') {
       // The / and what was typed after it go; the action takes their place.
       editor.run((state, dispatch) => {
@@ -673,6 +740,7 @@ export function setupChrome(editor, post) {
     editor.view.updateState(editor.view.state.apply(tr));
     refreshTools();
     refreshSlash();
+    refreshNotePick();
   }});
 
   // --- Rename in place: Enter keeps it, Esc puts the old one back.
@@ -768,6 +836,6 @@ export function setupChrome(editor, post) {
 
   renderTitle();
   const chrome = {set, editTitle, confirmDelete, openFind, closeFind, pasteFind, pick, change, closed: closeMenu,
-    refresh: refreshTools, slashKey: slashKeyPressed, allResults: showResults, openHelp, openEmoji, openTablePicker, openLink};
+    refresh: refreshTools, slashKey: slashKeyPressed, notePickKey: notePickKeyPressed, noteList, allResults: showResults, openHelp, openEmoji, openTablePicker, openLink};
   return chrome;
 }

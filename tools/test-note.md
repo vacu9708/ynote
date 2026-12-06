@@ -49,6 +49,7 @@ echo 한글 제목은 접혀도 보입니다
 An address: https://example.com/docs/page?x=1, one whole chip, Left and Right go over it, and a question mark ending one stays: https://example.com/edit?
 Text of its own: [the Ynote project](https://github.com/vacu9708/ynote), and 한글 사이의 [링크 텍스트](https://example.com/ko) 링크.
 A file: [hostname](file:///etc/hostname), and a folder: [applications](file:///usr/share/applications/), with Korean before and after: 앞[폴더](file:///usr/share/)뒤.
+A note: type [[ for the list of notes; [[test note]] typed whole links to this note.
 
 # Emoji and dates
 Emoji 😀 🚀 ✅ and a date 2026-12-02 typed with // at a word's start.

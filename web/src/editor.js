@@ -11,6 +11,7 @@ import {findWrapping} from 'prosemirror-transform';
 import {tableEditing, goToNextCell} from 'prosemirror-tables';
 import {dropCursor} from 'prosemirror-dropcursor';
 import {schema} from './schema.js';
+import {noteLinkRule, noteLinksPlugin} from './notelinks.js';
 import * as cmd from './commands.js';
 import {CodeBlockView, ExpandView, ListItemView, numbersPlugin} from './views.js';
 import {linksPlugin, overChip, deleteChip} from './links.js';
@@ -136,6 +137,7 @@ const ruleList = [
   markRule(/(?<![*\\])\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, schema.marks.strong),
   markRule(/(?<![`\\])`([^`]+)`$/, schema.marks.code),
   linkRule,
+  noteLinkRule,
 ].map(ownStep);
 
 // The library's plugin stays for what is typed in a composing (Korean) input:
@@ -878,7 +880,7 @@ function dropRecommit(dom) {
 let locked = false;
 const lockPlugin = new Plugin({filterTransaction: tr => !(locked && tr.docChanged)});
 
-export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onStop, onRunsGone, onSlashKey, onClipboard}) {
+export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRun, onStop, onRunsGone, onSlashKey, onNotePickKey, onClipboard}) {
   // Copy, cut, and paste go to the app, which puts Markdown on the
   // clipboard; handled here, in turn with the keys before them, so a copy
   // right after Ctrl+A copies what it selected.
@@ -896,7 +898,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     }),
   });
   const plugins = [
-    lockPlugin, slashPlugin(key => onSlashKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, codeEdgesPlugin, keys, keymap(baseKeymap),
+    lockPlugin, slashPlugin(key => onSlashKey(key)), noteLinksPlugin(key => onNotePickKey(key)), clipboardKeys, typingBeforeTitle, openingMarks, typedRules, rules, codeEdgesPlugin, keys, keymap(baseKeymap),
     history(), tableEditing({allowTableNodeSelection: true}), tempLinePlugin, dropCursor({color: '#2D6BE0', width: 2}),
     linksPlugin(onOpenLink), codeFoldPlugin, placeholder, dividersSelected, findPlugin, structurePlugin, headerBoldPlugin, codeClicksPlugin, dragAcrossTablesPlugin,
     shortCodePlugin, emojiPlugin, numbersPlugin, runsPlugin(onRunsGone), shellPlugin,

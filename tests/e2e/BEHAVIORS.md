@@ -594,6 +594,19 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL27 Backspace after such a link and Delete before it take it whole, and Ctrl+Z brings it back
 - FL28 Up or Down into such a link puts the caret at its nearer end, never in its name
 
+## NL. Links to notes
+
+- NL1 `[[` lists the other notes, shown, hidden, and archived ones, narrowed by what is typed after it, names starting with it first; Enter links to the note lit, the link's text its title
+- NL2 `[[Title]]` typed whole links to the note titled so, the same case first, else any case
+- NL3 A name no note has ends the list with New note, which makes a hidden note of that title and links to it
+- NL4 `[[Title]]` typed whole for a name no note has makes that note too
+- NL5 A click on a link to a note shows that note, hidden or not, and brings it forward
+- NL6 A note renamed has the links to it, in every note, hidden ones too, take its new title; a link with text of its own keeps it
+- NL7 A link to a note deleted is drawn gray and struck through, and a click on it says the note was deleted
+- NL8 Esc closes the list and leaves the text as typed
+- NL9 The `ynote` commands write a link to a note as `[[Title]]` and read `[[Title]]` as one; a title several notes share is an error
+- NL10 Link to note, in the / menu and ＋, puts in `[[` and opens the list
+
 ## AG. The ynote command, for AI agents
 
 The `ynote` commands read and change the notes of the running Ynote, as an
