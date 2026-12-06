@@ -40,9 +40,11 @@ code block with a short `title`, so a run needs one click; a long output,
 a log, or a note's text is better as plain text or a quote than in a code
 block.
 
-What belongs to the user, not to you: opacity, finding in every note
-(Ctrl+F), and running a code block. You can pin, collapse, color, place,
-and size a note and its text, and hide, archive, show, or delete it.
+Three things the `ynote` command cannot do, so they are the user's own:
+setting a note's opacity, finding in every note (Ctrl+F), and pressing Run
+on a code block. Running a command yourself, in your own shell, is not
+among them, and is often the best answer. You can pin, collapse, color,
+place, and size a note and its text, and hide, archive, show, or delete it.
 
 Point when the user has to see where you mean, as in "this line" or "the
 step I changed": `ynote select` lights it and scrolls there, and you decide
@@ -51,58 +53,42 @@ typing there. It goes by itself when the user selects or edits something
 else. What you pointed at is what `ynote current` reads back once the user
 uses that note.
 
-Where to put them: run `ynote screens` once. The user may have several
-monitors, and what they are doing is on one of them, the one the note they
-last used is on (`ynote info`). Put the figure note on the screen beside it
-if there is one (`--screen N --snap right`, or left on the other side), and
-the explanation next to it; with one screen, the figure on one half and the
-explanation on the other (`--snap left`, `--snap right`). Do not cover the
-window the user works in: the terminal you are run from is theirs. Pin the
-figure note (`ynote set NOTE --pin`) so that clicking the terminal does not
-hide it.
+The user may have several monitors (`ynote screens` lists them). What they
+are doing is on one of them, the one the note they last used is on
+(`ynote info`). The terminal you are run from is the user's window. A note
+you make opens beside the one they use. A pinned note (`ynote set NOTE
+--pin`) stays in view when the user clicks the terminal.
 
-Keep the screen tidy, as the user sees every note you make:
+Do not move or size the user's own notes unless they ask. Give a note you
+make a `--size` when it holds a table or a long listing, and tell the user
+its title.
 
-- Look at `ynote notes` first and put what you have to say in a note that is
-  there, with `append` or `insert`, before you make a new one. Make a new
-  note only when the user asks for one or nothing there fits, and then one,
-  titled for what it holds, not several small ones.
-- Do not move or size the user's notes unless they ask. A note you make is
-  placed beside the one they use, and need not be moved; give it a `--size`
-  when it holds a table or a long listing, and tell the user its title.
+## Explaining in a note
 
-## Explaining step by step
+A note stays on screen while the user reads it, is kept, and takes the
+user's answer in it, which a terminal reply does not. What the notes offer
+for an explanation:
 
-A note is a page you can work on while the user reads it, which a terminal
-is not. To explain something, such as what some code does, build the
-explanation in a note one step at a time, and let the user answer in it:
+- **Text and code**: links to the files (`[main.cpp](/path/to/main.cpp)`),
+  and a code block of the part that matters.
+- **A diagram**: an SVG file put in as an image, `![Call flow](/path/to/flow.svg)`.
+  Draw it for the note's paper, dark text on light shapes. The note is
+  sized to it with `ynote set NOTE --size`, or `--snap` for half the
+  screen.
+- **Pointing**: `ynote select` lights the line the user should look at.
+- **Asking**: `ynote wait NOTE --ask "..." --choices "Got it" "Again,
+  slowly"` takes the user's answer in the note. It blocks until the user
+  answers, which may take as long as they need, so run it in the background
+  to keep the conversation free. The user may answer there or in the
+  terminal, and stopping the command takes the box away. The box shows the
+  moment it is run, so the text it asks about must be in the note, and
+  pointed at, first. Quick answers are `--choices` buttons; a box ticked in
+  the note is the note's own and sends nothing.
 
-1. Make the note, sized for what it will hold, and write the first step:
-   what it is, links to the files (`[main.cpp](/path/to/main.cpp)`), a code
-   block of the part that matters.
-2. A diagram says more than words for structure and flow: write an SVG file
-   and put it in as an image, `![Call flow](/path/to/flow.svg)`. Draw it for
-   the note's paper, dark text on light shapes, and size the note to it
-   (`ynote set NOTE --size`, or `--snap` for half the screen). One note
-   holds all the figures; keep it, and replace the figure in it as the steps
-   go on, the part being explained drawn in a strong color, so it stays in
-   view while the explanation scrolls. Do not make a note for each figure.
-3. Point at what the user should look at (`ynote select`).
-4. `ynote wait NOTE --ask "..." --choices "Got it" "Again, slowly"` with a
-   short question, run in the background so the conversation stays free; the
-   user may answer there or in the terminal. It waits as long as it takes,
-   so the user is not hurried; to stop waiting, stop the command and the
-   box goes. The box shows the moment it is run: write the whole step into
-   the note, and point at it, first, as the user would otherwise face a
-   question about an empty note. The reply box shows below the text with a
-   button for each choice, for the quick answers, and goes once it is sent.
-   Do not put such answers in the note as boxes: a box ticked there is the
-   note's own and sends nothing.
-5. Read what comes back: the choice they pressed, a reply, what the user selected, the lines they
-   wrote into the note and after which line. Something selected with
-   nothing written is unclear: ask what they want of it. Then add the next
-   step with `ynote append` or `insert`, scroll to it with `select`, and
-   wait again.
+What comes back is the choice they pressed, a reply, what the user
+selected, and the lines they wrote into the note and after which line.
+Something selected with nothing written is unclear: ask what they want of
+it.
 
 ## Commands
 
