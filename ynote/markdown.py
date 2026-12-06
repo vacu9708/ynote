@@ -500,6 +500,10 @@ class _Writer:
             # be a divider.
             lines = self.blocks(item.get('content') or [paragraph()],
                                 flip=not ordered and not alternate)
+            # Text that makes a divider with the marker, as -- after - , gets
+            # a backslash.
+            if lines[0][:1] in '-*_' and _BREAK_RE.match(marker + lines[0]):
+                lines[0] = '\\' + lines[0]
             out.append(marker + lines[0] if lines[0] else marker.rstrip())
             # An empty line in the item keeps its indent, or it would end it.
             out.extend(indent + line for line in lines[1:])

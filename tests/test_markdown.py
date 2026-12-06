@@ -132,6 +132,12 @@ def test_lists_and_quotes_right_after_their_kind_stay_apart():
     assert from_markdown(md) == blocks
 
 
+def test_a_list_items_text_that_would_make_a_divider_with_its_marker_stays_text():
+    for item in [p(t('--')), p(t('--'), BR, t('x')), p(t('- -'))]:
+        blocks = [ul(li(item))]
+        assert from_markdown(to_markdown(blocks)) == blocks, to_markdown(blocks)
+
+
 def test_code_blocks_are_fenced_past_any_backticks_they_hold():
     blocks = [code('```\nx\n```', language='md'), code('a `` b')]
 
