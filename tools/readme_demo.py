@@ -23,8 +23,8 @@ again, opens and folds an expand, hides a note and finds it from another
 note, collapses a note to its title bar, and last has Claude Code explain
 something in a note, drawn in the terminal by tools/readme_demo_claude.py,
 a stand-in whose `ynote` commands are real: a diagram, a step, a question,
-and a wait, which the user answers by adding a table to the note, selecting
-in it, and replying; what comes back to the terminal is the command's own
+and a wait, which the user answers by adding a tick and a remark to the note, selecting
+it, and replying; what comes back to the terminal is the command's own
 output, and Claude Code writes the next step. Rerun it after a
 visible change to what it shows.
 """
@@ -484,27 +484,18 @@ def claude(app, hand, captions):
     box = wait_until(lambda: (find_all(step.frame, lambda a: name(a) == 'Reply') or [None])[0], what='the reply box')
     settle(1.7)                  # the question lit and the box, to be seen
 
-    # The user answers in the note itself: a table of their own, its last
-    # cell selected, and a word in the reply box.
+    # The user answers in the note itself: a box ticked, a remark added to
+    # the next item and selected, and a word in the reply box.
     captions.end()
-    x, y, w, h = text_box(step.frame, 'which clock should the sensor get?')
+    x, y, w, h = text_box(step.frame, 'Link B is up')
+    hand.click(x - 14, y + h / 2)
+    settle(0.5)                  # the tick, to be seen
+    x, y, w, h = text_box(step.frame, 'MCLK enabled')
     hand.click(x + w + 3, y + h / 2)
     with captions.pace(3.0):
         hand.key('End', 0.05)
-        hand.key('enter', 0.05)
-        hand.type('/table', 0.015)
-    settle(0.5)                  # the menu
-    hand.key('enter', 0.1)
-    settle(0.4)                  # the size picker, made 2 x 2
-    hand.key('Left', 0.05)
-    hand.key('Up', 0.05)
-    hand.key('enter', 0.1)
-    with captions.pace(3.0):
-        for i, cell in enumerate(('Clock', 'Rate', 'MCLK', '24 MHz')):
-            if i:
-                hand.key('tab', 0.03)
-            hand.type(cell, 0.015)
-    hand.key('shift+Home', 0.3)  # the last cell, selected
+        hand.type(' (no, 24 MHz)', 0.04)
+    hand.key('shift+Home', 0.3)  # the item, selected
     hand.click(*center(box))
     hand.type('Is this right?', 0.06)
     settle(0.3)
