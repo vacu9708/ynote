@@ -51,7 +51,8 @@ FPS = 12
 SPEED = 1.0
 # A caption sits in an empty part of a note, below what the step works on, as
 # a box centered on a place (x, y); only a step the screen does not explain
-# has one, and it stays long enough to be read.
+# has one, and it stays long enough to be read. Most steps show themselves:
+# a caption there only takes the eye from the note.
 PASTE, LOW, FIGURE = (648, 352), (648, 412), (219, 414)
 LEFT, TERMINAL_TOP = (219, 350), (219, 482)
 CAPTION_COLOR = '0x1f2430'
@@ -344,7 +345,7 @@ def scenes(app, hand, captions):
     # A note written from the start, its formats typed as Markdown: what
     # was typed turns into a format at once, so only a breath between.
     release = app.note('Release')
-    say('Type Markdown: it becomes formatting', PASTE)
+    captions.end()
     hand.click(*WebNote(app, release.frame).text_point(40, 10))
     fast, turn = 0.015, 0.12
     with captions.pace(2.5):
@@ -386,7 +387,7 @@ def scenes(app, hand, captions):
     # [[, and the link shows it. The link is the chip drawn in the note,
     # found as an element: the characters of a chip are not where its text
     # is drawn.
-    say('Link notes with [[', LOW)
+    captions.end()
     with captions.pace(3.0):
         hand.key('ctrl+End', 0.1)
         hand.key('enter', 0.1)
@@ -404,7 +405,7 @@ def scenes(app, hand, captions):
     # Run: the code block's commands, in the user's terminal and shell. The
     # button is small: the pointer rests on it before it is pressed, and what
     # it starts is given a moment.
-    say('Run a code block in your terminal', LEFT)
+    captions.end()
     run = wait_until(lambda: (buttons(board.frame, 'Run') or [None])[0], what='Run')
     hand.glide(*center(run))
     settle(0.7)
@@ -413,7 +414,7 @@ def scenes(app, hand, captions):
 
     # One command selected with a double click on its line, copied, and
     # pasted there.
-    say('Copy one command', LEFT)
+    captions.end()
     x, y, w, h = text_box(board.frame, 'v4l2-ctl')
     hand.click(x + 8, y + h / 2, count=2)
     hand.key('ctrl+c', 0.05)
@@ -423,7 +424,7 @@ def scenes(app, hand, captions):
 
     # The block, run and not to be read again, collapsed to a title that
     # says what it does, with Run and Copy still on it, and opened again.
-    say('Collapse a block you ran', LEFT)
+    captions.end()
     x, y, w, h = text_box(board.frame, 'Check the link lock first')
     hand.click(x + w + 20, y + h / 2)
     x, y, w, h = text_box(board.frame, 'v4l2-ctl')
@@ -443,7 +444,7 @@ def scenes(app, hand, captions):
     hand.click(x - 12, y + h / 2)
 
     # A note hidden, found from another note, and shown again.
-    say('Find a hidden note', LEFT)
+    captions.end()
     hand.click(*center(WebNote(app, release.frame).button('Hide note')))
     settle(0.3)
     x, y, w, h = text_box(board.frame, 'Check the link lock first')
@@ -468,24 +469,24 @@ def claude(app, hand, captions):
     the note, selects, and replies in it; the reply, the selection, and the
     edit come back to the terminal, and Claude Code writes the next step."""
     say = captions.say
-    say('Ask Claude Code', TERMINAL_TOP)
+    captions.end()
     hand.click(440, 700)
     # The request is what the viewer came to see: typed at a pace to be read.
     hand.type('claude\n', 0.07)
     settle(0.8)
     hand.type('Why is the camera probe deferred? Explain it in a note.\n', 0.05)
     settle(0.8)                  # the terminal types it a little behind
-    say('It draws a diagram and writes a step', LOW)
+    captions.end()
     app.note('Probe order')
     step = WebNote(app, app.note('Why it defers').frame)
-    settle(1.3)                  # the caption, to be read
+    settle(1.3)                  # the note, to be seen
     say('It asks you in the note, and waits', FIGURE)
     box = wait_until(lambda: (find_all(step.frame, lambda a: name(a) == 'Reply') or [None])[0], what='the reply box')
     settle(1.7)                  # the question lit and the box, to be seen
 
     # The user answers in the note itself: a table of their own, its last
     # cell selected, and a word in the reply box.
-    say('Answer in the note, select, and reply', FIGURE)
+    captions.end()
     x, y, w, h = text_box(step.frame, 'which clock should the sensor get?')
     hand.click(x + w + 3, y + h / 2)
     with captions.pace(3.0):
@@ -512,7 +513,7 @@ def claude(app, hand, captions):
     say('It receives reply, selection, edit', FIGURE)
     settle(3.0)                  # what the command printed, to be read (the stand-in holds it)
     text_box(step.frame, 'Step 2: the provider.')
-    say('and writes the next step in the note', FIGURE)
+    captions.end()
     settle(2.4)
 
 
