@@ -72,10 +72,13 @@ sudo apt install ./ynote_*.deb   # keep the ./
 - Open Ynote from the app grid, or run `ynote`; <kbd>F1</kbd> in a note lists
   the shortcuts
 - The package installs a skill that teaches Claude Code and Codex the `ynote`
-  command, in `/etc/claude-code/.claude/skills/ynote` and
-  `/etc/codex/skills/ynote`; to put it in your own folder instead, run
-  `ynote install-claude-skill` (`~/.claude/skills/ynote`) or
-  `ynote install-codex-skill` (`~/.agents/skills/ynote`)
+  command:
+  - Claude Code reads it from `/etc/claude-code/.claude/skills/ynote`;
+    `ynote install-claude-skill` puts it in your own folder,
+    `~/.claude/skills/ynote`
+  - Codex reads it from `/etc/codex/skills/ynote`;
+    `ynote install-codex-skill` puts it in your own folder,
+    `~/.agents/skills/ynote`
 - On Windows 11 under WSLg it runs too, with a few limits: [WSL.md](WSL.md)
 
 ## Under the hood

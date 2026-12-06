@@ -183,7 +183,12 @@ footer { padding: 32px 0 56px; color: var(--muted); border-top: 1px solid var(--
 <pre><code>sudo apt install ./ynote_*.deb</code></pre>
       <ul>
         <li>Open <strong>Ynote</strong> from the app grid, or run <code>ynote</code>; F1 in a note lists the shortcuts.</li>
-        <li>The package installs a skill that teaches Claude Code and Codex the <code>ynote</code> command, in <code>/etc/claude-code/.claude/skills/ynote</code> and <code>/etc/codex/skills/ynote</code>; to put it in your own folder instead, run <code>ynote install-claude-skill</code> (<code>~/.claude/skills/ynote</code>) or <code>ynote install-codex-skill</code> (<code>~/.agents/skills/ynote</code>).</li>
+        <li>The package installs a skill that teaches Claude Code and Codex the <code>ynote</code> command:
+          <ul>
+            <li>Claude Code reads it from <code>/etc/claude-code/.claude/skills/ynote</code>; <code>ynote install-claude-skill</code> puts it in your own folder, <code>~/.claude/skills/ynote</code>.</li>
+            <li>Codex reads it from <code>/etc/codex/skills/ynote</code>; <code>ynote install-codex-skill</code> puts it in your own folder, <code>~/.agents/skills/ynote</code>.</li>
+          </ul>
+        </li>
       </ul>
     </section>
   </main>
