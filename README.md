@@ -49,17 +49,6 @@ change shows at once, and Ctrl+Z takes it back.
 
 ![Find in every note, a note beside its Markdown, the / menu, a collapsed note, and a see-through note](assets/ynote-features.png)
 
-## Tested end to end
-
-- **Real input:** over 700 tests drive the installed `.deb` with real mouse
-  and keys through GNOME
-- **Read back from outside:** results are read from the screen, the
-  accessibility tree, and the saved files
-- **Every change** is tested on Ubuntu 22.04 and 26.04, under X11 and
-  Wayland; Debian 12 passes too. [How it works](tests/e2e/README.md)
-
-![pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container](tests/e2e/diagrams/overview.png)
-
 ## Install
 
 With the `.deb` you downloaded:
@@ -79,6 +68,17 @@ sudo apt install ./ynote_*.deb   # keep the ./
     `ynote install-codex-skill` puts it in your own folder,
     `~/.agents/skills/ynote`
 - On Windows 11 under WSLg it runs too, with a few limits: [WSL.md](WSL.md)
+
+## Tested end to end
+
+- **Real input:** over 700 tests drive the installed `.deb` with real mouse
+  and keys through GNOME
+- **Read back from outside:** results are read from the screen, the
+  accessibility tree, and the saved files
+- **Every change** is tested on Ubuntu 22.04 and 26.04, under X11 and
+  Wayland; Debian 12 passes too. [How it works](tests/e2e/README.md)
+
+![pytest drives Ynote through GNOME's RemoteDesktop API and checks the result through AT-SPI, screenshots, and files, all in an Ubuntu Docker container](tests/e2e/diagrams/overview.png)
 
 ## Under the hood
 
