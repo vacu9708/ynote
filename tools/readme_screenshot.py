@@ -14,8 +14,8 @@ can, since the README is mostly them:
   element a note holds: headings, a code block with one command selected
   and its Copy button, a titled one and one collapsed to its title, an image,
   lists, a checklist, inline code, a table, expands open and folded, a quote,
-  links to a web page, a folder, and a file, emoji, and a divider, in three
-  colors, one pinned.
+  links to a web page, a folder, a file, and another note, emoji, and a
+  divider, in three colors, one pinned.
 - assets/ynote-features.png: in its first row, find in every note, which
   lists matches in hidden and archived notes too, and a note beside the Markdown it
   copies as; in its second, the / menu open in a note, a note collapsed to
@@ -210,6 +210,8 @@ def sample_notes():
     today.line('☑ Port the display driver to 6.12')
     today.line('☐ Answer the review comments')
     today.add('\t').link('review guidelines', 'https://google.github.io/eng-practices/review/').line()
+    # A link to another note, which follows its title.
+    today.add('☐ Finish the ').link('Bring-up', 'ynote://note/rollout').line(' checklist')
     today.line('☐ Update the camera test suite')
     today.line('\t☐ add the 4-channel run')
     today.line('☐ Ship the BSP 🚀')

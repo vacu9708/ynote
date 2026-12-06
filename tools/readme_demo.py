@@ -16,7 +16,8 @@ an empty part of a note says what each step is, and it pauses only where
 the eye needs it, as before a small button is pressed or after a result
 shows, and goes quickly elsewhere, so the GIF is brief and still followed. In order, it writes
 a note from the start with its formats typed as Markdown and a screenshot
-pasted, runs a code block in a terminal, copies one command with a double
+pasted, links to another with [[ and shows it by the link, runs a code
+block in a terminal, copies one command with a double
 click and pastes it there, collapses the block to a title and opens it
 again, opens and folds an expand, hides a note and finds it from another
 note, collapses a note to its title bar, and last has Claude Code explain
@@ -148,7 +149,7 @@ def sample_notes():
     serdes = Note().line('i2cdetect -y -r 3', 'code_ranges')
     gst = Note().line('gst-launch-1.0 v4l2src ! fakesink', 'code_ranges')
     return [
-        bringup.saved('bringup', 'Camera', 24, 24, 390, 472, font_size=FONT_SIZE),
+        bringup.saved('bringup', 'Camera', 24, 24, 390, 472, hidden=True, sort_order=2.0, font_size=FONT_SIZE),
         Note().saved('release', 'Release', 438, 24, 420, 472, color='blue', font_size=FONT_SIZE),
         serdes.saved('serdes', 'Serializer', 660, 24, 340, 150, color='blue', hidden=True, sort_order=0.0),
         gst.saved('gst', 'GStreamer', 660, 24, 340, 150, color='purple', hidden=True, sort_order=1.0),
@@ -254,7 +255,6 @@ def main():
         f.write('{"autostart_done": true, "emoji_recent": ["🚀", "✅", "🔥", "👍"]}')
     app.start()
     hand = Hand(inp)
-    board = app.note('Camera')
     terminal = open_terminal(app, hand)
     settle(1.0)
 
@@ -268,7 +268,7 @@ def main():
     try:
         settle(0.3)
         captions.begin()
-        scenes(app, hand, board, captions)
+        scenes(app, hand, captions)
         settle(1.5)
         captions.end()
     finally:
@@ -338,7 +338,7 @@ class Captions:
             self.items[-1][1] = self._now()
 
 
-def scenes(app, hand, board, captions):
+def scenes(app, hand, captions):
     say = captions.say
 
     # A note written from the start, its formats typed as Markdown: what
@@ -381,6 +381,25 @@ def scenes(app, hand, board, captions):
     # A to-do checked off.
     x, y, w, h = text_box(release.frame, 'Tag the release')
     hand.click(x - 12, y + h / 2)
+
+    # The note written, it links to the Camera note, hidden until now, with
+    # [[, and the link shows it. The link is the chip drawn in the note,
+    # found as an element: the characters of a chip are not where its text
+    # is drawn.
+    say('Link notes with [[', LOW)
+    with captions.pace(3.0):
+        hand.key('ctrl+End', 0.1)
+        hand.key('enter', 0.1)
+        hand.type('Next: [[Camera', 0.05)
+    settle(0.6)                  # the list, to be seen
+    hand.key('enter', 0.2)
+    chip = wait_until(lambda: next((a for a in find_all(release.frame, lambda a: role(a) == 'link')
+                                    if name(a) == 'Camera'), None), what='the link')
+    hand.glide(*center(chip))
+    settle(0.3)
+    hand.click(*center(chip))
+    board = app.note('Camera')
+    settle(0.5)                  # the note it shows
 
     # Run: the code block's commands, in the user's terminal and shell. The
     # button is small: the pointer rests on it before it is pressed, and what

@@ -32,7 +32,8 @@ shows at once, and Ctrl+Z takes it back.
   click; run it in your terminal, or in the background with a Stop button;
   a block you ran collapses to its title
 - **Everything a note needs:** tables, expands, checklists, numbered steps,
-  headings, links, emoji, pasted images, and links to files and folders
+  headings, links, emoji, pasted images, and links to files, folders, and other
+  notes
 - **Type `/` to insert anything**, or type Markdown such as `**bold**` and it
   turns into formatting
 - **Find in every note,** hidden and archived ones too, plain or as a regular
