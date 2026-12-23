@@ -118,6 +118,14 @@ def test_V7_ctrl_shift_v_pastes_the_text_alone(app, inp):
     assert_saved(app, "paragraph('**not bold**') paragraph('- not a list')")
 
 
+def test_V7b_ctrl_shift_v_pastes_what_a_note_copied_as_its_text_alone(app, inp):
+    start(app, f'a bold ls\n{BULLET_MARKER}one', bold_ranges=[[2, 6]], backtick_ranges=[[7, 9]])
+    inp.key('ctrl+a')
+    assert copied(app, inp) == 'a **bold** `ls`\n- one'
+    inp.key('ctrl+shift+v')
+    assert_saved(app, "paragraph('a bold ls') paragraph('one')", last_line=False)
+
+
 def test_V8_cut_and_paste_brings_everything_back(app, inp):
     start(app, TEXT, **FIELDS)
     inp.key('ctrl+a')

@@ -382,9 +382,7 @@ function clipboard(command) {
   if (command === 'copy' || command === 'copy-plain' || command === 'cut') {
     if (selection.empty) return;
     const slice = copied(editor.view.state);
-    // The text without Markdown, for the find bar (chrome.pasteFind()).
-    const plain = slice.content.textBetween(0, slice.content.size, '\n', '');
-    post({type: 'clipboard', command, slice: slice.toJSON(), plain});
+    post({type: 'clipboard', command, slice: slice.toJSON()});
     if (command === 'cut') window.ynote.cut();
   } else {
     post({type: 'clipboard', command});

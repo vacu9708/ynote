@@ -461,6 +461,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V5 Markdown from another app pastes in with its formats: headings, bold, code, to-dos, tables
 - V6 A list pasted after text starts a line of its own
 - V7 Ctrl+Shift+V pastes the text alone, a line for each line, without reading Markdown
+- V7b What a note copied, Ctrl+Shift+V pastes as its text alone, as Copy as plain text gives it (V22), not as its Markdown
 - V8 Cut and paste brings everything back, tables and expands included
 - V9 Markdown pasted into code goes in as it is
 - V10 Copy as Markdown (Ctrl+Shift+M, or the note menu) copies the whole note as Markdown, wherever the cursor is

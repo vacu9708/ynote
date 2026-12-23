@@ -835,7 +835,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     def _do_clipboard(self, message):
         command = message.get('command')
         if command in ('copy', 'cut'):
-            self.copy(message.get('slice') or {}, message.get('plain') or '')
+            self.copy(message.get('slice') or {})
         elif command == 'copy-plain':
             text = to_plain(copied_blocks(message.get('slice') or {})).rstrip('\n')
             # An image alone has none: the clipboard stays as it was.
@@ -848,15 +848,15 @@ class WebNoteWindow(Gtk.ApplicationWindow):
     # is; a note gets what was copied exactly, while Ynote still owns the
     # clipboard. Markdown from another app pastes in with its formats.
 
-    def copy(self, fragment, plain=''):
+    def copy(self, fragment):
         """Keep what the page copied for a paste into a note, and put it on
-        the clipboard as Markdown, or as it is when it is all code. plain is
-        its text without Markdown, for the find bar."""
+        the clipboard as Markdown, or as it is when it is all code; and its
+        text alone, for a paste as plain text and for the find bar."""
         nodes = copied_blocks(fragment)
         markdown = None if is_all_code(nodes) else to_markdown(nodes).rstrip('\n')
         state = state_of(nodes)
         self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment),
-                                    plain=plain)
+                                    plain=to_plain(nodes).rstrip('\n'))
 
     def _do_find_paste(self, _message):
         """A paste into the find bar: the text of what a note copied, not the
@@ -875,6 +875,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
             call_js(self.view, 'ynote.pasteSlice', rich['slice'], self.app.rich_clipboard_text())
             return
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        # What a note copied is its text alone, not the Markdown other apps get.
+        copied = self.app.rich_clipboard_plain() if plain else None
         if not plain:
             # Files copied in a file manager, as dropped.
             uris = clipboard.wait_for_uris()
@@ -882,7 +884,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
                 return
         if not plain and self._paste_clipboard_image(clipboard):
             return
-        text = clipboard.wait_for_text()
+        text = clipboard.wait_for_text() if copied is None else copied
         if not text:
             return
         if plain:
