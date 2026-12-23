@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from ynote.markdown import from_markdown, image_markdown, is_all_code, to_markdown
+from ynote.markdown import from_markdown, image_markdown, is_all_code, to_markdown, to_plain
 from ynote import notelinks
 from ynote.notelinks import note_href
 
@@ -668,6 +668,21 @@ def _random_blocks(rand, depth=0, in_cell=False):
         return table(*[[cell(*_random_blocks(rand, depth + 1, True)[:2]) for _ in range(columns)]
                        for _ in range(rand.randint(1, 3))])
     return [block() for _ in range(rand.randint(1, 3))]
+
+
+@pytest.mark.parametrize('blocks, text', [
+    ([h(t('Title')), p(t('a '), t('b', 'strong'), t(' '), t('ls *', 'code'))], 'Title\na b ls *'),
+    ([p(t('the docs', href='https://example.com')), code('make -j8\nls')], 'the docs\nmake -j8\nls'),
+    ([ul(li(p(t('one')), ol(li(p(t('x'))), li(p(t('y'))))), li(p(t('a'), BR, t('b'))))],
+     '- one\n  1. x\n  2. y\n- a\n  b'),
+    ([ul(li(p(t('open')), checked=False), li(p(t('done')), checked=True))], '[ ] open\n[x] done'),
+    # One item alone is its text.
+    ([ul(li(p(t('one', 'strong'))))], 'one'),
+    ([table([cell(p(t('k'))), cell(p(t('v')))], [cell(p(t('a|b'))), cell(p(t('c')), p(t('d')))])], 'k\tv\na|b\tc d'),
+    ([quote(p(t('q'))), HR, expand([t('More')], p(t('inside'))), p(image('a.png', 'a'))], 'q\n\nMore\ninside\n'),
+])
+def test_plain_text_leaves_out_the_markdown_and_keeps_what_a_list_says(blocks, text):
+    assert to_plain(blocks) == text
 
 
 @pytest.mark.parametrize('seed', range(20))

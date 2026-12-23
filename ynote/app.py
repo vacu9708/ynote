@@ -968,6 +968,14 @@ class PostItApp(Gtk.Application):
             clipboard.set_text(text, -1)
         GLib.idle_add(self._finish_rich_clipboard_claim)
 
+    def set_plain_clipboard(self, text):
+        """Put text alone on the clipboard: a paste into a note takes it too,
+        not what a note copied before."""
+        self._rich_clipboard = None
+        self._rich_clipboard_text = None
+        self._rich_clipboard_owned = False
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+
     def _finish_rich_clipboard_claim(self):
         self._ignore_next_clipboard_owner_change = False
         return False

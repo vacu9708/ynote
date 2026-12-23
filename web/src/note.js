@@ -379,7 +379,7 @@ function copied(state) {
 // What is selected goes with a copy or a cut; a cut then deletes it.
 function clipboard(command) {
   const {selection} = editor.view.state;
-  if (command === 'copy' || command === 'cut') {
+  if (command === 'copy' || command === 'copy-plain' || command === 'cut') {
     if (selection.empty) return;
     const slice = copied(editor.view.state);
     // The text without Markdown, for the find bar (chrome.pasteFind()).

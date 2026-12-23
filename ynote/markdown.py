@@ -581,6 +581,48 @@ def to_markdown(blocks, image=None, heads=False):
     return '\n'.join(_Writer(image, heads).blocks(blocks_of(blocks)))
 
 
+# ---------------------------------------------------------------- to plain text
+
+def to_plain(blocks):
+    """Blocks, or the nodes a copy holds, as text with no Markdown, for an
+    app that would show its marks: formats, links' addresses, fences, and
+    images are left out. What a list says stays, its bullets, numbers, boxes,
+    and levels, but for one item alone, which is its text. A table's cells
+    are apart by tabs, as a spreadsheet takes them."""
+    blocks = blocks_of(blocks)
+    while len(blocks) == 1 and blocks[0].get('type') in _LISTS and len(blocks[0].get('content') or []) == 1:
+        blocks = blocks[0]['content'][0].get('content') or []
+    return '\n'.join(_plain_lines(blocks))
+
+
+def _plain_lines(blocks):
+    out = []
+    for node in blocks:
+        kind, content = node.get('type'), node.get('content') or []
+        if kind in ('paragraph', 'heading', 'expand_title', 'code_block'):
+            text = ''.join('\n' if n.get('type') == 'hard_break' else n.get('text', '') for n in content)
+            out.extend(text.split('\n'))
+        elif kind == 'horizontal_rule':
+            out.append('')
+        elif kind in _LISTS:
+            for number, item in enumerate(content, 1):
+                marker = f'{number}. ' if kind == 'ordered_list' else '- '
+                indent = ' ' * len(marker)
+                checked = (item.get('attrs') or {}).get('checked')
+                if checked is not None:
+                    marker = '[x] ' if checked else '[ ] '
+                first, *rest = _plain_lines(item.get('content') or []) or ['']
+                out.append((marker + first).rstrip())
+                out.extend(indent + line if line else '' for line in rest)
+        elif kind == 'table':
+            for row in content:
+                out.append('\t'.join(' '.join(_plain_lines(cell.get('content') or [])).replace('\t', ' ')
+                                     for cell in row.get('content') or []))
+        else:
+            out.extend(_plain_lines(content))
+    return out
+
+
 # ------------------------------------------------------------------ from Markdown
 
 _FENCE_RE = re.compile(r'^( {0,3})(`{3,}|~{3,})(.*)$')

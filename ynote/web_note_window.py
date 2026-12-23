@@ -37,7 +37,7 @@ from .styles import PALETTE
 from .web_popup import popup
 from .web_view import call_js, new_web_view, page_fades, page_uri, run_js, unhandled
 from .convert import blocks_of, state_of
-from .markdown import from_markdown, is_all_code, to_markdown
+from .markdown import from_markdown, is_all_code, to_markdown, to_plain
 from .notelinks import PREFIX, note_id
 
 PAGE_URI = page_uri('note.html')
@@ -156,6 +156,18 @@ def _no_amount(event):
     _ok, dx, dy = event.get_scroll_deltas()
     return dx == 0 and dy == 0
 
+
+
+def copied_blocks(fragment):
+    """The blocks a copied fragment holds. A selection ending at a line's
+    start, or starting at one's end, holds that line, empty: it is not
+    copied."""
+    nodes = blocks_of(fragment.get('content') or [])
+    for end, at in (('openEnd', -1), ('openStart', 0)):
+        if (fragment.get(end) and len(nodes) > 1 and nodes[at].get('type') in ('paragraph', 'heading')
+                and not nodes[at].get('content')):
+            nodes.pop(at)
+    return nodes
 
 
 def lone_image(fragment):
@@ -824,6 +836,8 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         command = message.get('command')
         if command in ('copy', 'cut'):
             self.copy(message.get('slice') or {}, message.get('plain') or '')
+        elif command == 'copy-plain':
+            self.app.set_plain_clipboard(to_plain(copied_blocks(message.get('slice') or {})).rstrip('\n'))
         elif command in ('paste', 'paste-plain'):
             self.paste(plain=command == 'paste-plain')
 
@@ -835,13 +849,7 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         """Keep what the page copied for a paste into a note, and put it on
         the clipboard as Markdown, or as it is when it is all code. plain is
         its text without Markdown, for the find bar."""
-        nodes = blocks_of(fragment.get('content') or [])
-        # A selection ending at a line's start, or starting at one's end,
-        # holds that line, empty: it is not copied.
-        for end, at in (('openEnd', -1), ('openStart', 0)):
-            if (fragment.get(end) and len(nodes) > 1 and nodes[at].get('type') in ('paragraph', 'heading')
-                    and not nodes[at].get('content')):
-                nodes.pop(at)
+        nodes = copied_blocks(fragment)
         markdown = None if is_all_code(nodes) else to_markdown(nodes).rstrip('\n')
         state = state_of(nodes)
         self.app.set_rich_clipboard(dict(state, slice=fragment), markdown, image=lone_image(fragment),

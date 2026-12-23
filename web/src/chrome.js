@@ -694,7 +694,7 @@ export function setupChrome(editor, post) {
       else if (id === 'open-link') post({type: 'open-link', url: menu.link});
       else if (id === 'copy-link') post({type: 'copy-link', url: menu.link});
       else if (id === 'show-in-folder') post({type: 'show-in-folder', url: menu.link});
-      else if (['cut', 'copy', 'paste', 'paste-plain'].includes(id)) window.ynote.clipboard(id);
+      else if (['cut', 'copy', 'copy-plain', 'paste', 'paste-plain'].includes(id)) window.ynote.clipboard(id);
       else if (menus.BLOCK_ACTIONS[id]) editor.run(menus.BLOCK_ACTIONS[id]);
       return;
     }

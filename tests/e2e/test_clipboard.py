@@ -3,7 +3,7 @@ import pytest
 
 from tests.e2e.driver import (
     Atspi, clipboard_text, find_all, name, role, set_clipboard, settle, showing, wait_until)
-from tests.e2e.web import WebNote, assert_saved, brief, saved_note, start
+from tests.e2e.web import WebNote, assert_saved, brief, choose, saved_note, start
 from ynote.convert import note_doc
 from ynote.config import (BULLET_MARKER, CHECKBOX_MARKER, EXPAND_CLOSED, EXPAND_END, EXPAND_OPEN,
                           IMAGE_ANCHOR, QUOTE_MARKER)
@@ -374,3 +374,19 @@ def test_V21_text_copied_within_a_line_goes_out_as_that_text_alone(app, inp):
     inp.key('home')
     inp.key('ctrl+shift+Right')
     assert copied(app, inp) == 'one'
+
+
+def test_V22_copy_as_plain_text_leaves_out_the_markdown(app, inp):
+    note = start(app, f'a bold ls\n{BULLET_MARKER}one\n{BULLET_MARKER}two', bold_ranges=[[2, 6]],
+                 backtick_ranges=[[7, 9]])
+    inp.key('ctrl+a')
+    assert copied(app, inp) == 'a **bold** `ls`\n- one\n- two'
+    note.click_text(10, 10, button=3)
+    choose(app, 'Copy as plain text')
+    wait_until(lambda: clipboard_text() == 'a bold ls\n- one\n- two', what=lambda: f'a plain copy: {clipboard_text()!r}')
+    # A paste into a note takes it, not what was copied before.
+    note.wait_for_keys()
+    inp.key('ctrl+a')
+    inp.key('ctrl+v')
+    assert_saved(app, "paragraph('a bold ls') bullet_list(list_item(paragraph('one')) list_item(paragraph('two')))",
+                 last_line=False)
