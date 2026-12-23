@@ -83,8 +83,11 @@ export const ACTIONS = [
     run: ({chrome, state}) => { if (!linkable(state)) return false; chrome.openLink(); return true; },
     enabled: ({state}) => linkable(state)},
   {id: 'date', group: 'Insert', label: 'Date', icon: 'calendar', md: '//', ...insertText(today)},
-  // [[, which opens the list of notes to link to (notelinks.js).
-  {id: 'note-link', group: 'Insert', label: 'Link to note', icon: 'note', md: '[[', ...insertText(() => '[[')},
+  // A list of the notes, with a field: nothing goes into the text until one is
+  // chosen. [[ typed opens a list that follows the text (notelinks.js).
+  {id: 'note-link', group: 'Insert', label: 'Link to note', icon: 'note', md: '[[',
+    run: ({chrome, state}) => { if (!noteLinkable(state)) return false; chrome.openNoteLink(); return true; },
+    enabled: ({state}) => noteLinkable(state)},
 
   // Keys of the editor, for the shortcuts page
   {id: 'todos', group: 'Lists and expands', label: 'Check or uncheck the to-dos', keys: ['Ctrl', 'Enter'], page: true},
@@ -145,6 +148,11 @@ export function linkable(state) {
   let text = true;
   state.doc.nodesBetween(from, to, node => { if (node.isInline && !node.isText) text = false; });
   return text;
+}
+
+// Whether Link to note can: as Link…, and not in code, which holds no links.
+function noteLinkable(state) {
+  return linkable(state) && !state.selection.$from.parent.type.spec.code;
 }
 
 export function enabled(action, ctx) {

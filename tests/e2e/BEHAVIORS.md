@@ -606,7 +606,10 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - NL7 A link to a note deleted is drawn gray and struck through, and a click on it says the note was deleted
 - NL8 Esc closes the list and leaves the text as typed
 - NL9 The `ynote` commands write a link to a note as `[[Title]]` and read `[[Title]]` as one; a title several notes share is an error
-- NL10 Link to note, in the / menu and ＋, puts in `[[` and opens the list
+- NL10 Link to note, in the / menu and ＋, lists the other notes in a menu with a field that finds them; the one chosen becomes the link
+- NL11 Link to note closed with nothing chosen, by Esc or a click elsewhere, leaves nothing in the text
+- NL12 A name no note has, typed in Link to note's field, offers New note, which makes a hidden note of that title and links to it
+- NL13 Link to note with text selected makes that text the link, its bold and code kept
 
 ## AG. The ynote command, for AI agents
 

@@ -17,6 +17,9 @@
 //   {search: {id, placeholder, value}}: a field that keeps the note cards
 //   whose label holds what is typed; typing sends {type: 'change', id,
 //   value}, so the list, shown again, keeps it
+//   {newNote: true}: with a search, a row that makes a note of the name
+//   typed, off while it is empty or a card has it; choosing it sends
+//   {type: 'pick', id: 'new-note', value: name}
 // Choosing an item sends {type: 'pick', id}; a swatch, slider, or stepper,
 // a card's button, or an item that stays sends {type: 'change', id, value}
 // and leaves the menu open.
@@ -289,6 +292,18 @@ function searchField(spec) {
   return [field, none];
 }
 
+function newNoteRow() {
+  const node = el('div', {class: 'row new-note', role: 'menuitem'},
+    el('span', {class: 'ic'}, strokeIcon('plus', 16)), el('span', {class: 'label'}), el('span'));
+  const index = rows.length;
+  rows.push(node);
+  node.addEventListener('mousemove', () => { if (current !== index) light(index); });
+  node.addEventListener('click', () => {
+    if (choosable(node)) post({type: 'pick', id: 'new-note', value: root.querySelector('.menu-find').value.trim()});
+  });
+  return node;
+}
+
 function filterCards(query, none) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0;
@@ -299,9 +314,20 @@ function filterCards(query, none) {
     if (!node.hidden) shown++;
   }
   none.hidden = shown > 0 || !rows.some(node => node.classList.contains('card'));
+  const newNote = rows.find(node => node.classList.contains('new-note'));
+  if (newNote) {
+    // Always there, so the menu keeps its size as a name is typed.
+    const name = query.trim();
+    const off = !name || rows.some(node => node.classList.contains('card')
+      && node.querySelector('.label').textContent.trim().toLowerCase() === name.toLowerCase());
+    newNote.querySelector('.label').textContent = name ? `New note “${name}”` : 'New note';
+    newNote.classList.toggle('off', off);
+    newNote.setAttribute('aria-disabled', String(off));
+  }
   light(-1);
   const first = rows.findIndex(node => node.classList.contains('card') && !node.hidden);
   if (first >= 0) light(first);
+  else if (newNote && choosable(newNote)) light(rows.indexOf(newNote));
 }
 
 function render(items) {
@@ -320,6 +346,7 @@ function render(items) {
     if (item.slider) return slider(item.slider);
     if (item.stepper) return stepper(item.stepper);
     if (item.toggle) return toggle(item.toggle);
+    if (item.newNote) return newNoteRow();
     if (item.search) return searchField(item.search);
     return row(item);
   }).flat());

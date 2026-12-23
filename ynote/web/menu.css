@@ -160,6 +160,11 @@ input[type=range] { width: 110px; margin: 0; accent-color: var(--accent); }
   padding: 6px 9px; border-radius: 7px; border: 1px solid #D5D9E0; outline: none; user-select: text; }
 .menu-find:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
 .row[hidden] { display: none; }
+/* Link to note's New note, with the name typed: a long one ends in an
+   ellipsis, and the menu keeps its width. */
+#menu:has(.new-note) { min-width: 300px; }
+.row.new-note { width: 0; min-width: 100%; box-sizing: border-box; grid-template-columns: 20px minmax(0, 1fr) auto; }
+.row.new-note .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .emoji-find { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 9px; border-radius: 7px;
   border: 1px solid #D5D9E0; outline: none; user-select: text; }
 .emoji-find:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }

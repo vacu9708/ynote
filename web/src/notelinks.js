@@ -5,7 +5,7 @@
 // menu does (slash.js): one chosen, or [[Title]] typed whole, becomes the
 // link; a title no note has makes a note of it. A link to a note that was
 // deleted is drawn as gone.
-import {Plugin, PluginKey} from 'prosemirror-state';
+import {Plugin, PluginKey, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
 import {InputRule} from 'prosemirror-inputrules';
 import {schema, noteHref, noteId} from './schema.js';
@@ -40,6 +40,17 @@ function newId() {
   b[8] = (b[8] & 0x3f) | 0x80;
   const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+// The selected text made a link to the note id, its bold and code kept; for a
+// note not there yet (id null), one titled title is made, as noteLinkTr() does.
+export function noteLinkSelectionTr(state, id, title) {
+  const {from, to} = state.selection;
+  const make = id ? null : {id: newId(), title};
+  const type = schema.marks.link;
+  const tr = state.tr.removeMark(from, to, type).addMark(from, to, type.create({href: noteHref(id || make.id)}));
+  return tr.setSelection(TextSelection.create(tr.doc, to)).removeStoredMark(type)
+    .setMeta(noteLinksKey, {end: true, make});
 }
 
 // The link to the note id, with text, in place of from..to; for a note not

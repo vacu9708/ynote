@@ -1,7 +1,7 @@
 """NL. Links from one note to another, [[Note Name]]. See BEHAVIORS.md."""
 from tests.e2e.driver import active_title, name, quiet, wait_until
 from tests.e2e.test_agent import ynote
-from tests.e2e.web import NOTE, WebNote, assert_saved, menu, menu_items, menu_open, saved_note
+from tests.e2e.web import NOTE, WebNote, assert_saved, choose, menu, menu_items, menu_open, saved_note
 
 PLAN = {'id': 'plan', 'title': 'Plan B', 'text': 'the plan', 'x': 100, 'y': 450, 'w': 400, 'h': 250,
         'hidden': True}
@@ -149,5 +149,57 @@ def test_NL10_link_to_note_in_the_slash_menu_opens_the_list(app, inp):
                what=lambda: f'Link to note first: {items(app)}')
     inp.key('enter')
     wait_until(lambda: items(app)[:1] and items(app)[0].startswith('Plan B'), what=lambda: f'the notes: {items(app)}')
+    assert_saved(app, 'paragraph()', last_line=False)
     inp.key('enter')
     wait_until(lambda: links(app) == [('Plan B', 'ynote://note/plan')], what='the link to Plan B')
+
+
+def link_to_note(app, note):
+    """＋'s Link to note, its list open."""
+    note.press('More to insert')
+    choose(app, 'Link to note')
+    wait_until(lambda: items(app) and items(app)[-1].startswith('New note'), what='the list of notes')
+
+
+def test_NL11_link_to_note_closed_with_nothing_chosen_leaves_nothing(app, inp):
+    note = started(app, PLAN)
+    inp.type('see ')
+    link_to_note(app, note)
+    inp.type('pl')
+    inp.key('esc')
+    wait_until(lambda: not menu_open(app), what='the list to close')
+    note.wait_for_keys()
+    link_to_note(app, note)
+    note.click_text(200, 150)
+    wait_until(lambda: not menu_open(app), what='the list to close')
+    note.wait_for_keys()
+    inp.type('x')
+    assert_saved(app, "paragraph('see x')", last_line=False)
+
+
+def test_NL12_a_name_no_note_has_in_link_to_note_makes_that_note(app, inp):
+    note = started(app, PLAN)
+    link_to_note(app, note)
+    inp.type('Gate check')
+    wait_until(lambda: items(app)[-1] == 'New note “Gate check”', what=lambda: f'New note: {items(app)}')
+    inp.key('enter')
+    made = wait_until(lambda: next((n for n in app.saved() if n.get('title') == 'Gate check'), None),
+                      what='the note made')
+    assert made['hidden']
+    wait_until(lambda: links(app) == [('Gate check', 'ynote://note/' + made['id'])], what='the link to it')
+
+
+def test_NL13_link_to_note_makes_the_text_selected_the_link(app, inp):
+    note = started(app, PLAN, LOG)
+    inp.type('see **this** now')
+    inp.key('home')
+    for _ in range(4):
+        inp.key('right')
+    for _ in range(4):
+        inp.key('shift+right')
+    link_to_note(app, note)
+    inp.type('plan')
+    inp.key('enter')
+    wait_until(lambda: links(app) == [('this', 'ynote://note/plan')], what='the link to Plan B')
+    # The bold stays on the text.
+    assert_saved(app, "paragraph('see ' 'this'[strong,link] ' now')", last_line=False)
