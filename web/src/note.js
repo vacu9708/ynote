@@ -13,7 +13,7 @@ import {runBlock, stopBlock, setRunState} from './runs.js';
 import {TextSelection} from 'prosemirror-state';
 import {closeHistory} from 'prosemirror-history';
 import {Transform} from 'prosemirror-transform';
-import {pointAt, pointNone} from './point.js';
+import {pointAt, pointNone, showEdit} from './point.js';
 import {setupReply} from './reply.js';
 import {setNoteTitles, setMakeNote, renameLinks} from './notelinks.js';
 
@@ -41,6 +41,14 @@ const editor = createEditor(document.getElementById('editor'), {
 const chrome = setupChrome(editor, post);
 setMakeNote((id, title) => post({type: 'new-linked-note', id, title}));
 const reply = setupReply(editor, post);
+
+// Whether the user is writing in the text: from a key typed there until they
+// go to the reply box or to another window. The note then stays where they
+// write while an agent edits it (agentEdit()).
+let writing = false;
+editor.view.dom.addEventListener('keydown', () => { writing = true; }, true);
+editor.view.dom.addEventListener('blur', () => { writing = false; });
+window.addEventListener('blur', () => { writing = false; });
 
 // Drawn once, a frame later: the window, kept clear till then, shows. A
 // note made ahead loads hidden, and is drawn when it is shown. Each time the
@@ -161,6 +169,7 @@ window.ynote = {
           // A slice that does not fit as it was cut goes in whole.
           if (!withoutLostBold(tr.doc).eq(withoutLostBold(next))) tr.replaceWith(0, tr.doc.content.size, next.content);
           reply.byAgent(() => editor.view.dispatch(tr));
+          if (!writing) showEdit(editor.view, start, Math.min(endB, editor.view.state.doc.content.size));
         }
       }
     } catch (e) {

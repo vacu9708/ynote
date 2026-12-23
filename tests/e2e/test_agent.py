@@ -723,3 +723,49 @@ def test_AG36_an_image_selected_goes_with_the_reply_and_the_box_names_it(app):
     app.inp.key('enter')
     out, err = finished(waiting)
     assert out == f'reply:\n(nothing written: Enter alone)\nselected:\n![board]({images}/{copy})\n', (out, err)
+
+
+def in_view(app, title, text):
+    """Whether text in the note titled title is where the note shows it."""
+    acc, at = text_holding(WebNote(app, app.note(title).frame), text)
+    y = Atspi.Text.get_character_extents(acc, at, Atspi.CoordType.SCREEN).y
+    _x, top, _w, height = app.note(title).box()
+    return top + 34 <= y <= top + height - 34 - 12      # between its bars
+
+
+def long_note(app):
+    start(app)
+    ynote(app, 'new', 'Long', '--size', '420', '300', stdin='\n'.join(f'line {i} of it' for i in range(60)) + '\n')
+    note = web_note(app, 'Long')
+    wait_until(lambda: in_view(app, 'Long', 'line 0 of it'), what='the note at its top')
+    return note
+
+
+def test_AG38_a_note_scrolls_to_what_a_command_last_wrote_below_or_above(app):
+    long_note(app)
+    ynote(app, 'append', 'Long', stdin='written below\n')
+    wait_until(lambda: in_view(app, 'Long', 'written below'), what='the text appended in view')
+    ynote(app, 'replace', 'Long', 'line 3 of it', 'changed above')
+    wait_until(lambda: in_view(app, 'Long', 'changed above'), what='the text changed above in view')
+    # Taller than the note: from its start.
+    ynote(app, 'append', 'Long', stdin='\n'.join(f'step {i} of all' for i in range(40)) + '\n')
+    wait_until(lambda: in_view(app, 'Long', 'step 0 of all'), what='the start of a long text in view')
+    # In a closed section, which stays closed.
+    ynote(app, 'append', 'Long', stdin='<details>\n<summary>Folded</summary>\n\nhidden one\n\n</details>\n')
+    wait_until(lambda: in_view(app, 'Long', 'Folded'), what='the section in view')
+    ynote(app, 'replace', 'Long', 'line 5 of it', 'above again')
+    wait_until(lambda: in_view(app, 'Long', 'above again'), what='the text above in view')
+    ynote(app, 'replace', 'Long', 'hidden one', 'hidden two')
+    wait_until(lambda: in_view(app, 'Long', 'Folded'), what='the section holding the change in view')
+
+
+def test_AG38b_a_note_stays_where_the_user_is_writing_as_a_command_writes_elsewhere(app):
+    note = long_note(app)
+    note.click_text(200, 10)
+    note.wait_for_keys()
+    app.inp.type(' mine')
+    wait_until(lambda: 'line 0 of it mine' in ynote(app, 'read', 'Long').stdout, what='what the user wrote')
+    ynote(app, 'append', 'Long', stdin='written below\n')
+    text_shown(note, 'written below')
+    quiet()
+    assert in_view(app, 'Long', 'line 0 of it') and not in_view(app, 'Long', 'written below')

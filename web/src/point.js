@@ -4,7 +4,7 @@
 // else.
 import {Plugin, PluginKey, TextSelection} from 'prosemirror-state';
 import {Decoration, DecorationSet} from 'prosemirror-view';
-import {findMatches, pattern, showAt} from './find.js';
+import {closedFoldAt, findMatches, pattern, showAt} from './find.js';
 
 const pointKey = new PluginKey('agentPoint');
 
@@ -85,4 +85,22 @@ export const quoteRange = state => quoteKey.getState(state);
 
 export function setQuote(view, range) {
   view.dispatch(view.state.tr.setMeta(quoteKey, range).setMeta('addToHistory', false));
+}
+
+// Scroll to what an agent just wrote, from..to: all of it, or its start at
+// the top when it is taller than the note; nothing moves when it is in view.
+// In a fold that is closed, the fold's head stands for it, and stays closed.
+export function showEdit(view, from, to) {
+  const box = document.getElementById('scroll');
+  if (!box.clientHeight) return;            // collapsed to its title bar
+  const {doc} = view.state;
+  const rect = (pos, side) => {
+    const fold = closedFoldAt(doc, pos);
+    return fold === null ? view.coordsAtPos(pos, side) : view.nodeDOM(fold).getBoundingClientRect();
+  };
+  const top = rect(from, 1).top, bottom = Math.max(rect(to, from < to ? -1 : 1).bottom, top);
+  const edge = box.getBoundingClientRect().top, room = 12;
+  const above = top - room - edge, below = bottom + room - (edge + box.clientHeight);
+  if (above < 0) box.scrollTop += above;
+  else if (below > 0) box.scrollTop += Math.min(below, above);
 }

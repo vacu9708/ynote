@@ -657,6 +657,8 @@ AI agent such as Claude Code or Codex runs them.
 - AG35 The reply box of `ynote wait` takes room from the text without hiding what the user was reading: a note scrolled to its end stays at its end as the box comes up and as what is written makes it taller, and what an agent pointed at stays in view
 - AG36 An image selected goes with a reply to `ynote wait` as the image's Markdown, and the line above the box names it, `[image name]`, as it has no text to show
 - AG37 A wait has no time limit unless `--timeout` gives one, and ends, the box gone, when the command that waits is stopped, so the note can be waited on again
+- AG38 A note scrolls to what a command last wrote in it, below or above what is in view: to all of it, or to its start when it is taller than the note; in a closed expand, to the expand, which stays closed
+- AG38b A note the user is writing in stays where they write as a command writes elsewhere in it
 
 ## TB. The toolbar
 

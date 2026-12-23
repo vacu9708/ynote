@@ -106,6 +106,12 @@ function foldsAround(doc, pos) {
   return around;
 }
 
+// The outermost fold around pos that is closed, hiding it, or null.
+export function closedFoldAt(doc, pos) {
+  const closed = foldsAround(doc, pos).filter(fold => !shown(doc.nodeAt(fold)));
+  return closed.length ? closed[closed.length - 1] : null;
+}
+
 // Show the current match: open the folded expands and the collapsed code
 // blocks around it, scroll to it.
 export function reveal(view) {
