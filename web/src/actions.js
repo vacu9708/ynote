@@ -58,7 +58,7 @@ export const ACTIONS = [
     ...edit(cmd.toggleNumbered)},
   {id: 'checklist', group: 'Insert', label: 'Checklist', icon: 'checklist', md: '[ ] item', keys: ['Ctrl', '9'],
     ...edit(cmd.toggleChecklist)},
-  {id: 'codeblock', group: 'Insert', label: 'Code block', icon: 'codeblock', md: '```', keys: ['Ctrl', '⇧', 'C'],
+  {id: 'codeblock', group: 'Insert', label: 'Code block', icon: 'codeblock', md: '```', keys: ['Ctrl', '⇧', 'E'],
     ...edit(cmd.toggleCodeBlock)},
   // Opens the table picker, which makes the table of the size chosen in it.
   {id: 'table', group: 'Insert', label: 'Table', icon: 'table', md: '/table',
@@ -98,6 +98,7 @@ export const ACTIONS = [
   {id: 'leave-table', group: 'Tables', label: 'Out of the table', keys: ['Esc'], page: true},
   {id: 'undo', group: 'Edit', label: 'Undo', icon: 'undo', keys: ['Ctrl', 'Z'], ...edit(undo)},
   {id: 'redo', group: 'Edit', label: 'Redo', icon: 'redo', keys: ['Ctrl', '⇧', 'Z'], ...edit(redo)},
+  {id: 'copy-plain', group: 'Edit', label: 'Copy as plain text', keys: ['Ctrl', '⇧', 'C'], page: true},
   // Ctrl+V takes what the clipboard holds: text, an image, or files and
   // folders copied in a file manager (as links).
   {id: 'paste', group: 'Edit', label: 'Paste text, an image, files, or folders', keys: ['Ctrl', 'V'], page: true},

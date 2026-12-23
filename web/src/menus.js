@@ -85,7 +85,7 @@ export function contextMenu(state, {link, hasSelection}) {
     {id: 'cut', icon: 'cut', label: 'Cut', keys: ['Ctrl', 'X'], disabled: !hasSelection},
     {id: 'copy', icon: 'copy', label: 'Copy', keys: ['Ctrl', 'C'], disabled: !hasSelection},
     // An image alone has no text to copy.
-    {id: 'copy-plain', icon: 'text', label: 'Copy as plain text',
+    {id: 'copy-plain', icon: 'text', label: 'Copy as plain text', keys: ['Ctrl', '⇧', 'C'],
       disabled: !hasSelection || !state.doc.textBetween(state.selection.from, state.selection.to).trim()},
     {id: 'paste', icon: 'paste', label: 'Paste', keys: ['Ctrl', 'V']},
     {id: 'paste-plain', icon: 'text', label: 'Paste as plain text', keys: ['Ctrl', '⇧', 'V']},

@@ -384,6 +384,9 @@ def test_V22_copy_as_plain_text_leaves_out_the_markdown(app, inp):
     note.click_text(10, 10, button=3)
     choose(app, 'Copy as plain text')
     wait_until(lambda: clipboard_text() == 'a bold ls\n- one\n- two', what=lambda: f'a plain copy: {clipboard_text()!r}')
+    note.wait_for_keys()
+    inp.key('ctrl+a')
+    assert copied(app, inp, 'ctrl+shift+c') == 'a bold ls\n- one\n- two'
     # A paste into a note takes it, not what was copied before.
     note.wait_for_keys()
     inp.key('ctrl+a')

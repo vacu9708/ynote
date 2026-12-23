@@ -193,7 +193,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 
 ## I. Code blocks
 
-- I1 Code block (Ctrl+Shift+C), or ` ``` ` on an empty line (F5)
+- I1 Code block (Ctrl+Shift+E), or ` ``` ` on an empty line (F5)
 - I2 Lines in a code block do not wrap: the block, as wide as the note, scrolls sideways
 - I3 A double click in a code block selects its line; a triple click, the whole block (U1, U2)
 - I4 Enter on an empty line of code makes another line of code (U12)
@@ -473,7 +473,7 @@ Markdown on the clipboard; the right-click menu does the same.
 - V19 An item with a line break (G30) is copied as its text and a line under it, and pastes back as the same item
 - V20 The find bar takes what a note copied as plain text, without its Markdown, and what another app copied as it is
 - V21 Text copied within one line, a word of a table's cell or part of a line, goes out as that text alone, not as a one-cell table or an item; a whole line keeps what it is
-- V22 Copy as plain text, in the right-click menu, copies what is selected without its Markdown: a list keeps its bullets, numbers, and boxes, and a table's cells are apart by tabs. A paste into a note takes that text too
+- V22 Copy as plain text (Ctrl+Shift+C, or the right-click menu) copies what is selected without its Markdown: a list keeps its bullets, numbers, and boxes, and a table's cells are apart by tabs. A paste into a note takes that text too
 - V18 Lines copied from the end of an expand's title into its lines go out as those lines
 
 ## W. Running commands

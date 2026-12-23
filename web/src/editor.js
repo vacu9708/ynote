@@ -771,7 +771,7 @@ const keys = keymap({
   'Mod-7': cmd.toggleNumbered,
   'Mod-8': cmd.toggleBullet,
   'Mod-9': cmd.toggleChecklist,
-  'Shift-Mod-c': cmd.toggleCodeBlock,
+  'Shift-Mod-e': cmd.toggleCodeBlock,
   'Mod-Enter': chainCommands(cmd.toggleTodos, cmd.toggleExpandAtTitle),
   'Tab': chainCommands(cmd.indentCode(1), cmd.indentItemInCell, cmd.nextCellOrRow, cmd.indentItem, cmd.indentText(1)),
   'Shift-Tab': chainCommands(cmd.indentCode(-1), cmd.outdentItemInCell, goToNextCell(-1), cmd.outdentItem, cmd.indentText(-1)),
@@ -886,6 +886,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
   // right after Ctrl+A copies what it selected.
   const clipboardKeys = keymap({
     'Mod-c': () => { onClipboard('copy'); return true; },
+    'Shift-Mod-c': () => { onClipboard('copy-plain'); return true; },
     'Mod-x': () => { onClipboard('cut'); return true; },
     'Mod-v': () => { onClipboard('paste'); return true; },
     'Shift-Mod-v': () => { onClipboard('paste-plain'); return true; },

@@ -51,14 +51,14 @@ CASES = {
     # I. code blocks
     'I7 lines with formats made a code block show their Markdown': (
         ('Title\n' + B + 'item\nx bold',), {'heading_ranges': [[0, 5]], 'bold_ranges': [[15, 19]]},
-        ['^ctrl+a', '^ctrl+shift+c'], "code_block('# Title\\n- item\\nx **bold**')"),
+        ['^ctrl+a', '^ctrl+shift+e'], "code_block('# Title\\n- item\\nx **bold**')"),
     'I7 numbered lines made a code block keep their numbers': (
-        ('\u2062 a\n\u2062 b\nx',), {}, ['^ctrl+a', '^ctrl+shift+c'], "code_block('1. a\\n2. b\\nx')"),
+        ('\u2062 a\n\u2062 b\nx',), {}, ['^ctrl+a', '^ctrl+shift+e'], "code_block('1. a\\n2. b\\nx')"),
     'I7 Ctrl+Z brings the lines back in one step': (
         ('Title\nx',), {'heading_ranges': [[0, 5]]},
-        ['^ctrl+a', '^ctrl+shift+c', '^ctrl+z'], "heading('Title') paragraph('x')"),
+        ['^ctrl+a', '^ctrl+shift+e', '^ctrl+z'], "heading('Title') paragraph('x')"),
     'I9 a code block made plain keeps its lines': (
-        ('ls\npwd',), {'code_ranges': [[0, 6]]}, ['^ctrl+shift+c'], "paragraph('ls') paragraph('pwd')"),
+        ('ls\npwd',), {'code_ranges': [[0, 6]]}, ['^ctrl+shift+e'], "paragraph('ls') paragraph('pwd')"),
 
     'U26 Right at the end of a code block, then typing, makes a line before a divider': (
         ('ls\n---',), {'code_ranges': [[0, 2]]}, ['^right', 'x'],
@@ -229,7 +229,7 @@ CASES = {
         ('a\n' + OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', '^backspace', 'X'],
         "paragraph('aX') expand(expand_title('T') paragraph('body'))"),
     'M16 Code block over a title and its lines makes the lines code and keeps the title': (
-        (OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', '^ctrl+shift+c'],
+        (OPEN + 'T\nbody\n' + END,), {}, ['^shift+down', '^ctrl+shift+e'],
         "expand(expand_title('T') code_block('body'))"),
     'M17 a block typed as / in a title is not offered: /table and Enter fold it': (
         (OPEN + 'T\nbody\n' + END,), {}, [' /table', '^enter'], "expand[closed](expand_title('T /table') paragraph('body'))"),

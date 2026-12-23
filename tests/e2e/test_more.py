@@ -128,7 +128,7 @@ def test_I2_a_code_lines_do_not_wrap_and_the_block_scrolls_sideways(app, inp):
 def test_I8_lines_already_code_stay_as_they_are(app, inp):
     start(app, 'ls -l\nb', code_ranges=[[0, 5]], at=(200, 10))
     inp.key('ctrl+a')
-    inp.key('ctrl+shift+c')
+    inp.key('ctrl+shift+e')
     assert_saved(app, "code_block('ls -l\\nb')", last_line=False)
 
 
@@ -139,7 +139,7 @@ def test_I8_lines_with_an_image_are_not_made_code(app, inp):
     start(app, 'a\n' + ANCHOR, at=(200, 10),
           images=[{'file': 'i.png', 'original_name': 'i.png', 'offset': 2}])
     inp.key('ctrl+a')
-    inp.key('ctrl+shift+c')
+    inp.key('ctrl+shift+e')
     inp.key('ctrl+end')
     inp.type('z')
 

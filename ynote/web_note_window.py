@@ -837,7 +837,10 @@ class WebNoteWindow(Gtk.ApplicationWindow):
         if command in ('copy', 'cut'):
             self.copy(message.get('slice') or {}, message.get('plain') or '')
         elif command == 'copy-plain':
-            self.app.set_plain_clipboard(to_plain(copied_blocks(message.get('slice') or {})).rstrip('\n'))
+            text = to_plain(copied_blocks(message.get('slice') or {})).rstrip('\n')
+            # An image alone has none: the clipboard stays as it was.
+            if text:
+                self.app.set_plain_clipboard(text)
         elif command in ('paste', 'paste-plain'):
             self.paste(plain=command == 'paste-plain')
 
