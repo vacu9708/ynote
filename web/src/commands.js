@@ -111,6 +111,22 @@ function markdownLines(doc, from, to) {
   return lines;
 }
 
+// The lines from..to selects, without one it only touches, as the next line
+// when the selection ends at its very start, or the one before at its end.
+function linesSelected(doc, from, to) {
+  const $to = doc.resolve(to);
+  if ($to.parent.isTextblock && !$to.parentOffset && !doc.resolve(from).sameParent($to)) {
+    const before = Selection.findFrom(doc.resolve($to.before()), -1, true);
+    if (before && before.to >= from) to = before.to;
+  }
+  const $from = doc.resolve(from);
+  if ($from.parent.isTextblock && $from.parentOffset === $from.parent.content.size && !$from.sameParent(doc.resolve(to))) {
+    const after = Selection.findFrom(doc.resolve($from.after()), 1, true);
+    if (after && after.from <= to) from = after.from;
+  }
+  return {from, to};
+}
+
 export function toggleCodeBlock(state, dispatch) {
   if (inTitle(state)) return false;
   let {$from, $to, from, to} = state.selection;
@@ -118,8 +134,10 @@ export function toggleCodeBlock(state, dispatch) {
   if ($from.parent.type === expand_title) {
     from = $from.after() + 1;
     if (from > to) return false;
-    $from = state.doc.resolve(from);
   }
+  ({from, to} = linesSelected(state.doc, from, to));
+  $from = state.doc.resolve(from);
+  $to = state.doc.resolve(to);
   // A block of code made plain again: a line for each of its lines, the
   // Markdown in them kept as text.
   if ($from.parent.type === code_block && $from.sameParent($to)) {
@@ -135,8 +153,11 @@ export function toggleCodeBlock(state, dispatch) {
   }
   // Within one line: that line becomes code.
   if ($from.parent.isTextblock && $from.sameParent($to)) {
-    if ($from === state.selection.$from) return setBlockType(code_block)(state, dispatch);
-    if (dispatch) dispatch(state.tr.setBlockType(from, to, code_block).scrollIntoView());
+    if (from === state.selection.from && to === state.selection.to) return setBlockType(code_block)(state, dispatch);
+    if (dispatch) {
+      const tr = state.tr.setBlockType(from, to, code_block);
+      dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map(to)), -1)).scrollIntoView());
+    }
     return true;
   }
   // Lines selected over several blocks become one block of code, a line
@@ -148,9 +169,14 @@ export function toggleCodeBlock(state, dispatch) {
   state.doc.nodesBetween(from, to, node => { if (node.type.name === 'image') image = true; return !image; });
   if (image) return false;
   if (!dispatch) return true;
-  const text = markdownLines(state.doc, from, to).join('\n');
-  const tr = state.tr.replaceWith(range.start, range.end, code_block.create(null, text ? schema.text(text) : null));
-  tr.setSelection(TextSelection.create(tr.doc, range.start + 1 + text.length));
+  // Empty lines at either end, as Ctrl+A takes in, stay lines around it.
+  let {start, end, startIndex, endIndex} = range;
+  const blank = i => range.parent.child(i).type === paragraph && !range.parent.child(i).content.size;
+  while (startIndex < endIndex - 1 && blank(startIndex)) start += range.parent.child(startIndex++).nodeSize;
+  while (startIndex < endIndex - 1 && blank(endIndex - 1)) end -= range.parent.child(--endIndex).nodeSize;
+  const text = markdownLines(state.doc, Math.max(from, start), Math.min(to, end)).join('\n');
+  const tr = state.tr.replaceWith(start, end, code_block.create(null, text ? schema.text(text) : null));
+  tr.setSelection(TextSelection.create(tr.doc, start + 1 + text.length));
   dispatch(tr.scrollIntoView());
   return true;
 }

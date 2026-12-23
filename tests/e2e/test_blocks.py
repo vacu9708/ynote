@@ -57,6 +57,19 @@ CASES = {
     'I7 Ctrl+Z brings the lines back in one step': (
         ('Title\nx',), {'heading_ranges': [[0, 5]]},
         ['^ctrl+a', '^ctrl+shift+e', '^ctrl+z'], "heading('Title') paragraph('x')"),
+    'I7c the line after the lines selected stays out of the code block': (
+        ('aaa\naaa\nb',), {}, ['^ctrl+Home', '^shift+down', '^shift+down', '^ctrl+shift+e'],
+        "code_block('aaa\\naaa') paragraph('b')"),
+    'I7c an empty line after the lines selected stays out of the code block': (
+        ('aaa\naaa\n\nb',), {}, ['^ctrl+Home', '^shift+down', '^shift+down', '^ctrl+shift+e'],
+        "code_block('aaa\\naaa') paragraph() paragraph('b')"),
+    'I7c the line before the lines selected, touched at its end, stays out of the code block': (
+        ('b\naaa\naaa',), {}, ['^ctrl+Home', '^end', '^shift+down', '^shift+down', '^shift+end', '^ctrl+shift+e'],
+        "paragraph('b') code_block('aaa\\naaa')"),
+    'I7c one line selected to the start of the next is made code alone': (
+        ('aaa\nb',), {}, ['^ctrl+Home', '^shift+down', '^ctrl+shift+e', 'x'], "code_block('aaax') paragraph('b')"),
+    'I7c empty lines at either end stay out of the code block with all selected': (
+        ('\naaa\naaa\n',), {}, ['^ctrl+a', '^ctrl+shift+e'], "paragraph() code_block('aaa\\naaa') paragraph()"),
     'I9 a code block made plain keeps its lines': (
         ('ls\npwd',), {'code_ranges': [[0, 6]]}, ['^ctrl+shift+e'], "paragraph('ls') paragraph('pwd')"),
 
