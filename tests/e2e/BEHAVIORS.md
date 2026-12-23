@@ -588,6 +588,7 @@ Where no list item moves, a line is a text block, or a line of a code block.
 - FL20 A link is one whole: Link…, on it selected whole, changes all of it
 - FL22 Edit link…, from a link's right-click menu, changes the link clicked, all of it, whatever is selected
 - FL23 A folder a link opens comes up over the notes on top, which are let down until the user has been in another window and comes back to a note, on top again, as a terminal does (W21)
+- FL23b The same when Ynote is busy and hears that the user left and came back only once they are back
 - FL24 A file a link opens comes up over the notes on top, the same
 - FL21 An image cannot be made a link: Link… is off for a selection that holds one, or spans lines
 - FL25 By a file's or folder's link, at a line's start too, the caret is drawn out of it, before or after, where what is typed goes, out of the link

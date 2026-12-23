@@ -78,6 +78,13 @@ class PostItApp(Gtk.Application):
         # amount for (scroll_amount()).
         self._wheels_at_entry = {}
         self._last_scroll = 1
+        # The notes on top let down for another app's window (let_window_up()).
+        self._above_let_down = False
+        self._left_notes = False
+        self._note_lost_focus = False
+        self._active_came_back = False
+        self._active_seen = 0
+        self._root_watch = None
         self._rich_clipboard = None
         self._rich_clipboard_text = None
         self._rich_clipboard_owned = False
@@ -206,44 +213,69 @@ class PostItApp(Gtk.Application):
         on_top = [w for w in self.notes.values() if w._on_top]
         if not on_top:
             return
-        for w in on_top:
-            w.set_keep_above(False)
+        # Watched from before they are let down: Ynote may be held up right
+        # after, and hear of nothing until the user is back.
+        self._watch_active_window()
         self._above_let_down = True
         self._left_notes = False
-
-    def _check_left_notes(self):
-        # Left for a window not Ynote's: a note's menu, Ynote's own, is not.
-        if getattr(self, '_above_let_down', False) and not any(
-                w.is_active() for w in Gtk.Window.list_toplevels()):
-            self._left_notes = True
-        return False
+        self._note_lost_focus = False
+        self._active_came_back = False
+        self._active_seen = self._active_xid()
+        for w in on_top:
+            w.set_keep_above(False)
 
     @staticmethod
-    def _another_app_in_use():
-        """Whether the window the window manager says is in use is not
-        Ynote's. False when it says none, as a window of another display
-        server does, which the delay of _check_left_notes() is for."""
+    def _active_xid():
+        """The window the window manager says is in use, or 0 for none, as when
+        a window of another display server is."""
         try:
-            active = Gdk.Screen.get_default().get_active_window()
+            return Gdk.Screen.get_default().get_active_window().get_xid()
         except (AttributeError, TypeError):
-            return False
-        return active is not None and active not in [w.get_window() for w in Gtk.Window.list_toplevels()]
+            return 0
+
+    def _watch_active_window(self):
+        """Hear of each change of the window in use: X tells it as a change
+        of a property of the root window."""
+        if self._root_watch is not None:
+            return
+        root = Gdk.Screen.get_default().get_root_window()
+        self._root_watch = Gtk.Invisible()
+        self._root_watch.realize()
+        self._root_watch.register_window(root)
+        self._root_watch.connect('property-notify-event', self._on_root_property)
+        root.set_events(root.get_events() | Gdk.EventMask.PROPERTY_CHANGE_MASK)
+
+    def _on_root_property(self, _widget, event):
+        if self._above_let_down and event.atom.name() == '_NET_ACTIVE_WINDOW':
+            self._active_window_changed()
+        return False
+
+    def _active_window_changed(self):
+        # Left for a window not Ynote's: another note, or a dialog, is not.
+        active, before = self._active_xid(), self._active_seen
+        self._active_seen = active
+        ours = {w.get_window().get_xid() for w in Gtk.Window.list_toplevels() if w.get_window()}
+        if active not in ours:
+            self._left_notes = True
+        elif active == before:
+            self._active_came_back = True
+        if any(w.is_active() for w in self.notes.values()):
+            self._back_on_top()
 
     def _back_on_top(self):
-        if getattr(self, '_above_let_down', False) and self._left_notes:
+        """The notes let down on top again, once a note is back in use. A busy
+        Ynote hears that one was left, and is back, once both are over: the
+        window in use changed, to the same one, and a note lost the focus. X
+        tells the two in either order, so each asks here."""
+        left = self._left_notes or (self._active_came_back and self._note_lost_focus)
+        if self._above_let_down and left and self._active_xid() == self._active_seen:
             self._above_let_down = False
             for w in self.notes.values():
                 if w._on_top:
                     w.set_keep_above(True)
 
     def _on_note_focus_out(self):
-        # Asked at once, so that a note clicked right after the other window
-        # took the focus is on top again; the delay waits for a window of
-        # Ynote's own, as a menu, to take it.
-        if getattr(self, '_above_let_down', False) and self._another_app_in_use():
-            self._left_notes = True
-        else:
-            GLib.timeout_add(150, self._check_left_notes)
+        self._note_lost_focus = True
         # An untitled note shows its first line in the tray menu. Leaving a note
         # is when that line may have changed, and the tray is opened from
         # outside the notes, so the menu is brought up to date here.

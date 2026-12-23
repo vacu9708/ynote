@@ -3,6 +3,7 @@ See BEHAVIORS.md. Files come from a stand-in file manager (drag_source.py),
 dragged with the real pointer or copied to the clipboard as a file manager
 does; what opens a file is a stand-in app that writes down what it got."""
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -279,7 +280,7 @@ def window_app(app, mime_type):
         f.write(f'[Default Applications]\n{mime_type}=fake-browser.desktop\n')
 
 
-def check_opened_over_a_note_on_top(app, name, href, mime_type):
+def check_opened_over_a_note_on_top(app, name, href, mime_type, busy=False):
     from tests.e2e.test_run import above
     from tests.e2e.test_window import stacking
     path = made(app, name)
@@ -298,11 +299,22 @@ def check_opened_over_a_note_on_top(app, name, href, mime_type):
             assert time.monotonic() < end, f'timed out waiting for {what}'
             time.sleep(0.005)
     inp.click(*note.text_point(20, 10))
-    at_once(lambda: 'a viewer' in stacking(inp) and stacking(inp).index('a viewer') > stacking(inp).index('test'),
-            'the app over the note')
-    assert not above(inp, 'test')
-    at_once(lambda: active_title(inp) == 'a viewer', 'the app in use')
-    inp.click(*back)
+    if busy:
+        # From before the app's window shows until the note is in use again,
+        # Ynote sees nothing, as on a busy computer: it hears of both changes
+        # at once.
+        at_once(lambda: not above(inp, 'test'), 'the note let down')
+        os.kill(app.proc.pid, signal.SIGSTOP)
+    try:
+        at_once(lambda: 'a viewer' in stacking(inp)
+                and stacking(inp).index('a viewer') > stacking(inp).index('test'), 'the app over the note')
+        assert not above(inp, 'test')
+        at_once(lambda: active_title(inp) == 'a viewer', 'the app in use')
+        inp.click(*back)
+        at_once(lambda: active_title(inp) == 'test', 'the note in use')
+    finally:
+        if busy:
+            os.kill(app.proc.pid, signal.SIGCONT)
     wait_until(lambda: above(inp, 'test'), what='the note on top again')
     assert saved_note(app, 'test')['on_top'] is True
 
@@ -313,6 +325,10 @@ def test_FL23_a_folder_opens_over_a_note_on_top_which_is_on_top_again_once_back(
 
 def test_FL24_a_file_opens_over_a_note_on_top_which_is_on_top_again_once_back(app):
     check_opened_over_a_note_on_top(app, ODD, ODD, 'application/pdf')
+
+
+def test_FL23b_a_note_on_top_is_on_top_again_however_late_ynote_sees_it_left_and_back(app):
+    check_opened_over_a_note_on_top(app, 'display/', 'display', 'inode/directory', busy=True)
 
 
 def test_FL12_copy_path_puts_the_files_path_on_the_clipboard(app):
