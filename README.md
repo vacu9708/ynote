@@ -11,19 +11,16 @@ for Ubuntu 22.04 or later, or Debian 12. I use it at work and at home.
 
 ## Claude Code or Codex works in your notes
 
-Claude Code or Codex runs the `ynote` command on the running Ynote. Every
-change shows at once, and Ctrl+Z takes it back.
-
 ![Claude Code's explanation in Ynote: a pinned note with a diagram, a note with the step, the line pointed at, and a reply box below](assets/ynote-claude.png)
 
-- **Reads and edits:** finds a command you wrote, adds the one it just ran
-  as a code block, changes one line where it is.
-- **Explains in a note:** writes steps, draws a diagram, lights the line it
-  means, and waits for your reply below the text.
-- **Your reply has context:** what you selected and changed in the note goes
-  with it, and buttons answer quickly.
-- **Arranges notes:** opens notes beside the one you use, and can
-  pin, color, size, hide, and archive them.
+- **Saves what you need again:** ask it to put a command, a summary, or a table
+  in a note
+- **Explains beside your work:** it writes steps, draws a diagram, and points at
+  the line it means
+- **Listens in the note:** select or change something, reply below the text, and
+  it sees what you mean
+
+Every change shows at once, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back.
 
 ## What a note does
 
