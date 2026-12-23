@@ -35,6 +35,16 @@ def inside(box, x, y):
     return bx <= x <= bx + bw and by <= y <= by + bh
 
 
+def clicked_into(app, title):
+    """The note titled title, clicked into once it has its editor, when it
+    takes keys: on a busy machine, what was typed before that was lost."""
+    note = WebNote(app, app.note(title).frame)
+    note.wait_for_editor()
+    note.click_text(200, 10)
+    note.wait_for_keys()
+    return note
+
+
 def test_A1_with_no_notes_a_new_note_opens_at_the_pointer(app):
     from tests.e2e.driver import another_window
     # The pointer over another app's window, where an X app such as Ynote
@@ -287,7 +297,7 @@ def test_A19_a_locked_note_keeps_every_image(app):
     # Beside it, not over it, so the click goes to the plain note.
     write(app, [note('plain', 'a'), note('t', format=99, x=560)])
     app.start()
-    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    clicked_into(app, 'plain')
     app.inp.type('b')
     assert_saved(app, "paragraph('ab')", note_id='plain')
     assert os.path.exists(os.path.join(images, 'other.png'))
@@ -296,7 +306,7 @@ def test_A19_a_locked_note_keeps_every_image(app):
 def test_A20_fields_ynote_does_not_know_are_kept_when_a_note_is_saved(app):
     write(app, [note('t', 'a', pinned_to='somewhere')])
     app.start()
-    WebNote(app, app.note('t').frame).click_text(200, 10)
+    clicked_into(app, 't')
     app.inp.type('b')
     assert_saved(app, "paragraph('ab')", note_id='t')
     saved = saved_note(app, 't')
@@ -346,10 +356,10 @@ def test_A22_running_into_a_new_day_the_first_save_keeps_a_copy_of_the_notes(app
 def test_A20_a_note_with_a_line_break_is_saved_as_format_3(app):
     write(app, [note('plain', 'a'), note('t', 'a', x=560)])
     app.start()
-    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    clicked_into(app, 'plain')
     app.inp.type('b')
     assert_saved(app, "paragraph('ab')", note_id='plain')
-    WebNote(app, app.note('t').frame).click_text(200, 10)
+    clicked_into(app, 't')
     app.inp.key('shift+enter')
     app.inp.type('c')
     assert_saved(app, "paragraph('a' hard_break() 'c')", note_id='t')
@@ -363,7 +373,7 @@ def test_A20_a_note_with_an_indented_first_item_is_saved_as_format_2(app):
             'content': [{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'a'}]}]}]}]}]}]}
     write(app, [note('plain', 'a'), note('t', doc=held, x=560)])
     app.start()
-    WebNote(app, app.note('plain').frame).click_text(200, 10)
+    clicked_into(app, 'plain')
     app.inp.type('b')
     assert_saved(app, "paragraph('ab')", note_id='plain')
     assert saved_note(app, 't')['format'] == 2 and saved_note(app, 'plain')['format'] == 1
