@@ -858,6 +858,22 @@ const placeholder = new Plugin({props: {decorations(state) {
   return DecorationSet.create(doc, [Decoration.node(0, doc.firstChild.nodeSize, {class: 'empty', 'data-placeholder': PLACEHOLDER})]);
 }}});
 
+// A click into a note that did not have the focus puts the cursor where it
+// was clicked, which the editor hears of from selectionchange. On a busy
+// computer that came later than the 20 ms after which ProseMirror, focused,
+// puts the cursor back where it last knew it, and typing went there. The
+// clicked place is read before that, as soon as the click has placed it.
+function keepClickedCaret(view) {
+  let pressing = false;
+  view.dom.addEventListener('mousedown', () => {
+    pressing = true;
+    setTimeout(() => { pressing = false; }, 0);
+  }, true);
+  view.dom.addEventListener('focus', () => {
+    if (pressing) setTimeout(() => { if (view.docView && view.hasFocus()) view.domObserver.flush(); }, 0);
+  });
+}
+
 // When a click or the focus ends a syllable still being composed, WebKit
 // puts it in as it ends the composition, and ibus, answering each key in
 // turn (main.py), then commits the same syllable again, outside any
@@ -919,6 +935,7 @@ export function createEditor(place, {onChange, onOpenLink, onFocus, onCopy, onRu
     handleDOMEvents: {focus: () => { onFocus && onFocus(); return false; }},
   });
   dropRecommit(view.dom);
+  keepClickedCaret(view);
   return {
     view,
     // Replaces the content, as a new start: no undo back to before it.
