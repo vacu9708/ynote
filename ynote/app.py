@@ -63,6 +63,8 @@ class PostItApp(Gtk.Application):
         self._spare = None
         self._indicator    = None
         self._tray_menu    = None
+        # What the tray menu lists, as it was last built.
+        self._tray_lists   = None
         self._menu_rebuild_id = None
         self._current_note = None
         # Notes in the order they last had the focus, the latest first.
@@ -319,8 +321,6 @@ class PostItApp(Gtk.Application):
         # which is quieter than handing it a new menu each time.
         reuse = self._tray_menu is not None
         menu = self._tray_menu if reuse else Gtk.Menu()
-        for child in menu.get_children():
-            menu.remove(child)
 
         # Listed by the name the menu shows for each note.
         open_notes = sorted(
@@ -329,6 +329,21 @@ class PostItApp(Gtk.Application):
             key=lambda item: (item[0].lower(), item[1]),
         )
         hidden_count = hidden
+        # Latest hidden first, as in a note's menu.
+        hidden_notes = [(tray.note_label(w.title, w.first_text()), nid, w)
+                        for nid, w in self.hidden_notes()]
+        # The code blocks running without a terminal, to follow or stop,
+        # also once their note or block is gone.
+        active = [(tray.run_label(r.commands, r.title), r.state, r)
+                  for r in (self.runs.active() if self.runs else [])]
+        # Built again only when it lists something else: its items are new
+        # ones then, and one chosen just before would do nothing.
+        lists = (open_notes, hidden_notes, active)
+        if lists == self._tray_lists:
+            return
+        self._tray_lists = lists
+        for child in menu.get_children():
+            menu.remove(child)
 
         # A short menu, the same length however many notes there are: the
         # actions first, then the notes in a submenu each, open and hidden,
@@ -357,10 +372,9 @@ class PostItApp(Gtk.Application):
             menu.append(open_item)
 
         if hidden_count:
-            # Latest hidden first, as in a note's menu.
             hidden_menu = Gtk.Menu()
-            for nid, w in self.hidden_notes():
-                item = Gtk.MenuItem(label=tray.note_label(w.title, w.first_text()))
+            for label, nid, _w in hidden_notes:
+                item = Gtk.MenuItem(label=label)
                 item.connect('activate', lambda _evt, note_id=nid: self.show_note(note_id))
                 hidden_menu.append(item)
             hidden_menu.append(Gtk.SeparatorMenuItem())
@@ -372,21 +386,18 @@ class PostItApp(Gtk.Application):
             restore_item.set_submenu(hidden_menu)
             menu.append(restore_item)
 
-        # The code blocks running without a terminal, to follow or stop,
-        # also once their note or block is gone.
-        active = self.runs.active() if self.runs else []
         if active:
             runs_menu = Gtk.Menu()
-            for r in active:
+            for label, state, r in active:
                 actions = Gtk.Menu()
                 output = Gtk.MenuItem(label='Show output')
                 output.connect('activate', lambda _evt, r=r: self.show_run_output(r))
                 actions.append(output)
-                stop = Gtk.MenuItem(label='Force stop' if r.state == 'unresponsive' else 'Stop')
-                stop.set_sensitive(r.state != 'stopping')
+                stop = Gtk.MenuItem(label='Force stop' if state == 'unresponsive' else 'Stop')
+                stop.set_sensitive(state != 'stopping')
                 stop.connect('activate', lambda _evt, r=r: self.runs.stop(r))
                 actions.append(stop)
-                item = Gtk.MenuItem(label=tray.run_label(r.commands, r.title))
+                item = Gtk.MenuItem(label=label)
                 item.set_submenu(actions)
                 runs_menu.append(item)
             runs_item = Gtk.MenuItem(label=tray.running_label(len(active)))

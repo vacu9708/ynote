@@ -409,6 +409,9 @@ def test_Y2_open_notes_in_the_tray_lists_them_by_name_and_brings_one_forward(app
     sub = wait_until(lambda: next((s for _i, label, s in tray_menu(app)
                                    if label.startswith('Open Notes')), None), what='Open Notes')
     assert [label for _i, label, _s in sub] == ['a', 'b'], sub
+    # A person takes a moment to choose. The menu is brought up to date
+    # 300 ms after a note is left, as a was, and what it lists stays.
+    settle(0.5)
     tray_click(app, sub[0][0])
     wait_until(app.note('a').active, what='a brought forward')
 
