@@ -377,3 +377,28 @@ def test_A20_a_note_with_an_indented_first_item_is_saved_as_format_2(app):
     app.inp.type('b')
     assert_saved(app, "paragraph('ab')", note_id='plain')
     assert saved_note(app, 't')['format'] == 2 and saved_note(app, 'plain')['format'] == 1
+
+
+def test_A23_opens_on_a_display_naming_another_computers_accessibility_bus(app):
+    def root_bus(*args):
+        return subprocess.run(['xprop', '-root', *args, 'AT_SPI_BUS'],
+                              check=True, capture_output=True, text=True).stdout
+
+    def name_bus(address):
+        subprocess.run(['xprop', '-root', '-f', 'AT_SPI_BUS', '8s', '-set', 'AT_SPI_BUS', address],
+                       check=True)
+
+    before = root_bus()
+    write(app, [note('t', 'a')])
+    name_bus('unix:path=/nonexistent/at-spi/bus_0')
+    try:
+        app.start()
+        clicked_into(app, 't')
+        app.inp.type('b')
+        assert_saved(app, "paragraph('ab')", note_id='t')
+        assert app.proc.poll() is None
+    finally:
+        if '"' in before:
+            name_bus(before.split('"')[1])
+        else:
+            root_bus('-remove')

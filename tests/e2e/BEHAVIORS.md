@@ -41,6 +41,7 @@ of its own (`gnome.py`) · **[px]** checked by pixels
 - A20 Fields of a note Ynote does not know are saved again as they were, and every note is saved with its format, the lowest that holds it: 3 with a line break (G30), 2 with a first item indented, which Ynote 2.5.7 shows read-only, else 1
 - A21 Each day Ynote starts, a copy of notes.json is kept in backups/, the last seven days' (tests/test_storage.py)
 - A22 Running on into a new day, the first save keeps that day's copy in backups/, of the notes as they were before it
+- A23 Ynote opens on a display that names an accessibility bus this computer does not have, as over `ssh -Y`, and can still be read through accessibility
 
 ## B. A note's window
 

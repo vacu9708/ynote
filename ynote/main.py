@@ -29,6 +29,10 @@ def main(argv=None):
     # a Korean word could land after the next word has started, which then
     # starts on the line before. Ynote has ibus answer each key in turn.
     os.environ.setdefault('IBUS_ENABLE_SYNC_MODE', '1')
+    # Over SSH the display names an accessibility bus of another computer,
+    # which crashed Ynote.
+    from . import a11y
+    a11y.use_local_bus()
     from .app import PostItApp
 
     app = PostItApp()
